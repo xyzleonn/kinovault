@@ -1,0 +1,22 @@
+# Dependencies & Caches
+node_modules/
+.npm/
+*.tsbuildinfo
+
+# Build & Release Artifacts (Binaries go to GitHub Releases)
+dist/
+dist-worker/
+release/
+electron/api-handler.mjs
+build/icon.iconset/
+.wrangler/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# macOS & Editor Files
+.DS_Store
+*.log
+npm-debug.log*

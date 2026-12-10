@@ -1,0 +1,275 @@
+import { useMemo, useState } from 'react';
+import { Bell, Calendar, Check, Clock, Play, Plus } from 'lucide-react';
+import type { MediaItem, MediaType, ReleaseEvent, WatchlistEntry } from '../types/media';
+import { CURATED_CATALOG } from '../data/catalog';
+import { formatCountdown, formatGermanDate, MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../utils/dedupe';
+
+interface ReleaseCalendarViewProps {
+  entries: WatchlistEntry[];
+  liveAnimeAiring: ReleaseEvent[];
+  liveAnimeUpcoming: MediaItem[];
+  liveTmdbUpcoming: MediaItem[];
+  onOpenDetail: (item: MediaItem, autoPlayTrailer?: boolean) => void;
+  onQuickAdd: (item: MediaItem) => void;
+}
+
+export function ReleaseCalendarView({
+  entries,
+  liveAnimeAiring,
+  liveAnimeUpcoming,
+  liveTmdbUpcoming,
+  onOpenDetail,
+  onQuickAdd,
+}: ReleaseCalendarViewProps) {
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<MediaType | 'all'>('all');
+
+  const events = useMemo(() => {
+    const now = Date.now() - 24 * 60 * 60 * 1000; // Include today
+    const list: ReleaseEvent[] = [];
+    const seen = new Set<string>();
+
+    const pushEvent = (ev: ReleaseEvent) => {
+      const ts = new Date(ev.date).getTime();
+      if (Number.isNaN(ts) || ts < now) return;
+      const baseKeys = getSeriesBaseTitleKeys(ev.media);
+      const dedupeKeys = baseKeys.map((k) => `${k}::${ev.isEpisode ? ev.label : 'release'}`);
+      if (dedupeKeys.some((k) => seen.has(k))) return;
+      for (const k of dedupeKeys) seen.add(k);
+      list.push({
+        ...ev,
+        inWatchlist: Boolean(findMatchingEntry(entries, ev.media)),
+      });
+    };
+
+    // 1. User's own entries with upcoming releaseDate or nextEpisode
+    for (const entry of entries) {
+      if (entry.nextEpisode?.airingAt) {
+        pushEvent({
+          id: `entry-ep-${entry.id}`,
+          media: entry,
+          date: entry.nextEpisode.airingAt,
+          label: entry.nextEpisode.season
+            ? `S${entry.nextEpisode.season} · Folge ${entry.nextEpisode.episode}`
+            : `Folge ${entry.nextEpisode.episode}`,
+          isEpisode: true,
+        });
+      } else if (entry.releaseDate) {
+        pushEvent({
+          id: `entry-rel-${entry.id}`,
+          media: entry,
+          date: `${entry.releaseDate}T12:00:00Z`,
+          label: entry.mediaType === 'movie' ? 'Kinostart / Release' : 'Serienstart',
+        });
+      }
+    }
+
+    // 2. Live AniList Airing Schedule
+    for (const ev of liveAnimeAiring) {
+      pushEvent(ev);
+    }
+
+    // 3. Live Upcoming Anime & TMDB Releases + Curated Upcoming (deduplicated)
+    for (const item of dedupeMediaList([...liveTmdbUpcoming, ...liveAnimeUpcoming, ...CURATED_CATALOG])) {
+      if (item.nextEpisode?.airingAt) {
+        pushEvent({
+          id: `cat-ep-${item.id}`,
+          media: item,
+          date: item.nextEpisode.airingAt,
+          label: item.nextEpisode.season
+            ? `S${item.nextEpisode.season} · Folge ${item.nextEpisode.episode}`
+            : `Folge ${item.nextEpisode.episode}`,
+          isEpisode: true,
+        });
+      } else if (item.releaseDate) {
+        pushEvent({
+          id: `cat-rel-${item.id}`,
+          media: item,
+          date: `${item.releaseDate}T12:00:00Z`,
+          label: item.mediaType === 'movie' ? 'Kinostart / Release' : 'Premiere',
+        });
+      }
+    }
+
+    return list
+      .filter((ev) => {
+        if (onlyMine && !ev.inWatchlist) return false;
+        if (typeFilter !== 'all' && ev.media.mediaType !== typeFilter) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [entries, liveAnimeAiring, liveAnimeUpcoming, liveTmdbUpcoming, onlyMine, typeFilter]);
+
+  // Group into This Week, This Month, Coming Soon
+  const grouped = useMemo(() => {
+    const thisWeek: ReleaseEvent[] = [];
+    const thisMonth: ReleaseEvent[] = [];
+    const later: ReleaseEvent[] = [];
+
+    for (const ev of events) {
+      const cd = formatCountdown(ev.date);
+      const days = cd?.daysAway ?? 999;
+      if (days <= 7) thisWeek.push(ev);
+      else if (days <= 31) thisMonth.push(ev);
+      else later.push(ev);
+    }
+    return [
+      { key: 'week', title: 'Diese Woche (nächste 7 Tage)', items: thisWeek },
+      { key: 'month', title: 'Diesen Monat', items: thisMonth },
+      { key: 'later', title: 'Demnächst & 2027', items: later },
+    ].filter((g) => g.items.length > 0);
+  }, [events]);
+
+  return (
+    <section aria-label="Release-Kalender">
+      <div className="section-header" style={{ marginBottom: '1.25rem' }}>
+        <div>
+          <h1 className="section-title">
+            <Calendar size={22} color="var(--accent)" />
+            Release-Kalender &amp; Episoden-Plan
+          </h1>
+          <p className="section-subtitle">
+            Wann deine Filme, Serien und neue Anime-Folgen erscheinen — inkl. Live-Countdowns &amp;
+            Trailer-Preview
+          </p>
+        </div>
+
+        <div className="toolbar-group">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={onlyMine}
+            onClick={() => setOnlyMine((v) => !v)}
+          >
+            <Bell size={13} /> Nur meine Watchlist
+          </button>
+
+          {(['all', 'movie', 'tv', 'anime'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className="chip"
+              aria-pressed={typeFilter === t}
+              onClick={() => setTypeFilter(t)}
+            >
+              {t === 'all' ? 'Alle' : MEDIA_TYPE_LABELS[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {grouped.length === 0 ? (
+        <div className="empty-state">
+          <h3>Keine kommenden Releases für diesen Filter</h3>
+          <p>
+            Schalte „Nur meine Watchlist“ aus, um alle kommenden Kinostarts, Serien und Live-Anime-Folgen
+            zu sehen.
+          </p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              setOnlyMine(false);
+              setTypeFilter('all');
+            }}
+          >
+            Alle Releases anzeigen
+          </button>
+        </div>
+      ) : (
+        grouped.map((group) => (
+          <div key={group.key} className="calendar-group">
+            <h2 className="calendar-group-title">
+              <Clock size={16} color="var(--accent)" />
+              {group.title} ({group.items.length})
+            </h2>
+
+            <div className="calendar-list">
+              {group.items.map((ev) => {
+                const cd = formatCountdown(ev.date);
+                const hasTrailer = Boolean(ev.media.trailerYoutubeId || ev.media.trailerUrl);
+                return (
+                  <article key={ev.id} className="calendar-item">
+                    {ev.media.posterUrl ? (
+                      <img
+                        src={ev.media.posterUrl}
+                        alt={`Poster von ${ev.media.title}`}
+                        className="calendar-poster"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div
+                        className="calendar-poster"
+                        style={{
+                          display: 'grid',
+                          placeItems: 'center',
+                          fontSize: '0.7rem',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        {MEDIA_TYPE_LABELS[ev.media.mediaType]}
+                      </div>
+                    )}
+
+                    <div className="calendar-info">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <span className="calendar-countdown">{cd?.text ?? formatGermanDate(ev.date)}</span>
+                        <span className={`type-badge type-badge--${ev.media.mediaType}`}>
+                          {MEDIA_TYPE_LABELS[ev.media.mediaType]}
+                        </span>
+                      </div>
+
+                      <h3 className="calendar-title">{ev.media.title}</h3>
+
+                      <div className="calendar-meta">
+                        <strong>{ev.label}</strong> · {formatGermanDate(ev.date)}
+                        {ev.media.providers[0] ? ` · ${ev.media.providers[0].name}` : ''}
+                      </div>
+
+                      <div className="calendar-actions">
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          onClick={() => onOpenDetail(ev.media, false)}
+                        >
+                          Details
+                        </button>
+                        {hasTrailer && (
+                          <button
+                            type="button"
+                            className="btn btn--sm"
+                            onClick={() => onOpenDetail(ev.media, true)}
+                          >
+                            <Play size={12} fill="currentColor" /> Trailer
+                          </button>
+                        )}
+                        {ev.inWatchlist ? (
+                          <span
+                            className="chip"
+                            aria-pressed="true"
+                            style={{ cursor: 'default', padding: '0.28rem 0.6rem', fontSize: '0.76rem' }}
+                          >
+                            <Check size={12} /> Gemerkt
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn--sm btn--primary"
+                            onClick={() => onQuickAdd(ev.media)}
+                          >
+                            <Plus size={12} /> Merken
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}

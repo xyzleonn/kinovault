@@ -1,0 +1,92 @@
+{
+  "name": "kinovault-watchlist",
+  "private": true,
+  "version": "1.0.0",
+  "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
+  "author": "Leon (xyzleonn)",
+  "homepage": "https://kinovault.leon54.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xyzleonn/kinovault.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xyzleonn/kinovault/issues"
+  },
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "tsc -b && vite build",
+    "build:api": "esbuild server/letterboxdProxy.ts --bundle --platform=node --format=esm --external:vite --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=electron/api-handler.mjs",
+    "build:icon": "node scripts/generate-mac-icon.mjs",
+    "cf:deploy": "npm run build && wrangler deploy",
+    "electron": "npm run build:api && electron .",
+    "mac:package": "electron-builder --mac",
+    "mac:build": "npm run build && npm run build:api && npm run build:icon && electron-builder --mac",
+    "electron:build": "npm run mac:build",
+    "preview": "vite preview --port 5174"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@types/qrcode": "^1.5.6",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.511.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
+    "@vitejs/plugin-react": "^4.5.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-packager": "^17.1.2",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "wrangler": "^4.172.1"
+  },
+  "build": {
+    "appId": "com.kinovault.desktop",
+    "productName": "KinoVault",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/trayTemplate.png",
+      "build/trayTemplate@2x.png"
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.entertainment",
+      "darkModeSupport": true,
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "KinoVault-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "KinoVault ${version}"
+    },
+    "win": {
+      "target": [
+        "zip"
+      ]
+    }
+  }
+}

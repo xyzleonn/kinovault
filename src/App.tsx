@@ -1,0 +1,1570 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDownCircle,
+  BarChart3,
+  Bookmark,
+  Calendar,
+  Compass,
+  Dices,
+  RefreshCw,
+  Search,
+  Settings,
+  Sparkles,
+  Undo2,
+  X,
+} from 'lucide-react';
+import type {
+  AppSettings,
+  CustomList,
+  MediaItem,
+  ReleaseEvent,
+  SyncSummary,
+  WatchlistEntry,
+  WatchStatus,
+} from './types/media';
+import {
+  clearAllEntryNotes,
+  computeTasteProfile,
+  keepOnlyLetterboxdEntries,
+  loadDeletedIds,
+  loadEntriesWithDedupeInfo,
+  loadSettings,
+  recordDeletedId,
+  saveDeletedIds,
+  saveEntries,
+  saveSettings,
+  unrecordDeletedId,
+} from './services/storage';
+import {
+  DEFAULT_CLOUD_SYNC_URL,
+  mergeCloudSnapshots,
+  pullCloudSnapshot,
+  pushCloudSnapshot,
+  type CloudSyncSnapshot,
+} from './services/cloudSyncService';
+import {
+  createCustomList,
+  loadCustomLists,
+  loadTopFourIds,
+  moveItemInList,
+  removeEntryFromAllLists,
+  saveCustomLists,
+  saveTopFourIds,
+  toggleItemInList,
+  toggleTopFour,
+} from './services/listsStorage';
+import {
+  dedupeMediaList,
+  dedupeWatchlistEntries,
+  findMatchingEntry,
+  isSameMediaItem,
+  mergeMediaItems,
+} from './utils/dedupe';
+import { formatCountdown } from './utils/formatters';
+import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
+import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
+import { syncLetterboxdLive } from './services/letterboxdService';
+import { syncAniListLive } from './services/anilistSyncService';
+import { WatchlistView } from './components/WatchlistView';
+import { DiscoverView } from './components/DiscoverView';
+import { ReleaseCalendarView } from './components/ReleaseCalendarView';
+import { SearchView } from './components/SearchView';
+import { PickForMeView } from './components/PickForMeView';
+import { StatsView } from './components/StatsView';
+import { SeasonalOverlay } from './components/SeasonalOverlay';
+import { RollyMascot } from './components/RollyMascot';
+import { DetailModal } from './components/DetailModal';
+import { LetterboxdModal } from './components/LetterboxdModal';
+import { SettingsModal } from './components/SettingsModal';
+import { AddCustomModal } from './components/AddCustomModal';
+import { UpdateModal } from './components/UpdateModal';
+import { usePosterEnricher } from './hooks/usePosterEnricher';
+import { useAppUpdater, type DesktopBridgeForUpdater } from './hooks/useAppUpdater';
+import { resolveActiveSeason, SEASON_META } from './utils/seasons';
+
+type TabId = 'discover' | 'watchlist' | 'pick' | 'calendar' | 'stats' | 'search';
+
+interface ToastState {
+  message: string;
+  undoEntry?: WatchlistEntry;
+}
+
+interface DesktopBridge extends DesktopBridgeForUpdater {
+  platform?: string;
+  isMac?: boolean;
+  isDesktop?: boolean;
+  syncDesktopState?: (payload: {
+    trayEnabled: boolean;
+    globalShortcutEnabled: boolean;
+    watching: Array<{ id: string; title: string; progressLabel?: string }>;
+    upcoming: Array<{ id: string; title: string; whenLabel: string }>;
+    availableUpdateVersion?: string;
+  }) => Promise<unknown>;
+  writeAutoBackup?: (snapshot: {
+    version: number;
+    exportedAt: string;
+    entries: WatchlistEntry[];
+    customLists: CustomList[];
+    topFourIds: string[];
+    settings: AppSettings;
+  }) => Promise<unknown>;
+  readAutoBackup?: () => Promise<{
+    entries?: WatchlistEntry[];
+    customLists?: CustomList[];
+    topFourIds?: string[];
+    settings?: Partial<AppSettings>;
+  } | null>;
+  sendNotification?: (payload: { title: string; body: string; itemId?: string }) => Promise<unknown>;
+  onOpenSettings?: (cb: () => void) => () => void;
+  onOpenRolly?: (cb: () => void) => () => void;
+  onIncrementEpisode?: (cb: (entryId: string) => void) => () => void;
+  onOpenItem?: (cb: (entryId: string) => void) => () => void;
+  onQuickRoll?: (cb: () => void) => () => void;
+}
+
+function getDesktopBridge(): DesktopBridge | undefined {
+  return (window as unknown as { kinovault?: DesktopBridge }).kinovault;
+}
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<TabId>('discover');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab]);
+
+  const [initialBoot] = useState(() => loadEntriesWithDedupeInfo());
+  const [entries, setEntries] = useState<WatchlistEntry[]>(() => initialBoot.entries);
+  const [customLists, setCustomLists] = useState<CustomList[]>(() => loadCustomLists());
+  const [topFourIds, setTopFourIds] = useState<string[]>(() => loadTopFourIds());
+  const [deletedIds, setDeletedIds] = useState<Record<string, string>>(() => loadDeletedIds());
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+
+  // Modals & Desktop Signals
+  const [detailState, setDetailState] = useState<{ item: MediaItem | null; autoPlay: boolean }>({
+    item: null,
+    autoPlay: false,
+  });
+  const [letterboxdOpen, setLetterboxdOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customAddOpen, setCustomAddOpen] = useState(false);
+  const [updateModalMode, setUpdateModalMode] = useState<'update' | 'changelog' | null>(null);
+  const [rollyOpenSignal, setRollyOpenSignal] = useState(0);
+  const [quickRollSignal, setQuickRollSignal] = useState(0);
+  const canWriteBackupRef = useRef(initialBoot.entries.length > 0);
+  const skipNextCloudPushRef = useRef(false);
+  const lastCloudPullMsRef = useRef(0);
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  const customListsRef = useRef(customLists);
+  customListsRef.current = customLists;
+  const topFourIdsRef = useRef(topFourIds);
+  topFourIdsRef.current = topFourIds;
+  const deletedIdsRef = useRef(deletedIds);
+  deletedIdsRef.current = deletedIds;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge) return;
+    if (bridge.isMac) {
+      document.documentElement.dataset.platform = 'macos';
+    }
+    let cancelled = false;
+
+    if (initialBoot.entries.length === 0 && bridge.readAutoBackup) {
+      bridge
+        .readAutoBackup()
+        .then((snap) => {
+          if (cancelled || !snap || !Array.isArray(snap.entries) || snap.entries.length === 0) {
+            return;
+          }
+          const { entries: cleaned } = dedupeWatchlistEntries(snap.entries);
+          setEntries(cleaned);
+          if (Array.isArray(snap.customLists)) setCustomLists(snap.customLists);
+          if (Array.isArray(snap.topFourIds)) setTopFourIds(snap.topFourIds);
+          if (snap.settings) setSettings((prev) => ({ ...prev, ...snap.settings }));
+          setToast({ message: `Auto-Backup wiederhergestellt: ${cleaned.length} Titel ✓` });
+        })
+        .catch(() => {
+          // Ignore backup read errors
+        })
+        .finally(() => {
+          canWriteBackupRef.current = true;
+        });
+    } else {
+      canWriteBackupRef.current = true;
+    }
+
+    const unsubs = [
+      bridge.onOpenSettings?.(() => setSettingsOpen(true)),
+      bridge.onOpenRolly?.(() => {
+        setSettings((prev) => (prev.mascotEnabled ? prev : { ...prev, mascotEnabled: true }));
+        setRollyOpenSignal((n) => n + 1);
+      }),
+      bridge.onIncrementEpisode?.((entryId) => {
+        if (typeof entryId === 'string') handleIncrementEpisodeRef.current(entryId);
+      }),
+      bridge.onOpenItem?.((entryId) => {
+        const found =
+          entriesRef.current.find((e) => e.id === entryId) ??
+          liveDiscoverPoolRef.current.find((m) => m.id === entryId);
+        if (found) openDetailRef.current(found);
+      }),
+      bridge.onQuickRoll?.(() => {
+        setActiveTab('pick');
+        setQuickRollSignal((n) => n + 1);
+      }),
+    ];
+
+    return () => {
+      cancelled = true;
+      for (const unsub of unsubs) unsub?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Live Discovery Data
+  const [liveAnimeTrending, setLiveAnimeTrending] = useState<MediaItem[]>([]);
+  const [liveAnimeUpcoming, setLiveAnimeUpcoming] = useState<MediaItem[]>([]);
+  const [liveAnimeAiring, setLiveAnimeAiring] = useState<ReleaseEvent[]>([]);
+  const [liveTmdbTrending, setLiveTmdbTrending] = useState<MediaItem[]>([]);
+  const [liveTmdbUpcoming, setLiveTmdbUpcoming] = useState<MediaItem[]>([]);
+  const [liveJustWatchDiscover, setLiveJustWatchDiscover] = useState<MediaItem[]>([]);
+  const [liveJustWatchCursor, setLiveJustWatchCursor] = useState<string | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [quickSyncing, setQuickSyncing] = useState(false);
+
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const showToast = useCallback((message: string, undoEntry?: WatchlistEntry) => {
+    setToast({ message, undoEntry });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    if (initialBoot.cleanupSummary) {
+      const { removedCount, clearedNotesCount } = initialBoot.cleanupSummary;
+      showToast(
+        `Bibliothek bereinigt: ${removedCount} Demo-/Test-Einträge & ${clearedNotesCount} Reviews entfernt ✓`,
+      );
+    } else if (initialBoot.removedCount > 0) {
+      showToast(
+        `${initialBoot.removedCount} doppelte ${initialBoot.removedCount === 1 ? 'Serie' : 'Serien / Titel'} automatisch zusammengeführt ✓`,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist entries, lists, top-4 & settings
+  useEffect(() => {
+    saveEntries(entries);
+  }, [entries]);
+
+  useEffect(() => {
+    saveCustomLists(customLists);
+  }, [customLists]);
+
+  useEffect(() => {
+    saveTopFourIds(topFourIds);
+  }, [topFourIds]);
+
+  // Debounced atomic macOS file backup
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.writeAutoBackup || !canWriteBackupRef.current) return;
+    const timer = setTimeout(() => {
+      void bridge.writeAutoBackup?.({
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        entries,
+        customLists,
+        topFourIds,
+        settings,
+      });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [entries, customLists, topFourIds, settings]);
+
+  const performCloudSync = useCallback(
+    async (overrideCode?: string, overrideUrl?: string) => {
+      const code = (overrideCode ?? settingsRef.current.cloudSyncCode).trim().toUpperCase();
+      const url = (overrideUrl ?? settingsRef.current.cloudSyncUrl) || DEFAULT_CLOUD_SYNC_URL;
+      if (!code) return;
+
+      const localSnap: CloudSyncSnapshot = {
+        version: 2,
+        updatedAt: new Date().toISOString(),
+        entries: entriesRef.current,
+        customLists: customListsRef.current,
+        topFourIds: topFourIdsRef.current,
+        deletedIds: deletedIdsRef.current,
+        settings: settingsRef.current,
+      };
+
+      const pulled = await pullCloudSnapshot(url, code);
+      const includeKeys = settingsRef.current.cloudSyncIncludeApiKeys;
+      const mergedLocal =
+        pulled.exists && pulled.snapshot
+          ? mergeCloudSnapshots(localSnap, pulled.snapshot, { includeApiKeys: includeKeys })
+          : localSnap;
+
+      const finalSnap = await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
+
+      skipNextCloudPushRef.current = true;
+      setEntries(finalSnap.entries);
+      setCustomLists(finalSnap.customLists);
+      setTopFourIds(finalSnap.topFourIds);
+      if (finalSnap.deletedIds) {
+        setDeletedIds(finalSnap.deletedIds);
+        saveDeletedIds(finalSnap.deletedIds);
+      }
+      setSettings((prev) => ({
+        ...prev,
+        ...(finalSnap.settings ?? {}),
+        cloudSyncEnabled: true,
+        cloudSyncCode: code,
+        cloudSyncUrl: url,
+        cloudSyncLastAt: new Date().toISOString(),
+      }));
+      lastCloudPullMsRef.current = Date.now();
+    },
+    [],
+  );
+
+  const performCloudSyncRef = useRef(performCloudSync);
+  performCloudSyncRef.current = performCloudSync;
+
+  // Handle #sync= QR Pairing URL on mount + initial pull + focus/online background pull
+  useEffect(() => {
+    const hashMatch = window.location.hash.match(/sync=([A-Za-z0-9_-]{12,128})/);
+    if (hashMatch) {
+      const code = decodeURIComponent(hashMatch[1]).trim().toUpperCase();
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      const targetUrl = settingsRef.current.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL;
+      setSettings((prev) => ({
+        ...prev,
+        cloudSyncEnabled: true,
+        cloudSyncCode: code,
+        cloudSyncUrl: targetUrl,
+      }));
+      void performCloudSyncRef
+        .current(code, targetUrl)
+        .then(() => setToast({ message: 'Mit KinoVault Cloud gekoppelt & synchronisiert ✓' }))
+        .catch((err) =>
+          setToast({
+            message: err instanceof Error ? err.message : 'Cloud-Kopplung fehlgeschlagen.',
+          }),
+        );
+    } else if (settingsRef.current.cloudSyncEnabled && settingsRef.current.cloudSyncCode.trim()) {
+      void performCloudSyncRef.current().catch(() => {
+        // Silent background pull error on offline startup
+      });
+    }
+
+    const triggerRefreshPull = () => {
+      if (!settingsRef.current.cloudSyncEnabled || !settingsRef.current.cloudSyncCode.trim()) {
+        return;
+      }
+      if (Date.now() - lastCloudPullMsRef.current < 15000) return;
+      void performCloudSyncRef.current().catch(() => {
+        // Silent background error
+      });
+    };
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') triggerRefreshPull();
+    };
+    window.addEventListener('online', triggerRefreshPull);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('online', triggerRefreshPull);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Debounced live Cloud-Sync push after local edits
+  useEffect(() => {
+    if (!settings.cloudSyncEnabled || !settings.cloudSyncCode.trim()) return;
+    if (skipNextCloudPushRef.current) {
+      skipNextCloudPushRef.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const code = settings.cloudSyncCode.trim().toUpperCase();
+      const url = settings.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL;
+      const snap: CloudSyncSnapshot = {
+        version: 2,
+        updatedAt: new Date().toISOString(),
+        entries,
+        customLists,
+        topFourIds,
+        deletedIds,
+        settings,
+      };
+      void pushCloudSnapshot(url, code, snap, settings.cloudSyncIncludeApiKeys)
+        .then(() => {
+          setSettings((prev) => ({ ...prev, cloudSyncLastAt: new Date().toISOString() }));
+        })
+        .catch(() => {
+          // Will retry on next edit or focus
+        });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    entries,
+    customLists,
+    topFourIds,
+    deletedIds,
+    settings.cloudSyncEnabled,
+    settings.cloudSyncCode,
+    settings.cloudSyncUrl,
+    settings.cloudSyncIncludeApiKeys,
+    settings.preferredRatingSource,
+    settings.mySubscriptions,
+    settings.letterboxdUsername,
+    settings.anilistUsername,
+    settings.theme,
+    settings.seasonalTheme,
+    settings.seasonalThemeEnabled,
+    settings.mascotEnabled,
+  ]);
+
+  const activeSeason = useMemo(() => resolveActiveSeason(settings), [settings]);
+
+  useEffect(() => {
+    saveSettings(settings);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (settings.theme === 'dark' || settings.theme === 'light') {
+      document.documentElement.dataset.theme = settings.theme;
+      if (meta) meta.setAttribute('content', settings.theme);
+    } else {
+      delete document.documentElement.dataset.theme;
+      if (meta) meta.setAttribute('content', 'dark light');
+    }
+    if (activeSeason !== 'none') {
+      document.documentElement.dataset.season = activeSeason;
+    } else {
+      delete document.documentElement.dataset.season;
+    }
+  }, [settings, activeSeason]);
+
+  // Fetch live AniList & optional TMDB discovery feeds
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingLive(true);
+
+    const tasks: Promise<void>[] = [
+      fetchLiveAnimeDiscover().then((res) => {
+        if (cancelled) return;
+        setLiveAnimeTrending(res.trending);
+        setLiveAnimeUpcoming(res.upcoming);
+        setLiveAnimeAiring(res.airingEvents);
+        // Hydrate any curated anime entries in user's library with fresh live AniList cover/banner URLs
+        if (Object.keys(res.hydratedById).length > 0) {
+          setEntries((prev) =>
+            prev.map((entry) => {
+              if (!entry.anilistId) return entry;
+              const live = res.hydratedById[entry.anilistId];
+              if (!live) return entry;
+              return {
+                ...entry,
+                posterUrl: live.posterUrl || entry.posterUrl,
+                backdropUrl: live.backdropUrl || entry.backdropUrl,
+                trailerYoutubeId: live.trailerYoutubeId || entry.trailerYoutubeId,
+                nextEpisode: live.nextEpisode || entry.nextEpisode,
+              };
+            }),
+          );
+        }
+      }),
+      fetchJustWatchDiscoverPage({
+        kind: 'movies_tv',
+        region: settings.region,
+        page: 1,
+      }).then((res) => {
+        if (cancelled) return;
+        setLiveJustWatchDiscover(res.items);
+        setLiveJustWatchCursor(res.nextCursor);
+      }),
+    ];
+
+    if (settings.tmdbApiKey.trim()) {
+      tasks.push(
+        fetchTmdbDiscover(settings.tmdbApiKey, settings.region).then((res) => {
+          if (cancelled) return;
+          setLiveTmdbTrending(res.trending);
+          setLiveTmdbUpcoming(res.upcoming);
+        }),
+      );
+    } else {
+      setLiveTmdbTrending([]);
+      setLiveTmdbUpcoming([]);
+    }
+
+    Promise.allSettled(tasks).finally(() => {
+      if (!cancelled) setLoadingLive(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.tmdbApiKey, settings.region]);
+
+  // Auto-sync Letterboxd & AniList on startup if enabled (sequential so merges never clobber)
+  useEffect(() => {
+    const runLb = settings.letterboxdAutoSync && Boolean(settings.letterboxdUsername.trim());
+    const runAl = settings.anilistAutoSync && Boolean(settings.anilistUsername.trim());
+    if (!runLb && !runAl) return;
+
+    let cancelled = false;
+    (async () => {
+      let current = entries;
+      const notices: string[] = [];
+
+      if (runLb) {
+        try {
+          const { entries: merged, summary } = await syncLetterboxdLive(settings.letterboxdUsername, current, {
+            importReviews: settings.letterboxdImportReviews,
+          });
+          if (cancelled) return;
+          current = merged;
+          setSettings((prev) => ({ ...prev, letterboxdLastSync: new Date().toISOString() }));
+          if (summary.added > 0) notices.push(`Letterboxd +${summary.added}`);
+        } catch {
+          // Silent fail on background startup auto-sync
+        }
+      }
+
+      if (runAl) {
+        try {
+          const { entries: merged, summary, resolvedUsername } = await syncAniListLive(
+            settings.anilistUsername,
+            current,
+          );
+          if (cancelled) return;
+          current = merged;
+          setSettings((prev) => ({
+            ...prev,
+            anilistUsername: resolvedUsername,
+            anilistLastSync: new Date().toISOString(),
+          }));
+          if (summary.added > 0) notices.push(`AniList +${summary.added}`);
+        } catch {
+          // Silent fail on background startup auto-sync
+        }
+      }
+
+      if (!cancelled) {
+        if (current !== entries) setEntries(current);
+        if (notices.length > 0) {
+          showToast(`Auto-Sync: ${notices.join(' · ')} neue Titel synchronisiert.`);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // Run only once on mount when auto-sync is enabled
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const profile = useMemo(() => computeTasteProfile(entries), [entries]);
+
+  const patchEntryById = useCallback((id: string, patch: Partial<WatchlistEntry>) => {
+    setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  }, []);
+
+  const { prioritizeEntry, repairBrokenPoster, enrichingCount } = usePosterEnricher(
+    entries,
+    settings,
+    patchEntryById,
+  );
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const updater = useAppUpdater({
+    autoCheckUpdates: settings.autoCheckUpdates,
+    skippedUpdateVersion: settings.skippedUpdateVersion,
+    onSkipVersion: (ver) => updateSettings({ skippedUpdateVersion: ver }),
+    onBeforeDesktopInstall: async () => {
+      const bridge = getDesktopBridge();
+      if (bridge?.writeAutoBackup && canWriteBackupRef.current) {
+        await bridge.writeAutoBackup({
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          entries: entriesRef.current,
+          customLists: customListsRef.current,
+          topFourIds: topFourIdsRef.current,
+          settings: settingsRef.current,
+        });
+      }
+    },
+    onOpenUpdateModal: () => setUpdateModalMode('update'),
+  });
+
+  const findEntryForItem = useCallback(
+    (item: MediaItem | null) => findMatchingEntry(entries, item),
+    [entries],
+  );
+
+  const upsertEntry = useCallback(
+    (item: MediaItem, patch: Partial<WatchlistEntry>) => {
+      const now = new Date().toISOString();
+      setEntries((prev) => {
+        const idx = prev.findIndex((e) => isSameMediaItem(e, item));
+
+        if (idx >= 0) {
+          const existingId = prev[idx].id;
+          unrecordDeletedId(existingId);
+          const updated = [...prev];
+          const mergedBase = mergeMediaItems(updated[idx], item);
+          updated[idx] = {
+            ...updated[idx],
+            ...mergedBase,
+            ...patch,
+            id: existingId,
+            updatedAt: now,
+          };
+          return updated;
+        }
+
+        unrecordDeletedId(item.id);
+        const created: WatchlistEntry = {
+          ...item,
+          watchStatus: patch.watchStatus ?? 'watchlist',
+          watchedEpisodes: patch.watchedEpisodes ?? 0,
+          addedAt: now,
+          updatedAt: now,
+          ...patch,
+        };
+        return [created, ...prev];
+      });
+    },
+    [],
+  );
+
+  const handleQuickAdd = useCallback(
+    (item: MediaItem) => {
+      upsertEntry(item, { watchStatus: 'watchlist' });
+      showToast(`„${item.title}“ zur Watchlist hinzugefügt.`);
+    },
+    [upsertEntry, showToast],
+  );
+
+  const handleToggleWatched = useCallback(
+    (item: MediaItem) => {
+      const existing = findEntryForItem(item);
+      if (existing?.watchStatus === 'watched') {
+        upsertEntry(existing, { watchStatus: 'watchlist' });
+        showToast(`„${item.title}“ zurück auf Watchlist verschoben.`);
+      } else {
+        upsertEntry(existing ?? item, {
+          watchStatus: 'watched',
+          watchedAt: new Date().toISOString().slice(0, 10),
+          watchedEpisodes: item.episodes ?? (item.mediaType === 'movie' ? 1 : existing?.watchedEpisodes ?? 1),
+        });
+        showToast(`„${item.title}“ als gesehen markiert ✓`);
+      }
+    },
+    [findEntryForItem, upsertEntry, showToast],
+  );
+
+  const handleIncrementEpisode = useCallback(
+    (entryId: string) => {
+      const entry = entries.find((e) => e.id === entryId);
+      if (!entry) return;
+      const totalEps = resolveTotalEpisodes(entry);
+      const totalSeasons = resolveTotalSeasons(entry);
+      const nextEp = totalEps ? Math.min(totalEps, entry.watchedEpisodes + 1) : entry.watchedEpisodes + 1;
+      const completed = Boolean(totalEps && nextEp >= totalEps);
+      const nextPos = totalToSeasonEpisode({
+        watchedTotal: nextEp,
+        seasonEpisodes: entry.seasonEpisodes,
+        totalEpisodes: totalEps,
+        totalSeasons,
+        mediaType: entry.mediaType,
+      });
+      upsertEntry(entry, {
+        watchedEpisodes: nextEp,
+        currentSeason: nextPos.season,
+        currentEpisodeInSeason:
+          entry.episodeNumberingMode === 'absolute' ? nextEp : nextPos.episodeInSeason,
+        watchStatus: completed ? 'watched' : 'watching',
+        ...(completed ? { watchedAt: new Date().toISOString().slice(0, 10) } : {}),
+      });
+      const posLabel =
+        totalSeasons > 1 && entry.episodeNumberingMode !== 'absolute'
+          ? `S${nextPos.season} · Folge ${nextPos.episodeInSeason}`
+          : `Folge ${nextEp}`;
+      showToast(
+        completed
+          ? `„${entry.title}“ komplett gesehen ✓`
+          : `„${entry.title}“ · ${posLabel} markiert`,
+      );
+    },
+    [entries, upsertEntry, showToast],
+  );
+
+  const handleIncrementEpisodeRef = useRef<(entryId: string) => void>(() => {});
+  handleIncrementEpisodeRef.current = handleIncrementEpisode;
+
+  const handleRemoveEntry = useCallback(
+    (id: string) => {
+      const target = entries.find((e) => e.id === id);
+      if (!target) return;
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+      setCustomLists((prev) => removeEntryFromAllLists(prev, id));
+      setTopFourIds((prev) => prev.filter((tid) => tid !== id));
+      setDeletedIds(recordDeletedId(id));
+      showToast(`„${target.title}“ entfernt.`, target);
+    },
+    [entries, showToast],
+  );
+
+  const handleCreateList = useCallback(
+    (name: string, emoji: string, ranked: boolean, description?: string) => {
+      const created = createCustomList(name, emoji, ranked, description);
+      setCustomLists((prev) => [created, ...prev]);
+      showToast(`Liste „${created.emoji} ${created.name}“ erstellt.`);
+    },
+    [showToast],
+  );
+
+  const handleDeleteList = useCallback(
+    (listId: string) => {
+      setCustomLists((prev) => prev.filter((l) => l.id !== listId));
+      showToast('Liste gelöscht.');
+    },
+    [showToast],
+  );
+
+  const handleMoveInList = useCallback((listId: string, entryId: string, delta: -1 | 1) => {
+    setCustomLists((prev) => moveItemInList(prev, listId, entryId, delta));
+  }, []);
+
+  const handleToggleTopFourById = useCallback((entryId: string) => {
+    setTopFourIds((prev) => toggleTopFour(prev, entryId));
+  }, []);
+
+  const handleToggleTopFourItem = useCallback(
+    (item: MediaItem) => {
+      const existing = findEntryForItem(item);
+      if (!existing) {
+        upsertEntry(item, { watchStatus: 'watchlist' });
+      }
+      const targetId = existing ? existing.id : item.id;
+      setTopFourIds((prev) => toggleTopFour(prev, targetId));
+    },
+    [findEntryForItem, upsertEntry],
+  );
+
+  const handleToggleItemInList = useCallback(
+    (listId: string, item: MediaItem) => {
+      const existing = findEntryForItem(item);
+      if (!existing) {
+        upsertEntry(item, { watchStatus: 'watchlist' });
+      }
+      const targetId = existing ? existing.id : item.id;
+      setCustomLists((prev) => toggleItemInList(prev, listId, targetId));
+    },
+    [findEntryForItem, upsertEntry],
+  );
+
+  const handleQuickLetterboxdRefresh = async () => {
+    const hasLb = Boolean(settings.letterboxdUsername.trim());
+    const hasAl = Boolean(settings.anilistUsername.trim());
+    if (!hasLb && !hasAl) {
+      setLetterboxdOpen(true);
+      return;
+    }
+    setQuickSyncing(true);
+    try {
+      let current = entries;
+      const parts: string[] = [];
+      if (hasLb) {
+        const { entries: merged, summary } = await syncLetterboxdLive(settings.letterboxdUsername, current, {
+          importReviews: settings.letterboxdImportReviews,
+        });
+        current = merged;
+        updateSettings({ letterboxdLastSync: new Date().toISOString() });
+        parts.push(`Letterboxd +${summary.added}/${summary.updated} upd`);
+      }
+      if (hasAl) {
+        const { entries: merged, summary, resolvedUsername } = await syncAniListLive(
+          settings.anilistUsername,
+          current,
+        );
+        current = merged;
+        updateSettings({ anilistUsername: resolvedUsername, anilistLastSync: new Date().toISOString() });
+        parts.push(`AniList +${summary.added}/${summary.updated} upd`);
+      }
+      setEntries(current);
+      showToast(`Sync abgeschlossen: ${parts.join(' · ')}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
+    } finally {
+      setQuickSyncing(false);
+    }
+  };
+
+  const handleSyncComplete = (nextEntries: WatchlistEntry[], summary: SyncSummary) => {
+    setEntries(nextEntries);
+    showToast(`Sync abgeschlossen: +${summary.added} neu, ${summary.updated} aktualisiert.`);
+  };
+
+  const openDetail = useCallback((item: MediaItem, autoPlay = false) => {
+    setDetailState({ item, autoPlay });
+  }, []);
+  const openDetailRef = useRef(openDetail);
+  openDetailRef.current = openDetail;
+
+  const liveDiscoverPool = useMemo(
+    () =>
+      dedupeMediaList([
+        ...liveTmdbTrending,
+        ...liveTmdbUpcoming,
+        ...liveJustWatchDiscover,
+        ...liveAnimeTrending,
+        ...liveAnimeUpcoming,
+      ]),
+    [liveTmdbTrending, liveTmdbUpcoming, liveJustWatchDiscover, liveAnimeTrending, liveAnimeUpcoming],
+  );
+  const liveDiscoverPoolRef = useRef(liveDiscoverPool);
+  liveDiscoverPoolRef.current = liveDiscoverPool;
+
+  const handleDedupeLibrary = useCallback(() => {
+    const { entries: cleaned, removedCount } = dedupeWatchlistEntries(entries);
+    if (removedCount > 0) {
+      setEntries(cleaned);
+      showToast(`${removedCount} Duplikat${removedCount === 1 ? '' : 'e'} zusammengeführt ✓`);
+    } else {
+      showToast('Keine Duplikate gefunden — deine Bibliothek ist sauber ✓');
+    }
+    return removedCount;
+  }, [entries, showToast]);
+
+  const handleKeepOnlyLetterboxd = useCallback(() => {
+    const res = keepOnlyLetterboxdEntries(entries);
+    setEntries(res.entries);
+    showToast(
+      `Nur Letterboxd behalten: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt ✓`,
+    );
+    return res;
+  }, [entries, showToast]);
+
+  const handleClearAllNotes = useCallback(() => {
+    const res = clearAllEntryNotes(entries);
+    setEntries(res.entries);
+    showToast(
+      res.clearedCount > 0
+        ? `${res.clearedCount} Reviews / Notizen geleert ✓`
+        : 'Keine Reviews oder Notizen vorhanden.',
+    );
+    return res.clearedCount;
+  }, [entries, showToast]);
+
+  const handleResetLibrary = useCallback(() => {
+    setEntries([]);
+    setTopFourIds([]);
+    setCustomLists((prev) => prev.map((l) => ({ ...l, itemIds: [] })));
+    showToast('Komplette Bibliothek auf 0 Einträge zurückgesetzt.');
+  }, [showToast]);
+
+  // Sync macOS Menu Bar Tray & Global Rolly Shortcut
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.syncDesktopState) return;
+
+    const watching = entries
+      .filter((e) => e.watchStatus === 'watching')
+      .slice(0, 5)
+      .map((e) => {
+        let progressLabel = '';
+        if (e.mediaType !== 'movie') {
+          const seasons = resolveTotalSeasons(e);
+          if (seasons > 1 && e.episodeNumberingMode !== 'absolute' && e.currentSeason && e.currentEpisodeInSeason) {
+            progressLabel = `S${e.currentSeason} · F${e.currentEpisodeInSeason}`;
+          } else {
+            progressLabel = `F${e.watchedEpisodes}${e.episodes ? `/${e.episodes}` : ''}`;
+          }
+        }
+        return { id: e.id, title: e.title, progressLabel: progressLabel || undefined };
+      });
+
+    const nowMs = Date.now();
+    const horizonMs = nowMs + 30 * 24 * 60 * 60 * 1000;
+    const candidates: Array<{ id: string; title: string; ts: number; whenLabel: string }> = [];
+
+    for (const e of entries) {
+      if (e.watchStatus === 'dropped') continue;
+      if (e.nextEpisode?.airingAt) {
+        const ts = Date.parse(e.nextEpisode.airingAt);
+        if (Number.isFinite(ts) && ts >= nowMs - 2 * 3600 * 1000 && ts <= horizonMs) {
+          candidates.push({
+            id: e.id,
+            title: `${e.title} (F${e.nextEpisode.episode})`,
+            ts,
+            whenLabel: formatCountdown(e.nextEpisode.airingAt)?.text ?? 'Bald',
+          });
+          continue;
+        }
+      }
+      if (e.releaseDate) {
+        const ts = Date.parse(e.releaseDate);
+        if (Number.isFinite(ts) && ts >= nowMs - 24 * 3600 * 1000 && ts <= horizonMs) {
+          candidates.push({
+            id: e.id,
+            title: e.title,
+            ts,
+            whenLabel: formatCountdown(e.releaseDate)?.text ?? e.releaseDate,
+          });
+        }
+      }
+    }
+
+    for (const ev of liveAnimeAiring) {
+      if (ev.date && candidates.length < 10) {
+        const ts = Date.parse(ev.date);
+        const owned = entries.find(
+          (e) => e.id === ev.media.id || (ev.media.anilistId && e.anilistId === ev.media.anilistId),
+        );
+        if (owned && Number.isFinite(ts) && ts >= nowMs && ts <= horizonMs && !candidates.some((c) => c.id === owned.id)) {
+          candidates.push({
+            id: owned.id,
+            title: `${owned.title}${ev.label ? ` · ${ev.label}` : ''}`,
+            ts,
+            whenLabel: formatCountdown(ev.date)?.text ?? ev.label,
+          });
+        }
+      }
+    }
+
+    candidates.sort((a, b) => a.ts - b.ts);
+    const upcoming = candidates.slice(0, 5).map(({ id, title, whenLabel }) => ({ id, title, whenLabel }));
+
+    void bridge.syncDesktopState({
+      trayEnabled: settings.desktopTrayEnabled,
+      globalShortcutEnabled: settings.globalRollyShortcutEnabled,
+      watching,
+      upcoming,
+      availableUpdateVersion:
+        updater.hasVisibleUpdate && updater.updateInfo ? updater.updateInfo.latestVersion : '',
+    });
+  }, [
+    entries,
+    liveAnimeAiring,
+    settings.desktopTrayEnabled,
+    settings.globalRollyShortcutEnabled,
+    updater.hasVisibleUpdate,
+    updater.updateInfo,
+  ]);
+
+  // Native macOS Notifications for releases / episodes in the next 24h
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!settings.desktopNotificationsEnabled || !bridge?.sendNotification) return;
+
+    const STORAGE_KEY = 'kinovault-notified-v1';
+    let seen: Record<string, number> = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) seen = JSON.parse(raw) as Record<string, number>;
+    } catch {
+      seen = {};
+    }
+
+    const now = Date.now();
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const cleaned: Record<string, number> = {};
+    for (const [k, v] of Object.entries(seen)) {
+      if (typeof v === 'number' && v >= weekAgo) cleaned[k] = v;
+    }
+
+    let changed = false;
+    for (const e of entries) {
+      if (e.watchStatus === 'dropped') continue;
+      if (e.nextEpisode?.airingAt) {
+        const ts = Date.parse(e.nextEpisode.airingAt);
+        if (Number.isFinite(ts) && ts >= now - 2 * 3600 * 1000 && ts <= now + 24 * 3600 * 1000) {
+          const key = `${e.id}:ep:${e.nextEpisode.episode}`;
+          if (!cleaned[key]) {
+            cleaned[key] = now;
+            changed = true;
+            void bridge.sendNotification({
+              title: `Neue Folge · ${e.title}`,
+              body: `Folge ${e.nextEpisode.episode} (${formatCountdown(e.nextEpisode.airingAt)?.text ?? 'bald'})`,
+              itemId: e.id,
+            });
+          }
+        }
+      } else if (e.releaseDate) {
+        const ts = Date.parse(e.releaseDate);
+        if (Number.isFinite(ts) && ts >= now - 2 * 3600 * 1000 && ts <= now + 24 * 3600 * 1000) {
+          const key = `${e.id}:rel:${e.releaseDate}`;
+          if (!cleaned[key]) {
+            cleaned[key] = now;
+            changed = true;
+            void bridge.sendNotification({
+              title: `Release · ${e.title}`,
+              body: `${formatCountdown(e.releaseDate)?.text ?? 'Heute'} verfügbar`,
+              itemId: e.id,
+            });
+          }
+        }
+      }
+    }
+
+    if (changed) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  }, [entries, settings.desktopNotificationsEnabled]);
+
+  const handleMarkWatching = useCallback(
+    (item: MediaItem) => {
+      upsertEntry(item, { watchStatus: 'watching' });
+      showToast(`„${item.title}“ auf „Schaue ich“ gesetzt 🎬`);
+    },
+    [upsertEntry, showToast],
+  );
+
+  const toggleSeasonalThemeQuick = () => {
+    const nextEnabled = !settings.seasonalThemeEnabled || settings.seasonalTheme === 'off';
+    updateSettings({
+      seasonalThemeEnabled: nextEnabled,
+      seasonalTheme: nextEnabled && settings.seasonalTheme === 'off' ? 'auto' : settings.seasonalTheme,
+    });
+  };
+
+  const currentDetailEntry = findEntryForItem(detailState.item);
+
+  return (
+    <div className="app-shell">
+      <SeasonalOverlay season={activeSeason} particlesEnabled={settings.seasonalParticles} />
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button
+            type="button"
+            className="brand"
+            onClick={() => setActiveTab('discover')}
+          >
+            <span className="brand-dots" aria-hidden="true">
+              <span className="brand-dot brand-dot--orange" />
+              <span className="brand-dot brand-dot--green" />
+              <span className="brand-dot brand-dot--blue" />
+            </span>
+            <span>
+              <span className="brand-title">KinoVault</span>
+              <span className="brand-sub">Film · Serie · Anime</span>
+            </span>
+          </button>
+
+          <nav className="nav-tabs" aria-label="Hauptnavigation">
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'discover' ? 'page' : undefined}
+              onClick={() => setActiveTab('discover')}
+            >
+              <Compass size={16} />
+              Entdecken
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'watchlist' ? 'page' : undefined}
+              onClick={() => setActiveTab('watchlist')}
+            >
+              <Bookmark size={16} />
+              Meine Liste
+              <span className="nav-badge">{entries.length}</span>
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'pick' ? 'page' : undefined}
+              onClick={() => setActiveTab('pick')}
+            >
+              <Dices size={16} />
+              Pick for Me
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'calendar' ? 'page' : undefined}
+              onClick={() => setActiveTab('calendar')}
+            >
+              <Calendar size={16} />
+              Kalender
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'stats' ? 'page' : undefined}
+              onClick={() => setActiveTab('stats')}
+            >
+              <BarChart3 size={16} />
+              Stats
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'search' ? 'page' : undefined}
+              onClick={() => setActiveTab('search')}
+            >
+              <Search size={16} />
+              Suchen
+            </button>
+          </nav>
+
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className={`btn btn--sm btn--pill season-toggle-pill ${activeSeason !== 'none' ? 'season-toggle-pill--on' : ''}`}
+              onClick={toggleSeasonalThemeQuick}
+              aria-pressed={activeSeason !== 'none'}
+              title={
+                activeSeason !== 'none'
+                  ? `Seasonal Theme aktiv: ${SEASON_META[activeSeason].label} (Klicken zum Ausschalten)`
+                  : 'Seasonal Theme aktivieren'
+              }
+            >
+              {activeSeason !== 'none' ? (
+                <>
+                  <span aria-hidden="true">{SEASON_META[activeSeason].emoji}</span>
+                  <span className="season-toggle-label">{SEASON_META[activeSeason].shortLabel}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={13} />
+                  <span className="season-toggle-label">Saison aus</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="lb-pill"
+              onClick={() => setLetterboxdOpen(true)}
+              title="Letterboxd- oder AniList-Account verbinden bzw. importieren"
+            >
+              {settings.letterboxdUsername ? (
+                <>
+                  <span className="status-dot" aria-hidden="true" />
+                  <span className="lb-pill__text">@{settings.letterboxdUsername}</span>
+                </>
+              ) : settings.anilistUsername ? (
+                <>
+                  <span className="status-dot" aria-hidden="true" />
+                  <span className="lb-pill__text">AL: {settings.anilistUsername}</span>
+                </>
+              ) : (
+                <span className="lb-pill__text">Accounts Sync</span>
+              )}
+            </button>
+
+            {(settings.letterboxdUsername || settings.anilistUsername) && (
+              <button
+                type="button"
+                className="btn btn--icon"
+                onClick={() => void handleQuickLetterboxdRefresh()}
+                disabled={quickSyncing}
+                aria-label="Verbundene Accounts jetzt neu synchronisieren"
+                title="Letterboxd / AniList jetzt neu synchronisieren"
+              >
+                <RefreshCw size={16} className={quickSyncing ? 'spin' : ''} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="btn btn--icon mobile-only-btn"
+              onClick={() => setActiveTab('calendar')}
+              aria-label="Release-Kalender öffnen"
+              title="Release-Kalender"
+            >
+              <Calendar size={17} />
+            </button>
+
+            {updater.hasVisibleUpdate && updater.updateInfo && (
+              <button
+                type="button"
+                className="btn btn--sm btn--pill update-topbar-pill"
+                onClick={() => setUpdateModalMode('update')}
+                title={`Update auf v${updater.updateInfo.latestVersion} verfügbar`}
+              >
+                <ArrowDownCircle size={14} />
+                <span>Update v{updater.updateInfo.latestVersion}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={`btn btn--icon ${updater.hasVisibleUpdate ? 'btn--has-update' : ''}`}
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Einstellungen, Abos & Backup öffnen"
+              title="Einstellungen & Streaming-Abos"
+            >
+              <Settings size={17} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="main-content">
+        {updater.hasVisibleUpdate && !updater.bannerDismissed && updater.updateInfo && (
+          <div className="update-banner" role="region" aria-label="App-Update verfügbar">
+            <div className="update-banner__text">
+              <Sparkles size={16} color="var(--accent)" />
+              <span>
+                <strong>
+                  {updater.updateInfo.isBuildOnlyUpdate
+                    ? 'Neuer App-Build verfügbar'
+                    : `Update v${updater.updateInfo.latestVersion} verfügbar`}
+                </strong>{' '}
+                — mit neuen Verbesserungen &amp; Fixes
+              </span>
+            </div>
+            <div className="update-banner__actions">
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => setUpdateModalMode('update')}
+              >
+                Was ist neu
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm btn--primary"
+                onClick={() => {
+                  if (updater.isDesktop) {
+                    setUpdateModalMode('update');
+                  } else {
+                    void updater.installNow();
+                  }
+                }}
+              >
+                Jetzt aktualisieren
+              </button>
+              <button
+                type="button"
+                className="btn btn--icon btn--ghost"
+                onClick={updater.dismissBanner}
+                aria-label="Update-Hinweis ausblenden"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!updater.hasVisibleUpdate && updater.justUpdatedVersion && (
+          <div className="update-banner update-banner--post" role="status">
+            <div className="update-banner__text">
+              <Sparkles size={16} color="var(--accent)" />
+              <span>
+                <strong>Auf v{updater.justUpdatedVersion} aktualisiert!</strong> Sieh dir die neuen
+                Funktionen &amp; Bugfixes an.
+              </span>
+            </div>
+            <div className="update-banner__actions">
+              <button
+                type="button"
+                className="btn btn--sm btn--primary"
+                onClick={() => {
+                  updater.clearJustUpdated();
+                  setUpdateModalMode('changelog');
+                }}
+              >
+                Was ist neu ansehen
+              </button>
+              <button
+                type="button"
+                className="btn btn--icon btn--ghost"
+                onClick={updater.clearJustUpdated}
+                aria-label="Hinweis schließen"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
+        {activeTab === 'discover' && (
+          <DiscoverView
+            entries={entries}
+            profile={profile}
+            settings={settings}
+            liveAnimeTrending={liveAnimeTrending}
+            liveAnimeUpcoming={liveAnimeUpcoming}
+            liveTmdbTrending={liveTmdbTrending}
+            liveTmdbUpcoming={liveTmdbUpcoming}
+            liveJustWatchDiscover={liveJustWatchDiscover}
+            liveJustWatchCursor={liveJustWatchCursor}
+            loadingLive={loadingLive}
+            onChangeRatingSource={(source) => updateSettings({ preferredRatingSource: source })}
+            onOpenDetail={openDetail}
+            onQuickAdd={handleQuickAdd}
+            onToggleWatched={handleToggleWatched}
+            onIncrementEpisode={handleIncrementEpisode}
+          />
+        )}
+
+        {activeTab === 'watchlist' && (
+          <WatchlistView
+            entries={entries}
+            profile={profile}
+            settings={settings}
+            enrichingCount={enrichingCount}
+            customLists={customLists}
+            topFourIds={topFourIds}
+            onCreateList={handleCreateList}
+            onDeleteList={handleDeleteList}
+            onMoveInList={handleMoveInList}
+            onToggleTopFour={handleToggleTopFourById}
+            onRequestPoster={prioritizeEntry}
+            onBrokenPoster={repairBrokenPoster}
+            onChangeRatingSource={(source) => updateSettings({ preferredRatingSource: source })}
+            onOpenDetail={openDetail}
+            onToggleWatched={handleToggleWatched}
+            onIncrementEpisode={handleIncrementEpisode}
+            onOpenCustomAdd={() => setCustomAddOpen(true)}
+            onOpenLetterboxd={() => setLetterboxdOpen(true)}
+            onGoSearch={() => setActiveTab('search')}
+          />
+        )}
+
+        {activeTab === 'pick' && (
+          <PickForMeView
+            entries={entries}
+            liveDiscoverPool={liveDiscoverPool}
+            settings={settings}
+            quickRollSignal={quickRollSignal}
+            onOpenDetail={openDetail}
+            onQuickAdd={handleQuickAdd}
+            onMarkWatching={handleMarkWatching}
+          />
+        )}
+
+        {activeTab === 'calendar' && (
+          <ReleaseCalendarView
+            entries={entries}
+            liveAnimeAiring={liveAnimeAiring}
+            liveAnimeUpcoming={liveAnimeUpcoming}
+            liveTmdbUpcoming={liveTmdbUpcoming}
+            onOpenDetail={openDetail}
+            onQuickAdd={handleQuickAdd}
+          />
+        )}
+
+        {activeTab === 'stats' && (
+          <StatsView entries={entries} topFourIds={topFourIds} settings={settings} />
+        )}
+
+        {activeTab === 'search' && (
+          <SearchView
+            entries={entries}
+            settings={settings}
+            onOpenDetail={openDetail}
+            onQuickAdd={handleQuickAdd}
+            onToggleWatched={handleToggleWatched}
+            onOpenCustomAdd={() => setCustomAddOpen(true)}
+          />
+        )}
+      </main>
+
+      {/* Native <dialog> Modals */}
+      <DetailModal
+        item={detailState.item}
+        entry={currentDetailEntry}
+        allEntries={entries}
+        autoPlayTrailer={detailState.autoPlay}
+        settings={settings}
+        customLists={customLists}
+        topFourIds={topFourIds}
+        onToggleItemInList={handleToggleItemInList}
+        onToggleTopFour={handleToggleTopFourItem}
+        onSwitchItem={(nextItem) => openDetail(nextItem, false)}
+        onQuickAddItem={handleQuickAdd}
+        onToggleWatchedItem={handleToggleWatched}
+        onClose={() => setDetailState({ item: null, autoPlay: false })}
+        onSaveEntry={upsertEntry}
+        onPersistEnriched={(id, patch) => patchEntryById(id, patch)}
+        onRemoveEntry={handleRemoveEntry}
+      />
+
+      <LetterboxdModal
+        isOpen={letterboxdOpen}
+        settings={settings}
+        entries={entries}
+        onClose={() => setLetterboxdOpen(false)}
+        onUpdateSettings={updateSettings}
+        onSyncComplete={handleSyncComplete}
+      />
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        settings={settings}
+        entries={entries}
+        customLists={customLists}
+        topFourIds={topFourIds}
+        appVersion={updater.appVersion}
+        isDesktop={updater.isDesktop}
+        updaterStatus={updater.status}
+        availableUpdateVersion={updater.hasVisibleUpdate ? updater.updateInfo?.latestVersion : undefined}
+        lastCheckedAt={updater.lastCheckedAt}
+        updateError={updater.errorMessage}
+        onCheckUpdates={() => void updater.checkNow(true)}
+        onOpenUpdateModal={() => {
+          setSettingsOpen(false);
+          setUpdateModalMode('update');
+        }}
+        onOpenChangelog={() => {
+          setSettingsOpen(false);
+          setUpdateModalMode('changelog');
+        }}
+        onClose={() => setSettingsOpen(false)}
+        onUpdateSettings={updateSettings}
+        onCloudSyncNow={performCloudSync}
+        onDedupeLibrary={handleDedupeLibrary}
+        onKeepOnlyLetterboxd={handleKeepOnlyLetterboxd}
+        onClearAllNotes={handleClearAllNotes}
+        onResetLibrary={handleResetLibrary}
+        onRestoreBackup={(restored, restoredLists, restoredTop4) => {
+          const { entries: cleaned } = dedupeWatchlistEntries(restored);
+          setEntries(cleaned);
+          if (Array.isArray(restoredLists)) setCustomLists(restoredLists);
+          if (Array.isArray(restoredTop4)) setTopFourIds(restoredTop4);
+          showToast(`${cleaned.length} Einträge wiederhergestellt.`);
+        }}
+      />
+
+      <UpdateModal
+        mode={updateModalMode}
+        appVersion={updater.appVersion}
+        isDesktop={updater.isDesktop}
+        status={updater.status}
+        updateInfo={updater.updateInfo}
+        progress={updater.progress}
+        sha256Verified={updater.sha256Verified}
+        errorMessage={updater.errorMessage}
+        lastCheckedAt={updater.lastCheckedAt}
+        onClose={() => setUpdateModalMode(null)}
+        onCheckNow={() => void updater.checkNow(true)}
+        onDownloadDesktop={() => void updater.downloadAndPrepareDesktop()}
+        onCancelDownload={() => void updater.cancelDownload()}
+        onInstallNow={() => void updater.installNow()}
+        onSkipVersion={updater.skipVersion}
+      />
+
+      <AddCustomModal
+        isOpen={customAddOpen}
+        onClose={() => setCustomAddOpen(false)}
+        onAddCustom={(item, status: WatchStatus) => {
+          upsertEntry(item, { watchStatus: status });
+          showToast(`„${item.title}“ hinzugefügt.`);
+        }}
+      />
+
+      {settings.mascotEnabled && (
+        <RollyMascot
+          season={activeSeason}
+          entries={entries}
+          liveDiscoverPool={liveDiscoverPool}
+          profile={profile}
+          settings={settings}
+          openSignal={rollyOpenSignal}
+          onOpenDetail={openDetail}
+          onQuickAdd={handleQuickAdd}
+          onGoPickForMe={() => setActiveTab('pick')}
+        />
+      )}
+
+      {/* Fixed iPhone / Mobile Bottom Navigation */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <button
+          type="button"
+          className="mobile-bottom-btn"
+          aria-current={activeTab === 'discover' ? 'page' : undefined}
+          onClick={() => setActiveTab('discover')}
+        >
+          <Compass size={19} />
+          <span>Entdecken</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-bottom-btn"
+          aria-current={activeTab === 'watchlist' ? 'page' : undefined}
+          onClick={() => setActiveTab('watchlist')}
+        >
+          <Bookmark size={19} />
+          <span>Liste</span>
+          <span className="mobile-bottom-badge">{entries.length}</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-bottom-btn"
+          aria-current={activeTab === 'pick' ? 'page' : undefined}
+          onClick={() => setActiveTab('pick')}
+        >
+          <Dices size={19} />
+          <span>Pick</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-bottom-btn"
+          aria-current={activeTab === 'stats' ? 'page' : undefined}
+          onClick={() => setActiveTab('stats')}
+        >
+          <BarChart3 size={19} />
+          <span>Stats</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-bottom-btn"
+          aria-current={activeTab === 'search' ? 'page' : undefined}
+          onClick={() => setActiveTab('search')}
+        >
+          <Search size={19} />
+          <span>Suchen</span>
+        </button>
+      </nav>
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <span style={{ flex: 1 }}>{toast.message}</span>
+          {toast.undoEntry && (
+            <button
+              type="button"
+              className="btn btn--sm btn--primary"
+              onClick={() => {
+                if (toast.undoEntry) {
+                  const restored = toast.undoEntry;
+                  setDeletedIds(unrecordDeletedId(restored.id));
+                  setEntries((prev) => [restored, ...prev]);
+                }
+                setToast(null);
+              }}
+            >
+              <Undo2 size={13} /> Rückgängig
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+export default App;

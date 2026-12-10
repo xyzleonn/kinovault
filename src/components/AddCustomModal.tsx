@@ -1,0 +1,235 @@
+import { useId, useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import type { MediaItem, MediaType, WatchStatus } from '../types/media';
+import { useDialogModal } from '../hooks/useDialogModal';
+import { makeProvider, SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
+import { extractYoutubeId } from '../utils/formatters';
+
+interface AddCustomModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAddCustom: (item: MediaItem, status: WatchStatus) => void;
+}
+
+export function AddCustomModal({ isOpen, onClose, onAddCustom }: AddCustomModalProps) {
+  const titleId = useId();
+  const { dialogRef, requestClose } = useDialogModal(isOpen, onClose);
+
+  const [title, setTitle] = useState('');
+  const [mediaType, setMediaType] = useState<MediaType>('movie');
+  const [status, setStatus] = useState<WatchStatus>('watchlist');
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [releaseDate, setReleaseDate] = useState('');
+  const [episodes, setEpisodes] = useState('');
+  const [genresText, setGenresText] = useState('');
+  const [providerId, setProviderId] = useState('netflix');
+  const [trailerInput, setTrailerInput] = useState('');
+  const [overview, setOverview] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    const parsedYear = year ? Number.parseInt(year, 10) : undefined;
+    const parsedEps = episodes ? Number.parseInt(episodes, 10) : undefined;
+    const ytId = extractYoutubeId(trailerInput);
+
+    const item: MediaItem = {
+      id: `manual-${Date.now()}`,
+      title: title.trim(),
+      mediaType,
+      year: Number.isFinite(parsedYear) ? parsedYear : undefined,
+      releaseDate: releaseDate || (parsedYear ? `${parsedYear}-01-01` : undefined),
+      episodes: Number.isFinite(parsedEps) ? parsedEps : undefined,
+      genres: genresText
+        .split(',')
+        .map((g) => g.trim())
+        .filter(Boolean),
+      overview: overview.trim() || undefined,
+      trailerYoutubeId: ytId,
+      providers: providerId ? [makeProvider(providerId, 'flatrate', title.trim())] : [],
+      statusTag:
+        releaseDate && releaseDate > new Date().toISOString().slice(0, 10) ? 'upcoming' : 'released',
+      source: 'manual',
+    };
+
+    onAddCustom(item, status);
+    setTitle('');
+    setOverview('');
+    setTrailerInput('');
+    setEpisodes('');
+    setGenresText('');
+    setReleaseDate('');
+    void requestClose();
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="dialog--narrow"
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
+    >
+      <div className="dialog-header">
+        <h1 id={titleId} className="dialog-title">
+          Eigenen Titel hinzufügen
+        </h1>
+        <button
+          type="button"
+          className="btn btn--icon btn--ghost"
+          onClick={() => void requestClose()}
+          aria-label="Schließen"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <div className="dialog-body">
+        <form onSubmit={handleSubmit} className="form-grid">
+          <div className="field">
+            <label htmlFor="custom-title">Titel *</label>
+            <input
+              id="custom-title"
+              className="input"
+              required
+              placeholder="z. B. Perfect Days, Arcane, Vinland Saga…"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              autoFocus
+            />
+          </div>
+
+          <div className="form-row-2">
+            <div className="field">
+              <label htmlFor="custom-type">Kategorie</label>
+              <select
+                id="custom-type"
+                className="select"
+                value={mediaType}
+                onChange={(e) => setMediaType(e.target.value as MediaType)}
+              >
+                <option value="movie">Film</option>
+                <option value="tv">Serie</option>
+                <option value="anime">Anime</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="custom-status">Status</label>
+              <select
+                id="custom-status"
+                className="select"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as WatchStatus)}
+              >
+                <option value="watchlist">Watchlist</option>
+                <option value="watching">Schaue ich</option>
+                <option value="watched">Gesehen</option>
+                <option value="on_hold">Pausiert</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="field">
+              <label htmlFor="custom-year">Jahr</label>
+              <input
+                id="custom-year"
+                type="number"
+                className="input"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="custom-release">Release-Datum (optional)</label>
+              <input
+                id="custom-release"
+                type="date"
+                className="input"
+                value={releaseDate}
+                onChange={(e) => setReleaseDate(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="field">
+              <label htmlFor="custom-provider">Streaming-Anbieter</label>
+              <select
+                id="custom-provider"
+                className="select"
+                value={providerId}
+                onChange={(e) => setProviderId(e.target.value)}
+              >
+                <option value="">Noch offen</option>
+                {SUBSCRIPTION_OPTIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+                <option value="kino">Im Kino</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="custom-episodes">Folgenanzahl (Serien/Anime)</label>
+              <input
+                id="custom-episodes"
+                type="number"
+                min={1}
+                className="input"
+                placeholder="z. B. 12 oder 24"
+                value={episodes}
+                onChange={(e) => setEpisodes(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="custom-genres">Genres (kommagetrennt)</label>
+            <input
+              id="custom-genres"
+              className="input"
+              placeholder="Sci-Fi, Thriller, Drama"
+              value={genresText}
+              onChange={(e) => setGenresText(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="custom-trailer">YouTube Trailer-Link oder Video-ID (optional)</label>
+            <input
+              id="custom-trailer"
+              className="input"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={trailerInput}
+              onChange={(e) => setTrailerInput(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="custom-overview">Kurzbeschreibung / Notiz</label>
+            <textarea
+              id="custom-overview"
+              className="textarea"
+              rows={2}
+              value={overview}
+              onChange={(e) => setOverview(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
+            <button type="button" className="btn" onClick={() => void requestClose()}>
+              Abbrechen
+            </button>
+            <button type="submit" className="btn btn--primary">
+              <Plus size={15} /> Hinzufügen
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  );
+}

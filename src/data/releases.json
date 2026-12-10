@@ -1,0 +1,46 @@
+{
+  "githubRepo": "xyzleonn/kinovault",
+  "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.0.0 — Erstes Release",
+      "summary": "Komplette Watchlist-, Discovery-, Streaming- und Sync-App für Filme, Serien und Anime auf macOS, Desktop und iPhone PWA.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Integrierte In-App-Update-Funktion: macOS 1-Klick-Self-Updater mit Live-Progress, SHA-256-Prüfung & Auto-Backup sowie iPhone-/Web-PWA-Updater samt Changelog."
+        },
+        {
+          "type": "feature",
+          "text": "Optimierter Empfehlungen-Tab: Ausfaltbare Kategorien, Schnell-Navigation, kostenlose Live-Pagination über JustWatch & AniList sowie gefühltes Infinite Scrolling."
+        },
+        {
+          "type": "feature",
+          "text": "Letterboxd Live-Sync & ZIP-Import sowie vollständiger AniList Live-Sync für Filme, Serien und Anime."
+        },
+        {
+          "type": "feature",
+          "text": "Multi-Quellen-Bewertungen (Letterboxd, IMDb, Rotten Tomatoes, Metacritic, AniList, TMDB) inklusive Budget, Box Office & JustWatch-Streaming-Anbietern."
+        },
+        {
+          "type": "feature",
+          "text": "Anime Filler-Guides (Naruto, One Piece, Bleach …) & Franchise Watch-Order-Guides (Evangelion, Star Wars, MCU …) mit direktem Listen-Abgleich."
+        },
+        {
+          "type": "feature",
+          "text": "Rolly AI Quicksearch-Maskottchen (⌥Space auf macOS), Pick-for-Me Zufallsrad, KO-Turniermodus, KinoVault Wrapped PNG-Export & QR-Cloud-Sync."
+        },
+        {
+          "type": "improvement",
+          "text": "Minimalistisches 3-Dot-App-Icon, native macOS Menüleisten-App mit Episoden-Quick-Increment & Atomar-Backups sowie iPhone PWA Bottom-Sheet-Navigation."
+        },
+        {
+          "type": "fix",
+          "text": "iPhone-Menü-Schließen, Topbar-Spacing im eingeloggten Zustand, Letterboxd-Poster-Auflösung und exakte Staffel-/Episodenzählung stabilisiert."
+        }
+      ]
+    }
+  ]
+}
