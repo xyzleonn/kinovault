@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { ResolvedSeason } from '../types/media';
 import { SEASON_META } from '../utils/seasons';
 
@@ -20,11 +21,24 @@ const PARTICLES = [
 ];
 
 export function SeasonalOverlay({ season, particlesEnabled }: SeasonalOverlayProps) {
+  const [pageHidden, setPageHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden,
+  );
+
+  useEffect(() => {
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
   if (season === 'none') return null;
   const meta = SEASON_META[season];
 
   return (
-    <div className={`seasonal-overlay seasonal-overlay--${season}`} aria-hidden="true">
+    <div
+      className={`seasonal-overlay seasonal-overlay--${season}${pageHidden ? ' seasonal-overlay--paused' : ''}`}
+      aria-hidden="true"
+    >
       <div className="seasonal-glow" />
       {particlesEnabled && (
         <div className="seasonal-particles">

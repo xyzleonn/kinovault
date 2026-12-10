@@ -16,7 +16,7 @@ import { MediaCard } from './MediaCard';
 import { GuidesBrowserSection } from './GuidesBrowserSection';
 import { formatCountdown, formatGermanDate, MEDIA_TYPE_LABELS } from '../utils/formatters';
 import { RATING_SOURCE_OPTIONS, resolveCardRating } from '../utils/ratingsHelper';
-import { dedupeMediaList, findMatchingEntry } from '../utils/dedupe';
+import { createEntryMatcher, dedupeMediaList } from '../utils/dedupe';
 
 interface DiscoverViewProps {
   entries: WatchlistEntry[];
@@ -69,10 +69,7 @@ export function DiscoverView({
   const historyPushedRef = useRef(false);
   const prevResetSignalRef = useRef(resetSignal);
 
-  const findEntry = useCallback(
-    (item: MediaItem) => findMatchingEntry(entries, item),
-    [entries],
-  );
+  const findEntry = useMemo(() => createEntryMatcher(entries), [entries]);
 
   // Refs keep fetch callbacks stable across library interactions
   const profileRef = useRef(profile);

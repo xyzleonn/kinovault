@@ -79,5 +79,27 @@ export default defineConfig({
   plugins: [react(), letterboxdProxyPlugin(), versionManifestPlugin()],
   build: {
     target: 'esnext',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('node_modules/@capacitor')) {
+            return 'vendor-capacitor';
+          }
+          if (
+            id.includes('/src/data/watchOrderGuides') ||
+            id.includes('/src/data/fillerGuides')
+          ) {
+            return 'guides-data';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

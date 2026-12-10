@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Search } from 'lucide-react';
 import type { AppSettings, MediaItem, MediaType, WatchlistEntry } from '../types/media';
 import { searchAllMedia } from '../services/mediaApi';
 import { MediaCard } from './MediaCard';
-import { findMatchingEntry } from '../utils/dedupe';
+import { createEntryMatcher } from '../utils/dedupe';
 
 interface SearchViewProps {
   entries: WatchlistEntry[];
@@ -38,6 +38,8 @@ export function SearchView({
   const [results, setResults] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+
+  const matchEntry = useMemo(() => createEntryMatcher(entries), [entries]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -154,7 +156,7 @@ export function SearchView({
             <MediaCard
               key={item.id}
               item={item}
-              entry={findMatchingEntry(entries, item)}
+              entry={matchEntry(item)}
               mySubscriptions={settings.mySubscriptions}
               preferredRatingSource={settings.preferredRatingSource}
               onOpenDetail={onOpenDetail}

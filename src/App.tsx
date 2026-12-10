@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import {
   ArrowDownCircle,
@@ -55,9 +55,9 @@ import {
   toggleTopFour,
 } from './services/listsStorage';
 import {
+  createEntryMatcher,
   dedupeMediaList,
   dedupeWatchlistEntries,
-  findMatchingEntry,
   isSameMediaItem,
   mergeMediaItems,
 } from './utils/dedupe';
@@ -66,25 +66,78 @@ import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from 
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
 import { syncLetterboxdLive } from './services/letterboxdService';
 import { syncAniListLive } from './services/anilistSyncService';
-import { WatchlistView } from './components/WatchlistView';
 import { DiscoverView } from './components/DiscoverView';
-import { ReleaseCalendarView } from './components/ReleaseCalendarView';
-import { SearchView } from './components/SearchView';
-import { PickForMeView } from './components/PickForMeView';
-import { StatsView } from './components/StatsView';
 import { SeasonalOverlay } from './components/SeasonalOverlay';
-import { RollyMascot } from './components/RollyMascot';
-import { DetailModal } from './components/DetailModal';
-import { LetterboxdModal } from './components/LetterboxdModal';
-import { SettingsModal } from './components/SettingsModal';
-import { AddCustomModal } from './components/AddCustomModal';
-import { UpdateModal } from './components/UpdateModal';
 import { usePosterEnricher } from './hooks/usePosterEnricher';
 import { useAppUpdater, type DesktopBridgeForUpdater } from './hooks/useAppUpdater';
 import { resolveActiveSeason, SEASON_META } from './utils/seasons';
 import { isNativeAndroid } from './utils/platform';
 
+const loadWatchlistView = () => import('./components/WatchlistView');
+const loadPickForMeView = () => import('./components/PickForMeView');
+const loadReleaseCalendarView = () => import('./components/ReleaseCalendarView');
+const loadStatsView = () => import('./components/StatsView');
+const loadSearchView = () => import('./components/SearchView');
+
+const WatchlistView = lazy(() => loadWatchlistView().then((m) => ({ default: m.WatchlistView })));
+const PickForMeView = lazy(() => loadPickForMeView().then((m) => ({ default: m.PickForMeView })));
+const ReleaseCalendarView = lazy(() =>
+  loadReleaseCalendarView().then((m) => ({ default: m.ReleaseCalendarView })),
+);
+const StatsView = lazy(() => loadStatsView().then((m) => ({ default: m.StatsView })));
+const SearchView = lazy(() => loadSearchView().then((m) => ({ default: m.SearchView })));
+
+const DetailModal = lazy(() =>
+  import('./components/DetailModal').then((m) => ({ default: m.DetailModal })),
+);
+const LetterboxdModal = lazy(() =>
+  import('./components/LetterboxdModal').then((m) => ({ default: m.LetterboxdModal })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const AddCustomModal = lazy(() =>
+  import('./components/AddCustomModal').then((m) => ({ default: m.AddCustomModal })),
+);
+const UpdateModal = lazy(() =>
+  import('./components/UpdateModal').then((m) => ({ default: m.UpdateModal })),
+);
+const RollyMascot = lazy(() =>
+  import('./components/RollyMascot').then((m) => ({ default: m.RollyMascot })),
+);
+
 type TabId = 'discover' | 'watchlist' | 'pick' | 'calendar' | 'stats' | 'search';
+
+const TAB_LOADERS: Partial<Record<TabId, () => Promise<unknown>>> = {
+  watchlist: loadWatchlistView,
+  pick: loadPickForMeView,
+  calendar: loadReleaseCalendarView,
+  stats: loadStatsView,
+  search: loadSearchView,
+};
+
+function prefetchTab(tabId: TabId): void {
+  void TAB_LOADERS[tabId]?.();
+}
+
+function TabLoadingSkeleton() {
+  return (
+    <div className="tab-loading-skeleton" aria-busy="true" aria-label="Ansicht wird geladen…">
+      <div className="tab-loading-skeleton__bar skeleton-box" />
+      <div className="media-grid">
+        {Array.from({ length: 8 }).map((_, idx) => (
+          <div key={idx} className="media-card media-card--skeleton" aria-hidden="true">
+            <div className="media-card__poster-wrap skeleton-box" />
+            <div className="media-card__body">
+              <div className="skeleton-line skeleton-line--title" />
+              <div className="skeleton-line skeleton-line--meta" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface ToastState {
   message: string;
@@ -194,8 +247,10 @@ export function App() {
   const [customAddOpen, setCustomAddOpen] = useState(false);
   const [updateModalMode, setUpdateModalMode] = useState<'update' | 'changelog' | null>(null);
   const [rollyOpenSignal, setRollyOpenSignal] = useState(0);
+  const [rollyReady, setRollyReady] = useState(false);
   const [quickRollSignal, setQuickRollSignal] = useState(0);
   const canWriteBackupRef = useRef(initialBoot.entries.length > 0);
+  const entriesDirtyRef = useRef(false);
   const skipNextCloudPushRef = useRef(false);
   const lastCloudPullMsRef = useRef(0);
   const entriesRef = useRef(entries);
@@ -306,10 +361,50 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist entries, lists, top-4 & settings
+  // Defer RollyMascot bundle until idle after initial paint (or immediately when triggered via shortcut)
   useEffect(() => {
-    saveEntries(entries);
+    if (rollyOpenSignal > 0) {
+      setRollyReady(true);
+      return;
+    }
+    if (rollyReady) return;
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(() => setRollyReady(true), { timeout: 900 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = globalThis.setTimeout(() => setRollyReady(true), 500);
+    return () => globalThis.clearTimeout(timer);
+  }, [rollyReady, rollyOpenSignal]);
+
+  // Persist entries (debounced 300ms to avoid main-thread lag during rapid updates, flushed on hide/exit)
+  useEffect(() => {
+    entriesDirtyRef.current = true;
+    const timer = window.setTimeout(() => {
+      saveEntries(entriesRef.current);
+      entriesDirtyRef.current = false;
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [entries]);
+
+  useEffect(() => {
+    const flushEntries = () => {
+      if (!entriesDirtyRef.current) return;
+      saveEntries(entriesRef.current);
+      entriesDirtyRef.current = false;
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flushEntries();
+      }
+    };
+    window.addEventListener('pagehide', flushEntries);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushEntries);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      flushEntries();
+    };
+  }, []);
 
   useEffect(() => {
     saveCustomLists(customLists);
@@ -514,20 +609,35 @@ export function App() {
         setLiveAnimeAiring(res.airingEvents);
         // Hydrate any curated anime entries in user's library with fresh live AniList cover/banner URLs
         if (Object.keys(res.hydratedById).length > 0) {
-          setEntries((prev) =>
-            prev.map((entry) => {
+          setEntries((prev) => {
+            let changed = false;
+            const next = prev.map((entry) => {
               if (!entry.anilistId) return entry;
               const live = res.hydratedById[entry.anilistId];
               if (!live) return entry;
+              const nextPoster = live.posterUrl || entry.posterUrl;
+              const nextBackdrop = live.backdropUrl || entry.backdropUrl;
+              const nextTrailer = live.trailerYoutubeId || entry.trailerYoutubeId;
+              const nextEp = live.nextEpisode || entry.nextEpisode;
+              if (
+                nextPoster === entry.posterUrl &&
+                nextBackdrop === entry.backdropUrl &&
+                nextTrailer === entry.trailerYoutubeId &&
+                nextEp === entry.nextEpisode
+              ) {
+                return entry;
+              }
+              changed = true;
               return {
                 ...entry,
-                posterUrl: live.posterUrl || entry.posterUrl,
-                backdropUrl: live.backdropUrl || entry.backdropUrl,
-                trailerYoutubeId: live.trailerYoutubeId || entry.trailerYoutubeId,
-                nextEpisode: live.nextEpisode || entry.nextEpisode,
+                posterUrl: nextPoster,
+                backdropUrl: nextBackdrop,
+                trailerYoutubeId: nextTrailer,
+                nextEpisode: nextEp,
               };
-            }),
-          );
+            });
+            return changed ? next : prev;
+          });
         }
       }),
       fetchJustWatchDiscoverPage({
@@ -638,6 +748,17 @@ export function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const handleChangeRatingSource = useCallback(
+    (source: AppSettings['preferredRatingSource']) => {
+      updateSettings({ preferredRatingSource: source });
+    },
+    [updateSettings],
+  );
+  const handleOpenCustomAdd = useCallback(() => setCustomAddOpen(true), []);
+  const handleOpenLetterboxd = useCallback(() => setLetterboxdOpen(true), []);
+  const handleGoSearch = useCallback(() => setActiveTab('search'), []);
+  const handleGoPickForMe = useCallback(() => setActiveTab('pick'), []);
+
   const updater = useAppUpdater({
     autoCheckUpdates: settings.autoCheckUpdates,
     skippedUpdateVersion: settings.skippedUpdateVersion,
@@ -658,9 +779,10 @@ export function App() {
     onOpenUpdateModal: () => setUpdateModalMode('update'),
   });
 
+  const matchEntry = useMemo(() => createEntryMatcher(entries), [entries]);
   const findEntryForItem = useCallback(
-    (item: MediaItem | null) => findMatchingEntry(entries, item),
-    [entries],
+    (item: MediaItem | null) => matchEntry(item),
+    [matchEntry],
   );
 
   const upsertEntry = useCallback(
@@ -1138,6 +1260,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'watchlist' ? 'page' : undefined}
+              onPointerEnter={() => prefetchTab('watchlist')}
+              onFocus={() => prefetchTab('watchlist')}
               onClick={() => setActiveTab('watchlist')}
             >
               <Bookmark size={16} />
@@ -1148,6 +1272,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'pick' ? 'page' : undefined}
+              onPointerEnter={() => prefetchTab('pick')}
+              onFocus={() => prefetchTab('pick')}
               onClick={() => setActiveTab('pick')}
             >
               <Dices size={16} />
@@ -1157,6 +1283,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'calendar' ? 'page' : undefined}
+              onPointerEnter={() => prefetchTab('calendar')}
+              onFocus={() => prefetchTab('calendar')}
               onClick={() => setActiveTab('calendar')}
             >
               <Calendar size={16} />
@@ -1166,6 +1294,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'stats' ? 'page' : undefined}
+              onPointerEnter={() => prefetchTab('stats')}
+              onFocus={() => prefetchTab('stats')}
               onClick={() => setActiveTab('stats')}
             >
               <BarChart3 size={16} />
@@ -1175,6 +1305,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'search' ? 'page' : undefined}
+              onPointerEnter={() => prefetchTab('search')}
+              onFocus={() => prefetchTab('search')}
               onClick={() => setActiveTab('search')}
             >
               <Search size={16} />
@@ -1353,7 +1485,7 @@ export function App() {
             </div>
           </div>
         )}
-        {activeTab === 'discover' && (
+        {activeTab === 'discover' ? (
           <DiscoverView
             entries={entries}
             profile={profile}
@@ -1366,187 +1498,201 @@ export function App() {
             liveJustWatchCursor={liveJustWatchCursor}
             loadingLive={loadingLive}
             resetSignal={discoverResetSignal}
-            onChangeRatingSource={(source) => updateSettings({ preferredRatingSource: source })}
+            onChangeRatingSource={handleChangeRatingSource}
             onOpenDetail={openDetail}
             onQuickAdd={handleQuickAdd}
             onToggleWatched={handleToggleWatched}
             onIncrementEpisode={handleIncrementEpisode}
           />
-        )}
+        ) : (
+          <Suspense fallback={<TabLoadingSkeleton />}>
+            {activeTab === 'watchlist' && (
+              <WatchlistView
+                entries={entries}
+                profile={profile}
+                settings={settings}
+                enrichingCount={enrichingCount}
+                customLists={customLists}
+                topFourIds={topFourIds}
+                onCreateList={handleCreateList}
+                onDeleteList={handleDeleteList}
+                onMoveInList={handleMoveInList}
+                onToggleTopFour={handleToggleTopFourById}
+                onRequestPoster={prioritizeEntry}
+                onBrokenPoster={repairBrokenPoster}
+                onChangeRatingSource={handleChangeRatingSource}
+                onOpenDetail={openDetail}
+                onToggleWatched={handleToggleWatched}
+                onIncrementEpisode={handleIncrementEpisode}
+                onOpenCustomAdd={handleOpenCustomAdd}
+                onOpenLetterboxd={handleOpenLetterboxd}
+                onGoSearch={handleGoSearch}
+              />
+            )}
 
-        {activeTab === 'watchlist' && (
-          <WatchlistView
-            entries={entries}
-            profile={profile}
-            settings={settings}
-            enrichingCount={enrichingCount}
-            customLists={customLists}
-            topFourIds={topFourIds}
-            onCreateList={handleCreateList}
-            onDeleteList={handleDeleteList}
-            onMoveInList={handleMoveInList}
-            onToggleTopFour={handleToggleTopFourById}
-            onRequestPoster={prioritizeEntry}
-            onBrokenPoster={repairBrokenPoster}
-            onChangeRatingSource={(source) => updateSettings({ preferredRatingSource: source })}
-            onOpenDetail={openDetail}
-            onToggleWatched={handleToggleWatched}
-            onIncrementEpisode={handleIncrementEpisode}
-            onOpenCustomAdd={() => setCustomAddOpen(true)}
-            onOpenLetterboxd={() => setLetterboxdOpen(true)}
-            onGoSearch={() => setActiveTab('search')}
-          />
-        )}
+            {activeTab === 'pick' && (
+              <PickForMeView
+                entries={entries}
+                liveDiscoverPool={liveDiscoverPool}
+                settings={settings}
+                quickRollSignal={quickRollSignal}
+                onOpenDetail={openDetail}
+                onQuickAdd={handleQuickAdd}
+                onMarkWatching={handleMarkWatching}
+              />
+            )}
 
-        {activeTab === 'pick' && (
-          <PickForMeView
-            entries={entries}
-            liveDiscoverPool={liveDiscoverPool}
-            settings={settings}
-            quickRollSignal={quickRollSignal}
-            onOpenDetail={openDetail}
-            onQuickAdd={handleQuickAdd}
-            onMarkWatching={handleMarkWatching}
-          />
-        )}
+            {activeTab === 'calendar' && (
+              <ReleaseCalendarView
+                entries={entries}
+                liveAnimeAiring={liveAnimeAiring}
+                liveAnimeUpcoming={liveAnimeUpcoming}
+                liveTmdbUpcoming={liveTmdbUpcoming}
+                onOpenDetail={openDetail}
+                onQuickAdd={handleQuickAdd}
+              />
+            )}
 
-        {activeTab === 'calendar' && (
-          <ReleaseCalendarView
-            entries={entries}
-            liveAnimeAiring={liveAnimeAiring}
-            liveAnimeUpcoming={liveAnimeUpcoming}
-            liveTmdbUpcoming={liveTmdbUpcoming}
-            onOpenDetail={openDetail}
-            onQuickAdd={handleQuickAdd}
-          />
-        )}
+            {activeTab === 'stats' && (
+              <StatsView entries={entries} topFourIds={topFourIds} settings={settings} />
+            )}
 
-        {activeTab === 'stats' && (
-          <StatsView entries={entries} topFourIds={topFourIds} settings={settings} />
-        )}
-
-        {activeTab === 'search' && (
-          <SearchView
-            entries={entries}
-            settings={settings}
-            onOpenDetail={openDetail}
-            onQuickAdd={handleQuickAdd}
-            onToggleWatched={handleToggleWatched}
-            onOpenCustomAdd={() => setCustomAddOpen(true)}
-          />
+            {activeTab === 'search' && (
+              <SearchView
+                entries={entries}
+                settings={settings}
+                onOpenDetail={openDetail}
+                onQuickAdd={handleQuickAdd}
+                onToggleWatched={handleToggleWatched}
+                onOpenCustomAdd={handleOpenCustomAdd}
+              />
+            )}
+          </Suspense>
         )}
       </main>
 
-      {/* Native <dialog> Modals */}
-      <DetailModal
-        item={detailState.item}
-        entry={currentDetailEntry}
-        allEntries={entries}
-        autoPlayTrailer={detailState.autoPlay}
-        settings={settings}
-        customLists={customLists}
-        topFourIds={topFourIds}
-        onToggleItemInList={handleToggleItemInList}
-        onToggleTopFour={handleToggleTopFourItem}
-        onSwitchItem={(nextItem) => openDetail(nextItem, false)}
-        onQuickAddItem={handleQuickAdd}
-        onToggleWatchedItem={handleToggleWatched}
-        onClose={() => setDetailState({ item: null, autoPlay: false })}
-        onSaveEntry={upsertEntry}
-        onPersistEnriched={(id, patch) => patchEntryById(id, patch)}
-        onRemoveEntry={handleRemoveEntry}
-      />
+      {/* Lazy Native <dialog> Modals (mounted on demand for minimal initial memory & JS) */}
+      <Suspense fallback={null}>
+        {detailState.item && (
+          <DetailModal
+            item={detailState.item}
+            entry={currentDetailEntry}
+            allEntries={entries}
+            autoPlayTrailer={detailState.autoPlay}
+            settings={settings}
+            customLists={customLists}
+            topFourIds={topFourIds}
+            onToggleItemInList={handleToggleItemInList}
+            onToggleTopFour={handleToggleTopFourItem}
+            onSwitchItem={(nextItem) => openDetail(nextItem, false)}
+            onQuickAddItem={handleQuickAdd}
+            onToggleWatchedItem={handleToggleWatched}
+            onClose={() => setDetailState({ item: null, autoPlay: false })}
+            onSaveEntry={upsertEntry}
+            onPersistEnriched={(id, patch) => patchEntryById(id, patch)}
+            onRemoveEntry={handleRemoveEntry}
+          />
+        )}
 
-      <LetterboxdModal
-        isOpen={letterboxdOpen}
-        settings={settings}
-        entries={entries}
-        onClose={() => setLetterboxdOpen(false)}
-        onUpdateSettings={updateSettings}
-        onSyncComplete={handleSyncComplete}
-      />
+        {letterboxdOpen && (
+          <LetterboxdModal
+            isOpen={letterboxdOpen}
+            settings={settings}
+            entries={entries}
+            onClose={() => setLetterboxdOpen(false)}
+            onUpdateSettings={updateSettings}
+            onSyncComplete={handleSyncComplete}
+          />
+        )}
 
-      <SettingsModal
-        isOpen={settingsOpen}
-        settings={settings}
-        entries={entries}
-        customLists={customLists}
-        topFourIds={topFourIds}
-        appVersion={updater.appVersion}
-        isDesktop={updater.isDesktop}
-        isAndroid={updater.isAndroid}
-        desktopPlatform={updater.desktopPlatform}
-        updaterStatus={updater.status}
-        availableUpdateVersion={updater.hasVisibleUpdate ? updater.updateInfo?.latestVersion : undefined}
-        lastCheckedAt={updater.lastCheckedAt}
-        updateError={updater.errorMessage}
-        onCheckUpdates={() => void updater.checkNow(true)}
-        onOpenUpdateModal={() => {
-          setSettingsOpen(false);
-          setUpdateModalMode('update');
-        }}
-        onOpenChangelog={() => {
-          setSettingsOpen(false);
-          setUpdateModalMode('changelog');
-        }}
-        onClose={() => setSettingsOpen(false)}
-        onUpdateSettings={updateSettings}
-        onCloudSyncNow={performCloudSync}
-        onDedupeLibrary={handleDedupeLibrary}
-        onKeepOnlyLetterboxd={handleKeepOnlyLetterboxd}
-        onClearAllNotes={handleClearAllNotes}
-        onResetLibrary={handleResetLibrary}
-        onRestoreBackup={(restored, restoredLists, restoredTop4) => {
-          const { entries: cleaned } = dedupeWatchlistEntries(restored);
-          setEntries(cleaned);
-          if (Array.isArray(restoredLists)) setCustomLists(restoredLists);
-          if (Array.isArray(restoredTop4)) setTopFourIds(restoredTop4);
-          showToast(`${cleaned.length} Einträge wiederhergestellt.`);
-        }}
-      />
+        {settingsOpen && (
+          <SettingsModal
+            isOpen={settingsOpen}
+            settings={settings}
+            entries={entries}
+            customLists={customLists}
+            topFourIds={topFourIds}
+            appVersion={updater.appVersion}
+            isDesktop={updater.isDesktop}
+            isAndroid={updater.isAndroid}
+            desktopPlatform={updater.desktopPlatform}
+            updaterStatus={updater.status}
+            availableUpdateVersion={updater.hasVisibleUpdate ? updater.updateInfo?.latestVersion : undefined}
+            lastCheckedAt={updater.lastCheckedAt}
+            updateError={updater.errorMessage}
+            onCheckUpdates={() => void updater.checkNow(true)}
+            onOpenUpdateModal={() => {
+              setSettingsOpen(false);
+              setUpdateModalMode('update');
+            }}
+            onOpenChangelog={() => {
+              setSettingsOpen(false);
+              setUpdateModalMode('changelog');
+            }}
+            onClose={() => setSettingsOpen(false)}
+            onUpdateSettings={updateSettings}
+            onCloudSyncNow={performCloudSync}
+            onDedupeLibrary={handleDedupeLibrary}
+            onKeepOnlyLetterboxd={handleKeepOnlyLetterboxd}
+            onClearAllNotes={handleClearAllNotes}
+            onResetLibrary={handleResetLibrary}
+            onRestoreBackup={(restored, restoredLists, restoredTop4) => {
+              const { entries: cleaned } = dedupeWatchlistEntries(restored);
+              setEntries(cleaned);
+              if (Array.isArray(restoredLists)) setCustomLists(restoredLists);
+              if (Array.isArray(restoredTop4)) setTopFourIds(restoredTop4);
+              showToast(`${cleaned.length} Einträge wiederhergestellt.`);
+            }}
+          />
+        )}
 
-      <UpdateModal
-        mode={updateModalMode}
-        appVersion={updater.appVersion}
-        isDesktop={updater.isDesktop}
-        isAndroid={updater.isAndroid}
-        desktopPlatform={updater.desktopPlatform}
-        status={updater.status}
-        updateInfo={updater.updateInfo}
-        progress={updater.progress}
-        sha256Verified={updater.sha256Verified}
-        errorMessage={updater.errorMessage}
-        lastCheckedAt={updater.lastCheckedAt}
-        onClose={() => setUpdateModalMode(null)}
-        onCheckNow={() => void updater.checkNow(true)}
-        onDownloadDesktop={() => void updater.downloadAndPrepareDesktop()}
-        onCancelDownload={() => void updater.cancelDownload()}
-        onInstallNow={() => void updater.installNow()}
-        onSkipVersion={updater.skipVersion}
-      />
+        {updateModalMode && (
+          <UpdateModal
+            mode={updateModalMode}
+            appVersion={updater.appVersion}
+            isDesktop={updater.isDesktop}
+            isAndroid={updater.isAndroid}
+            desktopPlatform={updater.desktopPlatform}
+            status={updater.status}
+            updateInfo={updater.updateInfo}
+            progress={updater.progress}
+            sha256Verified={updater.sha256Verified}
+            errorMessage={updater.errorMessage}
+            lastCheckedAt={updater.lastCheckedAt}
+            onClose={() => setUpdateModalMode(null)}
+            onCheckNow={() => void updater.checkNow(true)}
+            onDownloadDesktop={() => void updater.downloadAndPrepareDesktop()}
+            onCancelDownload={() => void updater.cancelDownload()}
+            onInstallNow={() => void updater.installNow()}
+            onSkipVersion={updater.skipVersion}
+          />
+        )}
 
-      <AddCustomModal
-        isOpen={customAddOpen}
-        onClose={() => setCustomAddOpen(false)}
-        onAddCustom={(item, status: WatchStatus) => {
-          upsertEntry(item, { watchStatus: status });
-          showToast(`„${item.title}“ hinzugefügt.`);
-        }}
-      />
+        {customAddOpen && (
+          <AddCustomModal
+            isOpen={customAddOpen}
+            onClose={() => setCustomAddOpen(false)}
+            onAddCustom={(item, status: WatchStatus) => {
+              upsertEntry(item, { watchStatus: status });
+              showToast(`„${item.title}“ hinzugefügt.`);
+            }}
+          />
+        )}
 
-      {settings.mascotEnabled && (
-        <RollyMascot
-          season={activeSeason}
-          entries={entries}
-          liveDiscoverPool={liveDiscoverPool}
-          profile={profile}
-          settings={settings}
-          openSignal={rollyOpenSignal}
-          onOpenDetail={openDetail}
-          onQuickAdd={handleQuickAdd}
-          onGoPickForMe={() => setActiveTab('pick')}
-        />
-      )}
+        {settings.mascotEnabled && rollyReady && (
+          <RollyMascot
+            season={activeSeason}
+            entries={entries}
+            liveDiscoverPool={liveDiscoverPool}
+            profile={profile}
+            settings={settings}
+            openSignal={rollyOpenSignal}
+            onOpenDetail={openDetail}
+            onQuickAdd={handleQuickAdd}
+            onGoPickForMe={handleGoPickForMe}
+          />
+        )}
+      </Suspense>
 
       {/* Fixed iPhone / Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">

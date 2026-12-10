@@ -282,6 +282,50 @@ a {
   flex: 1;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .main-content > section {
+    animation: kv-view-in 0.16s ease-out;
+  }
+
+  .btn:active:not(:disabled),
+  .chip:active,
+  .discover-jump-pill:active,
+  .nav-tab:active,
+  .mobile-bottom-btn:active {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes kv-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+button,
+a,
+.chip,
+.nav-tab,
+.mobile-bottom-btn {
+  touch-action: manipulation;
+}
+
+.tab-loading-skeleton {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.tab-loading-skeleton__bar {
+  height: 44px;
+  width: min(460px, 100%);
+  border-radius: var(--radius-pill);
+}
+
 /* ==================== Buttons & Controls ==================== */
 
 .btn {
@@ -663,9 +707,18 @@ a {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Skip layout/paint only for offscreen cards beyond the initial viewport grid */
+.media-grid .media-card:nth-child(n + 9) {
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#discover-guides {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
 }
 
 .media-card:has(.card-primary-trigger:hover),
@@ -692,6 +745,17 @@ a {
   aspect-ratio: 2 / 3;
   object-fit: cover;
   background: var(--bg-elevated);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .media-card__poster {
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+  }
+
+  .media-card__poster.media-card__poster--loaded {
+    opacity: 1;
+  }
 }
 
 .media-card__poster-fallback {
@@ -738,10 +802,9 @@ a {
   letter-spacing: 0.05em;
   padding: 0.2rem 0.48rem;
   border-radius: 6px;
-  backdrop-filter: blur(8px);
-  background: rgba(10, 12, 16, 0.78);
+  background: rgba(10, 13, 20, 0.88);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .type-badge--movie {
@@ -766,10 +829,9 @@ a {
   font-weight: 700;
   padding: 0.2rem 0.48rem;
   border-radius: 6px;
-  background: rgba(10, 12, 16, 0.86);
+  background: rgba(10, 13, 20, 0.9);
   color: var(--gold);
-  border: 1px solid rgba(255, 183, 3, 0.35);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 183, 3, 0.38);
 }
 
 .score-pill__src {
@@ -831,10 +893,9 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(12, 15, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 13, 20, 0.9);
   color: #f4f7fc;
-  backdrop-filter: blur(8px);
   border-radius: var(--radius-pill);
   padding: 0.34rem 0.62rem;
   font-size: 0.74rem;
@@ -2166,6 +2227,10 @@ a.rating-tile:hover {
   100% {
     transform: translate3d(-16px, 105vh, 0) rotate(360deg);
   }
+}
+
+.seasonal-overlay--paused .seasonal-particle {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Star } from 'lucide-react';
 import type {
   AppSettings,
@@ -20,6 +20,9 @@ import {
   saveSortPreference,
   type WatchlistFilterState,
 } from '../utils/filterSort';
+
+const WATCHLIST_PAGE_SIZE = 40;
+const NOOP = () => {};
 
 interface WatchlistViewProps {
   entries: WatchlistEntry[];
@@ -73,10 +76,16 @@ export function WatchlistView({
       sortDir: saved.sortDir,
     };
   });
+  const [visibleCount, setVisibleCount] = useState(WATCHLIST_PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     saveSortPreference(filterState.sortBy, filterState.sortDir);
   }, [filterState.sortBy, filterState.sortDir]);
+
+  useEffect(() => {
+    setVisibleCount(WATCHLIST_PAGE_SIZE);
+  }, [activeListId, filterState]);
 
   const updateFilterState = useCallback((patch: Partial<WatchlistFilterState>) => {
     setFilterState((prev) => ({ ...prev, ...patch }));
@@ -111,6 +120,11 @@ export function WatchlistView({
 
   const availableGenres = useMemo(() => extractLibraryGenres(entries, 14), [entries]);
 
+  const entryById = useMemo(
+    () => new Map(entries.map((e) => [e.id, e])),
+    [entries],
+  );
+
   const activeList = useMemo(
     () => (activeListId === 'all' ? null : customLists.find((l) => l.id === activeListId) ?? null),
     [activeListId, customLists],
@@ -119,7 +133,7 @@ export function WatchlistView({
   const filtered = useMemo(() => {
     const base = activeList
       ? activeList.itemIds
-          .map((id) => entries.find((e) => e.id === id))
+          .map((id) => entryById.get(id))
           .filter((e): e is WatchlistEntry => Boolean(e))
       : entries;
 
@@ -135,7 +149,32 @@ export function WatchlistView({
       return [...result].sort((a, b) => (rankMap.get(a.id) ?? 999) - (rankMap.get(b.id) ?? 999));
     }
     return result;
-  }, [entries, activeList, filterState, settings.mySubscriptions, settings.preferredRatingSource]);
+  }, [entries, entryById, activeList, filterState, settings.mySubscriptions, settings.preferredRatingSource]);
+
+  const visibleItems = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount],
+  );
+  const hasMoreItems = visibleCount < filtered.length;
+
+  useEffect(() => {
+    if (!hasMoreItems) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setVisibleCount(filtered.length);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (obsEntries) => {
+        if (obsEntries.some((e) => e.isIntersecting)) {
+          setVisibleCount((prev) => Math.min(filtered.length, prev + WATCHLIST_PAGE_SIZE));
+        }
+      },
+      { rootMargin: '500px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMoreItems, filtered.length]);
 
   return (
     <section aria-label="Meine Watchlist & Bibliothek">
@@ -218,29 +257,34 @@ export function WatchlistView({
 
       {/* Grid or Empty State */}
       {filtered.length > 0 ? (
-        <div className="media-grid">
-          {filtered.map((entry, idx) => (
-            <MediaCard
-              key={entry.id}
-              item={entry}
-              entry={entry}
-              mySubscriptions={settings.mySubscriptions}
-              preferredRatingSource={settings.preferredRatingSource}
-              rankNumber={activeList?.ranked ? idx + 1 : undefined}
-              onMoveRank={
-                activeList?.ranked
-                  ? (delta) => onMoveInList(activeList.id, entry.id, delta)
-                  : undefined
-              }
-              onOpenDetail={onOpenDetail}
-              onQuickAdd={() => {}}
-              onToggleWatched={onToggleWatched}
-              onIncrementEpisode={onIncrementEpisode}
-              onRequestPoster={onRequestPoster}
-              onBrokenPoster={onBrokenPoster}
-            />
-          ))}
-        </div>
+        <>
+          <div className="media-grid">
+            {visibleItems.map((entry, idx) => (
+              <MediaCard
+                key={entry.id}
+                item={entry}
+                entry={entry}
+                mySubscriptions={settings.mySubscriptions}
+                preferredRatingSource={settings.preferredRatingSource}
+                rankNumber={activeList?.ranked ? idx + 1 : undefined}
+                onMoveRank={
+                  activeList?.ranked
+                    ? (delta) => onMoveInList(activeList.id, entry.id, delta)
+                    : undefined
+                }
+                onOpenDetail={onOpenDetail}
+                onQuickAdd={NOOP}
+                onToggleWatched={onToggleWatched}
+                onIncrementEpisode={onIncrementEpisode}
+                onRequestPoster={onRequestPoster}
+                onBrokenPoster={onBrokenPoster}
+              />
+            ))}
+          </div>
+          {hasMoreItems && (
+            <div ref={sentinelRef} className="discover-sentinel" aria-hidden="true" />
+          )}
+        </>
       ) : (
         <div className="empty-state">
           <h3>{entries.length === 0 ? 'Deine Bibliothek ist noch leer' : 'Keine Einträge für diesen Filter'}</h3>

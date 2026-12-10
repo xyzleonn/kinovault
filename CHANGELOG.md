@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-12-10
+
+### ⚡ Performance & Architektur
+- **Code-Splitting & On-Demand Lazy-Loading:** Sekundäre Tabs (*Meine Liste*, *Pick for Me*, *Kalender*, *Stats*, *Suchen*), alle 5 Modals sowie *Rolly AI* werden per `React.lazy` & Vite `manualChunks` aufgeteilt (`vendor-react`, `vendor-icons`, `vendor-capacitor`, `guides-data`) und per Hover-/Focus-Prefetch blitzschnell nachgeladen.
+- **`O(1)`-Watchlist-Matching & Progressive Liste:** Neuer Index-Matcher (`createEntryMatcher`) statt linearer Regex-Scans, `React.memo` auf `MediaCard`, debounced `localStorage`-Persistenz mit `pagehide`-Flush sowie progressives 40er-Rendering in *Meine Liste*.
+- **GPU-Entlastung:** Entfernung von `backdrop-filter` auf einzelnen Karten-Pills und gezieltes `content-visibility: auto` ab Karte 9 bzw. für Off-Screen-Guides.
+
+### ✨ Feinschliff & Smoothness
+- Preconnect-Resource-Hints (`images.justwatch.com`, `s4.anilist.co`), `decoding="async"` + sanftes Poster-Fade-in, dezente Tab-Einblendung (`prefers-reduced-motion`-respektierend), taktiles Button-Press-Feedback und automatisches Pausieren saisonaler Partikel in Hintergrund-Tabs.
+
+---
+
 ## [1.2.1] — 2026-12-10
 
 ### 🐛 Bugfixes

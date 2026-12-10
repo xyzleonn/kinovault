@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.3.0 — Performance-Boost, Code-Splitting & Smooth Polish",
+      "summary": "Deutlich schnellerer Start, butterweiches Scrollen und flüssigere Übergänge auf Desktop, iPhone & Android dank Bundle-Splitting, O(1)-Watchlist-Index, progressivem Rendering und GPU-Entlastung.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Schnellerer Erststart durch Code-Splitting & Lazy-Loading: Sekundäre Tabs, alle 5 Modals (inkl. JSZip & QR-Generator), Watch-Order-/Filler-Guides und Rolly AI laden erst bei Bedarf — inklusive Tab-Prefetch beim Hovern."
+        },
+        {
+          "type": "improvement",
+          "text": "Butterweiches Scrollen (GPU- & Render-Optimierung): O(1)-Watchlist-Matcher, React.memo auf MediaCards, progressives 40er-Rendering in Meine Liste, debounced Storage-Writes und deutlich weniger Blur-Layer."
+        },
+        {
+          "type": "feature",
+          "text": "Visueller Feinschliff: Preconnect-Hints für Bild-CDNs, sanftes Poster-Fade-in, dezente Tab-Einblendungen, taktiles Press-Feedback und automatisches Pausieren saisonaler Partikel im Hintergrund."
+        }
+      ]
+    },
+    {
       "version": "1.2.1",
       "date": "2026-12-10",
       "title": "KinoVault v1.2.1 — Fix für Film- & Seriensuche (Inception, Interstellar & Co.)",

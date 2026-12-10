@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Clock, Eye, Play, Plus } from 'lucide-react';
 import type { MediaItem, RatingSource, WatchlistEntry } from '../types/media';
 import { formatCountdown, MEDIA_TYPE_LABELS, WATCH_STATUS_LABELS } from '../utils/formatters';
@@ -21,7 +21,7 @@ interface MediaCardProps {
   onBrokenPoster?: (entryId: string) => void;
 }
 
-export function MediaCard({
+export const MediaCard = memo(function MediaCard({
   item,
   entry,
   mySubscriptions,
@@ -37,10 +37,14 @@ export function MediaCard({
   onBrokenPoster,
 }: MediaCardProps) {
   const cardRef = useRef<HTMLElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
+    const el = imgRef.current;
+    setImgLoaded(Boolean(el && el.complete && el.naturalWidth > 0));
   }, [item.posterUrl]);
 
   // Prioritize poster loading as soon as a posterless card scrolls near the viewport
@@ -76,46 +80,55 @@ export function MediaCard({
 
   const resolvedRating = resolveCardRating(item, entry, preferredRatingSource);
 
-  const effectiveMedia: MediaItem = entry
-    ? {
-        ...entry,
-        episodes: Math.max(entry.episodes ?? 0, item.episodes ?? 0) || undefined,
-        seasons: Math.max(entry.seasons ?? 0, item.seasons ?? 0) || undefined,
-        seasonEpisodes:
-          (item.seasonEpisodes?.length ?? 0) > (entry.seasonEpisodes?.length ?? 0)
-            ? item.seasonEpisodes
-            : entry.seasonEpisodes,
-        runtimeMinutes: entry.runtimeMinutes || item.runtimeMinutes,
-      }
-    : item;
+  const watchTime = useMemo(() => {
+    if (item.mediaType === 'movie' && entry?.mediaType === 'movie') return null;
+    const effectiveMedia: MediaItem = entry
+      ? {
+          ...entry,
+          episodes: Math.max(entry.episodes ?? 0, item.episodes ?? 0) || undefined,
+          seasons: Math.max(entry.seasons ?? 0, item.seasons ?? 0) || undefined,
+          seasonEpisodes:
+            (item.seasonEpisodes?.length ?? 0) > (entry.seasonEpisodes?.length ?? 0)
+              ? item.seasonEpisodes
+              : entry.seasonEpisodes,
+          runtimeMinutes: entry.runtimeMinutes || item.runtimeMinutes,
+        }
+      : item;
+    return effectiveMedia.mediaType !== 'movie'
+      ? computeWatchTimeSummary(effectiveMedia, entry)
+      : null;
+  }, [item, entry]);
 
-  const watchTime =
-    effectiveMedia.mediaType !== 'movie' ? computeWatchTimeSummary(effectiveMedia, entry) : null;
-
-  const visibleProviders = [...item.providers]
-    .sort((a, b) => {
-      const rank = (p: typeof a) => {
-        if (p.accessType === 'free' || p.accessType === 'ads') return 0;
-        if (p.accessType === 'flatrate' && mySubscriptions.includes(p.id)) return 1;
-        if (p.accessType === 'flatrate') return 2;
-        if (p.accessType === 'cinema') return 3;
-        return 4;
-      };
-      return rank(a) - rank(b);
-    })
-    .slice(0, 3);
+  const visibleProviders = useMemo(() => {
+    if (item.providers.length <= 1) return item.providers;
+    return [...item.providers]
+      .sort((a, b) => {
+        const rank = (p: typeof a) => {
+          if (p.accessType === 'free' || p.accessType === 'ads') return 0;
+          if (p.accessType === 'flatrate' && mySubscriptions.includes(p.id)) return 1;
+          if (p.accessType === 'flatrate') return 2;
+          if (p.accessType === 'cinema') return 3;
+          return 4;
+        };
+        return rank(a) - rank(b);
+      })
+      .slice(0, 3);
+  }, [item.providers, mySubscriptions]);
 
   return (
     <article ref={cardRef} className="media-card">
       <div className="media-card__poster-wrap">
         {item.posterUrl && !imgFailed ? (
           <img
+            ref={imgRef}
             src={item.posterUrl}
             alt={`Poster von ${item.title}`}
-            className="media-card__poster"
+            className={`media-card__poster${imgLoaded ? ' media-card__poster--loaded' : ''}`}
             loading="lazy"
+            decoding="async"
             width={300}
             height={450}
+            onLoad={() => setImgLoaded(true)}
             onError={() => {
               setImgFailed(true);
               if (entry && onBrokenPoster) {
@@ -361,4 +374,4 @@ export function MediaCard({
       </div>
     </article>
   );
-}
+});

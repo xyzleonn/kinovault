@@ -483,3 +483,75 @@ export function findMatchingEntry(
   if (!item) return undefined;
   return entries.find((entry) => isSameMediaItem(entry, item));
 }
+
+/**
+ * Builds an indexed matcher for O(1) average WatchlistEntry lookups across large grids.
+ */
+export function createEntryMatcher(
+  entries: WatchlistEntry[],
+): (item: MediaItem | null | undefined) => WatchlistEntry | undefined {
+  const byId = new Map<string, WatchlistEntry>();
+  const byExtId = new Map<string, WatchlistEntry>();
+  const byTitleKey = new Map<string, WatchlistEntry[]>();
+
+  const pushTitleKey = (key: string, entry: WatchlistEntry) => {
+    if (key.length < 2) return;
+    const bucket = byTitleKey.get(key);
+    if (bucket) {
+      if (!bucket.includes(entry)) bucket.push(entry);
+    } else {
+      byTitleKey.set(key, [entry]);
+    }
+  };
+
+  for (const entry of entries) {
+    if (!byId.has(entry.id)) byId.set(entry.id, entry);
+    for (const extKey of getExternalIdKeys(entry)) {
+      if (!byExtId.has(extKey)) byExtId.set(extKey, entry);
+    }
+    for (const rawTitle of [entry.title, entry.originalTitle]) {
+      if (rawTitle) pushTitleKey(normalizeTitleAlnum(rawTitle), entry);
+    }
+    if (entry.mediaType !== 'movie') {
+      for (const baseKey of getSeriesBaseTitleKeys(entry)) {
+        pushTitleKey(baseKey, entry);
+      }
+    }
+  }
+
+  return (item: MediaItem | null | undefined) => {
+    if (!item) return undefined;
+    const direct = byId.get(item.id);
+    if (direct) return direct;
+
+    for (const extKey of getExternalIdKeys(item)) {
+      const extHit = byExtId.get(extKey);
+      if (extHit) return extHit;
+    }
+
+    const candidateKeys = new Set<string>();
+    for (const rawTitle of [item.title, item.originalTitle]) {
+      if (rawTitle) {
+        const k = normalizeTitleAlnum(rawTitle);
+        if (k.length >= 2) candidateKeys.add(k);
+      }
+    }
+    if (item.mediaType !== 'movie') {
+      for (const baseKey of getSeriesBaseTitleKeys(item)) {
+        candidateKeys.add(baseKey);
+      }
+    }
+
+    for (const key of candidateKeys) {
+      const candidates = byTitleKey.get(key);
+      if (!candidates) continue;
+      for (const candidate of candidates) {
+        if (isSameMediaItem(candidate, item)) {
+          return candidate;
+        }
+      }
+    }
+
+    return undefined;
+  };
+}
