@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.2.0",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.2.0 — Native Android App (.apk) & Safari PWA für iOS",
+      "summary": "KinoVault gibt es ab sofort als installierbare Android-APK direkt aus dem Browser (ohne Play Store), inklusive Android Zurück-Taste, Dunkelmodus-Splash und In-App-Update-Hinweisen. Auf iPhone & iPad bleibt KinoVault als schnelle Safari-PWA erhalten.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Offizielle Android App (KinoVault-1.2.0-android.apk): Direkt aus dem Browser herunterladen & installieren — inklusive minimalistischem 3-Dot-Launcher-Icon, dunkler Statusbar, Hardware-Zurück-Steuerung und automatischen Cloud-API-/Sync-Verbindungen."
+        },
+        {
+          "type": "feature",
+          "text": "Android In-App-Updater: Prüft neue Releases gegen GitHub & /api/version und verlinkt direkt den Download der neuesten .apk für nahtlose Updates."
+        },
+        {
+          "type": "improvement",
+          "text": "Cloudflare CORS- & PWA-Feinschliff: Erweitertes API-CORS-Routing für Capacitor-Apps sowie klare Plattform-Trennung in Einstellungen & README (Android .apk vs. iPhone Safari-Bookmark/PWA)."
+        }
+      ]
+    },
+    {
       "version": "1.1.1",
       "date": "2026-12-10",
       "title": "KinoVault v1.1.1 — Fokus-Ansicht mit Back-Bar & Android PWA",

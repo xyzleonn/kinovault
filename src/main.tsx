@@ -1,8 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import './styles/app.css';
 import { App } from './App';
 import { registerPwaServiceWorker } from './services/updateService';
+import { installNativeFetchBridge, isNativeAndroid, isNativeMobile } from './utils/platform';
+
+installNativeFetchBridge();
+
+if (isNativeAndroid()) {
+  document.documentElement.dataset.platform = 'android';
+  void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  void StatusBar.setBackgroundColor({ color: '#090b10' }).catch(() => {});
+  void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,7 +26,7 @@ const isDesktopShell = Boolean(
 );
 const isProd = Boolean(import.meta.env.PROD);
 
-if (!isDesktopShell && isProd) {
+if (!isDesktopShell && !isNativeMobile() && isProd) {
   registerPwaServiceWorker(() => {
     window.dispatchEvent(new CustomEvent('kinovault:sw-waiting'));
   });

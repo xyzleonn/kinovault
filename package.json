@@ -1,7 +1,7 @@
 {
   "name": "kinovault-watchlist",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
   "homepage": "https://app.kinovault.workers.dev",
@@ -22,6 +22,7 @@
     "win:icon": "node scripts/generate-win-icon.mjs",
     "mac:dmg": "node scripts/create-styled-dmg.mjs",
     "cf:deploy": "npm run build && wrangler deploy",
+    "android:sync": "npm run build && npx cap sync android",
     "electron": "npm run build:api && electron .",
     "mac:package": "electron-builder --mac zip && npm run mac:dmg",
     "mac:build": "npm run build && npm run build:api && npm run build:icon && electron-builder --mac zip && npm run mac:dmg",
@@ -29,6 +30,9 @@
     "preview": "vite preview --port 5174"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/status-bar": "^9.0.2",
     "@google/genai": "^3.8.0",
     "@types/qrcode": "^1.5.6",
     "jszip": "^3.10.1",
@@ -38,6 +42,8 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "@vitejs/plugin-react": "^4.5.0",

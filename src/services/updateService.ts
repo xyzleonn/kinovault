@@ -7,7 +7,7 @@ import {
 } from '../data/changelog';
 
 export interface AvailableUpdateInfo {
-  platform: 'desktop' | 'pwa';
+  platform: 'desktop' | 'android' | 'pwa';
   currentVersion: string;
   latestVersion: string;
   title: string;
@@ -196,6 +196,61 @@ export async function checkForWebUpdate(): Promise<WebUpdateCheckResult> {
       isBuildOnlyUpdate: !semverNewer && (buildNewer || waitingWorker),
     },
   };
+}
+
+export async function checkForAndroidApkUpdate(): Promise<WebUpdateCheckResult> {
+  const currentVersion = getCurrentAppVersion();
+  try {
+    const apiRes = await fetch(`/api/version?repo=${encodeURIComponent(GITHUB_REPO)}`, {
+      cache: 'no-store',
+    });
+    if (!apiRes.ok) {
+      return { available: false, waitingWorker: false, info: null };
+    }
+
+    const gh = (await apiRes.json()) as {
+      found?: boolean;
+      latestVersion?: string | null;
+      title?: string;
+      publishedAt?: string;
+      body?: string;
+      releaseUrl?: string;
+      androidApk?: { name: string; url: string; size: number };
+      sha256SumsUrl?: string;
+    };
+
+    if (!gh.found || !gh.latestVersion || compareSemver(gh.latestVersion, currentVersion) <= 0) {
+      return { available: false, waitingWorker: false, info: null };
+    }
+
+    const parsedHighlights = parseGitHubReleaseBody(gh.body);
+    const highlights =
+      parsedHighlights.length > 0
+        ? parsedHighlights
+        : CHANGELOG[0]?.highlights ?? [
+            { type: 'feature', text: `Neue Android-APK v${gh.latestVersion} bereit zum Download.` },
+          ];
+
+    return {
+      available: true,
+      waitingWorker: false,
+      info: {
+        platform: 'android',
+        currentVersion,
+        latestVersion: gh.latestVersion,
+        title: gh.title || `KinoVault v${gh.latestVersion}`,
+        releasedAt: gh.publishedAt ? gh.publishedAt.slice(0, 10) : undefined,
+        highlights,
+        releaseUrl: gh.releaseUrl || GITHUB_RELEASES_URL,
+        assetName: gh.androidApk?.name,
+        assetSize: gh.androidApk?.size,
+        assetUrl: gh.androidApk?.url || gh.releaseUrl || GITHUB_RELEASES_URL,
+        sha256SumsUrl: gh.sha256SumsUrl,
+      },
+    };
+  } catch {
+    return { available: false, waitingWorker: false, info: null };
+  }
 }
 
 export async function applyPwaUpdate(): Promise<void> {

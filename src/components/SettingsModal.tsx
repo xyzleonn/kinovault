@@ -52,6 +52,7 @@ interface SettingsModalProps {
   topFourIds?: string[];
   appVersion?: string;
   isDesktop?: boolean;
+  isAndroid?: boolean;
   desktopPlatform?: 'darwin' | 'win32' | 'other';
   updaterStatus?: UpdaterStatus;
   availableUpdateVersion?: string;
@@ -78,6 +79,7 @@ export function SettingsModal({
   topFourIds = [],
   appVersion = '1.0.0',
   isDesktop = false,
+  isAndroid = false,
   desktopPlatform = 'darwin',
   updaterStatus = 'idle',
   availableUpdateVersion,
@@ -544,11 +546,11 @@ export function SettingsModal({
         {/* Cloud Sync & Mobile PWA Pairing */}
         <div className="panel-box">
           <h2>
-            <Smartphone size={15} /> Handy &amp; Cloud-Sync (iPhone &amp; Android PWA)
+            <Smartphone size={15} /> Handy &amp; Cloud-Sync (Android App &amp; iPhone PWA)
           </h2>
           <p style={{ margin: '0 0 0.8rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             Synchronisiere Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 &amp; eigene Listen automatisch
-            zwischen Desktop, iPhone und Android über <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>.
+            zwischen Desktop, Android App und iPhone über <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>.
           </p>
 
           {!settings.cloudSyncEnabled || !settings.cloudSyncCode ? (
@@ -648,9 +650,10 @@ export function SettingsModal({
                   </div>
 
                   <p style={{ margin: '0.45rem 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    <strong>iPhone &amp; Android einrichten:</strong> 1) QR-Code scannen → 2) Auf{' '}
-                    <strong>iOS Safari</strong> <em>Teilen → „Zum Home-Bildschirm“</em>, auf{' '}
-                    <strong>Android Chrome</strong> <em>⋮ → „App installieren“</em> wählen.
+                    <strong>Einrichten:</strong> Auf <strong>Android</strong> die offizielle{' '}
+                    <strong>.apk</strong> (über GitHub Releases) installieren und Sync-Code eingeben oder QR
+                    scannen; auf <strong>iPhone / iPad</strong> per Kamera scannen → in Safari{' '}
+                    <em>Teilen → „Zum Home-Bildschirm“</em>.
                   </p>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
@@ -779,7 +782,13 @@ export function SettingsModal({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.6rem' }}>
             <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
             <span className="update-platform-tag">
-              {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
+              {isDesktop
+                ? desktopPlatform === 'win32'
+                  ? 'Windows App'
+                  : 'macOS App'
+                : isAndroid
+                  ? 'Android App'
+                  : 'Mobile & Web PWA'}
             </span>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               GitHub: {GITHUB_REPO}

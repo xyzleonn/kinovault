@@ -1,4 +1,4 @@
-name: Build & Publish Windows Release
+name: Build & Publish Desktop & Android Releases
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.1.0)'
+        description: 'Release tag (e.g. v1.2.0)'
         required: true
         type: string
 
@@ -47,7 +47,7 @@ jobs:
         run: |
           Get-ChildItem -Path release -File | Select-Object Name, Length
 
-      - name: Upload Windows packages & update SHA256SUMS.txt
+      - name: Upload Windows packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,7 +60,6 @@ jobs:
             throw "Expected Windows artifacts were not generated in release/."
           }
 
-          # Wait briefly if the tag's GitHub Release is still being created concurrently
           $releaseExists = $false
           for ($i = 0; $i -lt 12; $i++) {
             gh release view $tag --repo "${{ github.repository }}" > $null 2>&1
@@ -77,25 +76,140 @@ jobs:
 
           gh release upload $tag $exe.FullName $zip.FullName --repo "${{ github.repository }}" --clobber
 
-          # Merge Windows hashes into SHA256SUMS.txt without clobbering macOS hashes
-          $sumPath = Join-Path (Resolve-Path "release") "SHA256SUMS.txt"
-          Remove-Item -Path $sumPath -ErrorAction SilentlyContinue
-          gh release download $tag --repo "${{ github.repository }}" --pattern "SHA256SUMS.txt" --dir release > $null 2>&1
+  build-android:
+    name: Android Release APK (.apk)
+    runs-on: ubuntu-latest
 
-          $existingLines = @()
-          if (Test-Path $sumPath) {
-            $existingLines = Get-Content -Path $sumPath | Where-Object {
-              $_ -and ($_ -notmatch "KinoVault-Setup-") -and ($_ -notmatch "-win-x64\.zip")
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle & sync Capacitor Android
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Prepare Android signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/kinovault-release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+            echo "Release signing keystore prepared."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not configured; falling back to debug signing."
+          fi
+
+      - name: Build signed Android Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Package & verify Android APK
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release
+          SRC_APK="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$SRC_APK" ]; then
+            echo "Missing built APK at $SRC_APK"
+            exit 1
+          fi
+          OUT_APK="release/KinoVault-${VERSION}-android.apk"
+          cp "$SRC_APK" "$OUT_APK"
+          SIZE=$(stat -c%s "$OUT_APK")
+          echo "Packaged $OUT_APK ($SIZE bytes)"
+          if [ "$SIZE" -lt 1000000 ]; then
+            echo "APK unexpectedly small: $SIZE bytes"
+            exit 1
+          fi
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK_DIR/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$OUT_APK"
+          else
+            echo "::warning::apksigner not found in $SDK_DIR/build-tools; skipped signature verification."
+          fi
+
+      - name: Upload Android APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          APK=$(find release -maxdepth 1 -name "KinoVault-*-android.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "No Android APK found to upload."
+            exit 1
+          fi
+
+          for i in $(seq 1 12); do
+            if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "KinoVault $TAG" --notes "Automated release $TAG"
+          fi
+
+          gh release upload "$TAG" "$APK" --repo "${{ github.repository }}" --clobber
+
+  finalize-checksums:
+    name: Finalize SHA256SUMS.txt
+    needs: [build-windows, build-android]
+    if: always() && (needs.build-windows.result == 'success' || needs.build-android.result == 'success')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate unified SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          mkdir -p /tmp/sums
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets > /tmp/sums/assets.json
+          node -e '
+            const fs = require("fs");
+            const { execFileSync } = require("child_process");
+            const data = JSON.parse(fs.readFileSync("/tmp/sums/assets.json", "utf8"));
+            const assets = (data.assets || []).filter((a) => a.name !== "SHA256SUMS.txt");
+            const lines = [];
+            for (const asset of assets.sort((a, b) => a.name.localeCompare(b.name))) {
+              let hash = "";
+              if (asset.digest && asset.digest.startsWith("sha256:")) {
+                hash = asset.digest.slice("sha256:".length).toLowerCase();
+              } else {
+                const tmpPath = `/tmp/sums/${asset.name}`;
+                execFileSync("gh", ["release", "download", process.env.TAG, "--repo", process.env.REPO, "-p", asset.name, "-O", tmpPath], { stdio: "inherit" });
+                hash = execFileSync("sha256sum", [tmpPath], { encoding: "utf8" }).trim().split(/\s+/)[0].toLowerCase();
+              }
+              lines.push(`${hash}  ${asset.name}`);
             }
-          }
-
-          $exeHash = (Get-FileHash -Path $exe.FullName -Algorithm SHA256).Hash.ToLower()
-          $zipHash = (Get-FileHash -Path $zip.FullName -Algorithm SHA256).Hash.ToLower()
-          $newLines = @(
-            $existingLines
-            "$exeHash  $($exe.Name)"
-            "$zipHash  $($zip.Name)"
-          ) | Where-Object { $_.Trim().Length -gt 0 }
-
-          [System.IO.File]::WriteAllLines($sumPath, $newLines)
-          gh release upload $tag $sumPath --repo "${{ github.repository }}" --clobber
+            fs.writeFileSync("/tmp/sums/SHA256SUMS.txt", lines.join("\n") + "\n");
+          ' TAG="$TAG" REPO="${{ github.repository }}"
+          cat /tmp/sums/SHA256SUMS.txt
+          gh release upload "$TAG" /tmp/sums/SHA256SUMS.txt --repo "${{ github.repository }}" --clobber

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   ArrowDownCircle,
   BarChart3,
@@ -81,6 +82,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { usePosterEnricher } from './hooks/usePosterEnricher';
 import { useAppUpdater, type DesktopBridgeForUpdater } from './hooks/useAppUpdater';
 import { resolveActiveSeason, SEASON_META } from './utils/seasons';
+import { isNativeAndroid } from './utils/platform';
 
 type TabId = 'discover' | 'watchlist' | 'pick' | 'calendar' | 'stats' | 'search';
 
@@ -128,7 +130,48 @@ function getDesktopBridge(): DesktopBridge | undefined {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('discover');
+  const activeTabRef = useRef<TabId>(activeTab);
+  activeTabRef.current = activeTab;
   const [discoverResetSignal, setDiscoverResetSignal] = useState(0);
+
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    let cancelled = false;
+    let handle: { remove: () => Promise<void> } | null = null;
+
+    void CapacitorApp.addListener('backButton', () => {
+      const openDialogs = document.querySelectorAll('dialog[open]');
+      if (openDialogs.length > 0) {
+        const topDialog = openDialogs[openDialogs.length - 1] as HTMLDialogElement;
+        topDialog.close();
+        return;
+      }
+      if (
+        window.history.state &&
+        typeof window.history.state === 'object' &&
+        'kvDiscoverFocus' in window.history.state
+      ) {
+        window.history.back();
+        return;
+      }
+      if (activeTabRef.current !== 'discover') {
+        setActiveTab('discover');
+        return;
+      }
+      void CapacitorApp.minimizeApp();
+    }).then((listener) => {
+      if (cancelled) {
+        void listener.remove();
+      } else {
+        handle = listener;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      void handle?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1431,6 +1474,7 @@ export function App() {
         topFourIds={topFourIds}
         appVersion={updater.appVersion}
         isDesktop={updater.isDesktop}
+        isAndroid={updater.isAndroid}
         desktopPlatform={updater.desktopPlatform}
         updaterStatus={updater.status}
         availableUpdateVersion={updater.hasVisibleUpdate ? updater.updateInfo?.latestVersion : undefined}
@@ -1465,6 +1509,7 @@ export function App() {
         mode={updateModalMode}
         appVersion={updater.appVersion}
         isDesktop={updater.isDesktop}
+        isAndroid={updater.isAndroid}
         desktopPlatform={updater.desktopPlatform}
         status={updater.status}
         updateInfo={updater.updateInfo}

@@ -22,6 +22,7 @@ interface UpdateModalProps {
   mode: 'update' | 'changelog' | null;
   appVersion: string;
   isDesktop: boolean;
+  isAndroid?: boolean;
   desktopPlatform?: 'darwin' | 'win32' | 'other';
   status: UpdaterStatus;
   updateInfo: AvailableUpdateInfo | null;
@@ -68,6 +69,7 @@ export function UpdateModal({
   mode,
   appVersion,
   isDesktop,
+  isAndroid = false,
   desktopPlatform = 'darwin',
   status,
   updateInfo,
@@ -121,7 +123,13 @@ export function UpdateModal({
                   {updateInfo.isBuildOnlyUpdate ? ' (Neuer Build)' : ''}
                 </span>
                 <span className="update-platform-tag">
-                  {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
+                  {isDesktop
+                    ? desktopPlatform === 'win32'
+                      ? 'Windows App'
+                      : 'macOS App'
+                    : isAndroid
+                      ? 'Android App'
+                      : 'Mobile & Web PWA'}
                 </span>
               </div>
               <h2 style={{ margin: '0.6rem 0 0.25rem', fontSize: '1.05rem' }}>{updateInfo.title}</h2>
@@ -181,9 +189,27 @@ export function UpdateModal({
               <div className="alert alert--error">{errorMessage}</div>
             )}
 
+            {isAndroid && !isDesktop && (
+              <div className="panel-box" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                Nach dem Download im Browser einmal auf die <strong>.apk</strong>-Datei tippen, um KinoVault
+                direkt zu aktualisieren (deine Watchlist &amp; Einstellungen bleiben erhalten).
+              </div>
+            )}
+
             {/* Actions */}
             <div className="update-modal-actions">
-              {!isDesktop ? (
+              {!isDesktop && isAndroid ? (
+                <a
+                  href={updateInfo.assetUrl || updateInfo.releaseUrl || GITHUB_RELEASES_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn--primary"
+                >
+                  <Download size={15} />
+                  APK herunterladen
+                  {updateInfo.assetSize ? ` (${formatBytesMb(updateInfo.assetSize)})` : ''}
+                </a>
+              ) : !isDesktop ? (
                 <button
                   type="button"
                   className="btn btn--primary"
@@ -279,7 +305,13 @@ export function UpdateModal({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
                     <span className="update-platform-tag">
-                      {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
+                      {isDesktop
+                        ? desktopPlatform === 'win32'
+                          ? 'Windows App'
+                          : 'macOS App'
+                        : isAndroid
+                          ? 'Android App'
+                          : 'Mobile & Web PWA'}
                     </span>
                     {status === 'up_to_date' && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: 'var(--accent)' }}>

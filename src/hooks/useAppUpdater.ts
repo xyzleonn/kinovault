@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHANGELOG, GITHUB_REPO, GITHUB_RELEASES_URL, parseGitHubReleaseBody } from '../data/changelog';
 import {
   applyPwaUpdate,
+  checkForAndroidApkUpdate,
   checkForWebUpdate,
   compareSemver,
   getCurrentAppVersion,
   type AvailableUpdateInfo,
 } from '../services/updateService';
+import { isNativeAndroid } from '../utils/platform';
 
 export type UpdaterStatus =
   | 'idle'
@@ -69,6 +71,7 @@ export function useAppUpdater({
 }: UseAppUpdaterOptions) {
   const bridge = (window as unknown as { kinovault?: DesktopBridgeForUpdater }).kinovault;
   const isDesktop = Boolean(bridge?.isDesktop);
+  const isAndroid = !isDesktop && isNativeAndroid();
   const [desktopPlatform, setDesktopPlatform] = useState<'darwin' | 'win32' | 'other'>(() =>
     bridge?.platform === 'win32' ? 'win32' : bridge?.platform === 'darwin' ? 'darwin' : 'other',
   );
@@ -185,6 +188,22 @@ export function useAppUpdater({
           return;
         }
 
+        if (isAndroid) {
+          const androidRes = await checkForAndroidApkUpdate();
+          setLastCheckedAt(new Date().toISOString());
+
+          if (!androidRes.available || !androidRes.info) {
+            setUpdateInfo(null);
+            setStatus('up_to_date');
+            return;
+          }
+
+          setUpdateInfo(androidRes.info);
+          setBannerDismissed(false);
+          setStatus('available');
+          return;
+        }
+
         // PWA / Web update check
         const webRes = await checkForWebUpdate();
         setLastCheckedAt(new Date().toISOString());
@@ -207,18 +226,18 @@ export function useAppUpdater({
         checkingRef.current = false;
       }
     },
-    [isDesktop, bridge, appVersion, desktopPlatform],
+    [isDesktop, isAndroid, bridge, appVersion, desktopPlatform],
   );
 
-  // Listen for Service Worker waiting update event (PWA)
+  // Listen for Service Worker waiting update event (PWA only)
   useEffect(() => {
-    if (isDesktop) return;
+    if (isDesktop || isAndroid) return;
     const onSwWaiting = () => {
       void checkNow(true);
     };
     window.addEventListener('kinovault:sw-waiting', onSwWaiting);
     return () => window.removeEventListener('kinovault:sw-waiting', onSwWaiting);
-  }, [isDesktop, checkNow]);
+  }, [isDesktop, isAndroid, checkNow]);
 
   // Listen for macOS menu / tray "Nach Updates suchen…" and download progress
   useEffect(() => {
@@ -300,6 +319,11 @@ export function useAppUpdater({
 
   const installNow = useCallback(async () => {
     setErrorMessage(null);
+    if (isAndroid) {
+      const targetUrl = updateInfo?.assetUrl || updateInfo?.releaseUrl || GITHUB_RELEASES_URL;
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (!isDesktop) {
       setStatus('installing');
       await applyPwaUpdate();
@@ -321,7 +345,7 @@ export function useAppUpdater({
       setStatus('error');
       setErrorMessage(err instanceof Error ? err.message : 'Installation fehlgeschlagen.');
     }
-  }, [isDesktop, bridge, onBeforeDesktopInstall]);
+  }, [isAndroid, isDesktop, bridge, onBeforeDesktopInstall, updateInfo]);
 
   const skipVersion = useCallback(
     (version: string) => {
@@ -347,6 +371,7 @@ export function useAppUpdater({
 
   return {
     isDesktop,
+    isAndroid,
     desktopPlatform,
     appVersion,
     status,

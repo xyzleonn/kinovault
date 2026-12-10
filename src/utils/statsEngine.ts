@@ -1,5 +1,6 @@
 import type { MediaType, WatchlistEntry } from '../types/media';
 import { resolveMinutesPerEpisode, resolveTotalEpisodes } from './watchTime';
+import { resolveApiUrl } from './platform';
 
 export interface HistogramBucket {
   stars: number;
@@ -285,7 +286,7 @@ export function computeLibraryStats(
 
 async function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
   try {
-    const proxyUrl = `/api/image-proxy?url=${encodeURIComponent(url)}`;
+    const proxyUrl = resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(url)}`);
     const res = await fetch(proxyUrl);
     const contentType = res.headers.get('content-type') ?? '';
     if (res.status !== 200 || !contentType.startsWith('image/')) {

@@ -3,6 +3,17 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-10
+
+### ✨ Neue Funktionen
+- **Native Android App (`KinoVault-1.2.0-android.apk`):** Ab sofort direkt über GitHub Releases im Browser herunterladbar und als eigenständige Android-App installierbar — inklusive nativem 3-Dot-Launcher-/Adaptive-Icon, dunklem Obsidian-Startbildschirm, nativer Android-Zurück-Navigation (Modals → Fokus-Ansicht → Übersicht) und direktem `.apk`-Update-Check.
+
+### ⚡ Verbesserungen
+- **API-CORS & Cloud-Sync für Capacitor Android:** Alle `/api/*`-Endpunkte auf `app.kinovault.workers.dev` unterstützen jetzt Cross-Origin-Requests aus der nativen Android-Shell (inkl. JustWatch/AniList/Letterboxd-Live-Daten & Wrapped-PNG-Export).
+- **Klare Plattform-Trennung:** Android erhält den direkten `.apk`-Browser-Download, während iPhone & iPad weiterhin bequem als Safari-Lesezeichen / Home-Bildschirm-PWA laufen.
+
+---
+
 ## [1.1.1] — 2026-12-10
 
 ### ✨ Neue Funktionen

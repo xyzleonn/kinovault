@@ -2518,6 +2518,7 @@ interface ServerVersionResult {
   macArm64Dmg?: ServerVersionReleaseAsset;
   winX64Setup?: ServerVersionReleaseAsset;
   winX64Zip?: ServerVersionReleaseAsset;
+  androidApk?: ServerVersionReleaseAsset;
   sha256SumsUrl?: string;
 }
 
@@ -2592,6 +2593,7 @@ async function fetchLatestGitHubRelease(repoInput?: string): Promise<ServerVersi
       macArm64Dmg: pickAsset(/arm64.*\.dmg$/i) ?? pickAsset(/\.dmg$/i),
       winX64Setup: pickAsset(/Setup.*x64.*\.exe$/i) ?? pickAsset(/\.exe$/i),
       winX64Zip: pickAsset(/win.*x64.*\.zip$/i),
+      androidApk: pickAsset(/android.*\.apk$/i) ?? pickAsset(/\.apk$/i),
       sha256SumsUrl: shaAsset?.browser_download_url,
     };
 

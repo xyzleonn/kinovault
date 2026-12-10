@@ -25,14 +25,15 @@ function buildCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
   const url = new URL(request.url);
   const isLocal =
-    /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin) ||
+    /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin) ||
+    /^capacitor:\/\/localhost$/i.test(origin) ||
     origin === 'null';
   const isSameOrigin = origin === url.origin;
   const allowOrigin = isSameOrigin || isLocal ? origin || '*' : url.origin;
 
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-KinoVault-Sync-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -131,9 +132,20 @@ export default {
       }
 
       if (url.pathname.startsWith('/api/')) {
+        if (request.method === 'OPTIONS') {
+          return new Response(null, { status: 204, headers: buildCorsHeaders(request) });
+        }
         const apiRes = await handleApiRequest(request);
         if (apiRes) {
-          return apiRes;
+          const headers = new Headers(apiRes.headers);
+          for (const [key, value] of Object.entries(buildCorsHeaders(request))) {
+            headers.set(key, value);
+          }
+          return new Response(apiRes.body, {
+            status: apiRes.status,
+            statusText: apiRes.statusText,
+            headers,
+          });
         }
         return jsonWithCors(request, { error: 'API-Endpunkt nicht gefunden.' }, 404);
       }
