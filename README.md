@@ -9,11 +9,11 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/xyzleonn/kinovault?label=Release&color=00e054&style=flat-square)](https://github.com/xyzleonn/kinovault/releases/latest)
 [![Platform macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20(arm64)-11161f?style=flat-square&logo=apple)](https://github.com/xyzleonn/kinovault/releases/latest)
-[![iPhone PWA](https://img.shields.io/badge/iPhone%20%2F%20Web-Live%20PWA-00b848?style=flat-square&logo=safari)](https://kinovault.leon54.workers.dev)
+[![iPhone PWA](https://img.shields.io/badge/iPhone%20%2F%20Web-Live%20PWA-00b848?style=flat-square&logo=safari)](https://app.kinovault.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-40bcf4?style=flat-square)](LICENSE)
 
 [**macOS App herunterladen (.dmg)**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.dmg) ·
-[**Web & iPhone PWA öffnen**](https://kinovault.leon54.workers.dev) ·
+[**Web & iPhone PWA öffnen**](https://app.kinovault.workers.dev) ·
 [**Alle Releases**](https://github.com/xyzleonn/kinovault/releases) ·
 [**Changelog**](CHANGELOG.md)
 
@@ -55,7 +55,7 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 | :--- | :--- | :--- | :--- |
 | **macOS** | `KinoVault-1.0.0-arm64.dmg` | Apple Silicon (M1–M4) · Empfohlen | [**DMG herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.dmg) |
 | **macOS** | `KinoVault-1.0.0-arm64.zip` | Apple Silicon · Direkt-App / Auto-Update | [**ZIP herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.zip) |
-| **iPhone / iPad / Web** | Progressive Web App | Direkt über Safari installierbar | [**kinovault.leon54.workers.dev**](https://kinovault.leon54.workers.dev) |
+| **iPhone / iPad / Web** | Progressive Web App | Direkt über Safari installierbar | [**app.kinovault.workers.dev**](https://app.kinovault.workers.dev) |
 | **Prüfsummen** | `SHA256SUMS.txt` | SHA-256 Hashes aller Pakete | [**SHA256SUMS.txt**](https://github.com/xyzleonn/kinovault/releases/latest/download/SHA256SUMS.txt) |
 
 ---
@@ -78,7 +78,7 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 
 ### 2. iPhone / iPad App installieren (PWA)
 
-1. Öffne [**`https://kinovault.leon54.workers.dev`**](https://kinovault.leon54.workers.dev) in **Safari** auf dem iPhone/iPad.
+1. Öffne [**`https://app.kinovault.workers.dev`**](https://app.kinovault.workers.dev) in **Safari** auf dem iPhone/iPad.
 2. Tippe unten in der Leiste auf das **Teilen-Symbol** (`↑`).
 3. Wähle **„Zum Home-Bildschirm“** → **„Hinzufügen“**.
 4. **Mit deinem Mac synchronisieren:** Öffne am Mac **Einstellungen → Handy & Cloud-Sync**, aktiviere Cloud-Sync und scanne den QR-Code mit dem iPhone (alternativ Sync-Code `KV-XXXX-...` manuell eingeben).

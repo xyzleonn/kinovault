@@ -6,7 +6,7 @@ import {
 
 export { mergeCloudSnapshots, sanitizeSyncSettings, type CloudSyncSnapshot };
 
-export const DEFAULT_CLOUD_SYNC_URL = 'https://kinovault.leon54.workers.dev';
+export const DEFAULT_CLOUD_SYNC_URL = 'https://app.kinovault.workers.dev';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 

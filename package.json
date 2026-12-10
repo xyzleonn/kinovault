@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
-  "homepage": "https://kinovault.leon54.workers.dev",
+  "homepage": "https://app.kinovault.workers.dev",
   "repository": {
     "type": "git",
     "url": "https://github.com/xyzleonn/kinovault.git"

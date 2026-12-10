@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   desktopNotificationsEnabled: true,
   globalRollyShortcutEnabled: true,
   cloudSyncEnabled: false,
-  cloudSyncUrl: 'https://kinovault.leon54.workers.dev',
+  cloudSyncUrl: 'https://app.kinovault.workers.dev',
   cloudSyncCode: '',
   cloudSyncIncludeApiKeys: false,
   autoCheckUpdates: true,
@@ -274,7 +274,15 @@ export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as AppSettings;
+    if (
+      typeof merged.cloudSyncUrl === 'string' &&
+      merged.cloudSyncUrl.includes('kinovault.leon54.workers.dev')
+    ) {
+      merged.cloudSyncUrl = 'https://app.kinovault.workers.dev';
+      saveSettings(merged);
+    }
+    return merged;
   } catch {
     return DEFAULT_SETTINGS;
   }
