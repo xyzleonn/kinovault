@@ -128,6 +128,7 @@ function getDesktopBridge(): DesktopBridge | undefined {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('discover');
+  const [discoverResetSignal, setDiscoverResetSignal] = useState(0);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1061,7 +1062,10 @@ export function App() {
           <button
             type="button"
             className="brand"
-            onClick={() => setActiveTab('discover')}
+            onClick={() => {
+              if (activeTab === 'discover') setDiscoverResetSignal((n) => n + 1);
+              else setActiveTab('discover');
+            }}
           >
             <span className="brand-dots" aria-hidden="true">
               <span className="brand-dot brand-dot--orange" />
@@ -1079,7 +1083,10 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-current={activeTab === 'discover' ? 'page' : undefined}
-              onClick={() => setActiveTab('discover')}
+              onClick={() => {
+                if (activeTab === 'discover') setDiscoverResetSignal((n) => n + 1);
+                else setActiveTab('discover');
+              }}
             >
               <Compass size={16} />
               Entdecken
@@ -1315,6 +1322,7 @@ export function App() {
             liveJustWatchDiscover={liveJustWatchDiscover}
             liveJustWatchCursor={liveJustWatchCursor}
             loadingLive={loadingLive}
+            resetSignal={discoverResetSignal}
             onChangeRatingSource={(source) => updateSettings({ preferredRatingSource: source })}
             onOpenDetail={openDetail}
             onQuickAdd={handleQuickAdd}
@@ -1501,7 +1509,10 @@ export function App() {
           type="button"
           className="mobile-bottom-btn"
           aria-current={activeTab === 'discover' ? 'page' : undefined}
-          onClick={() => setActiveTab('discover')}
+          onClick={() => {
+            if (activeTab === 'discover') setDiscoverResetSignal((n) => n + 1);
+            else setActiveTab('discover');
+          }}
         >
           <Compass size={19} />
           <span>Entdecken</span>

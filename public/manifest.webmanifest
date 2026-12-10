@@ -1,7 +1,9 @@
 {
+  "id": "/?source=pwa",
   "name": "KinoVault — Film, Serien & Anime Watchlist",
   "short_name": "KinoVault",
   "description": "Deine komplette Film-, Serien- & Anime-Watchlist mit Cloud-Sync, Filler- & Watch-Order-Guides.",
+  "categories": ["entertainment", "lifestyle"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -19,7 +21,13 @@
       "src": "/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -3,6 +3,17 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] — 2026-12-10
+
+### ✨ Neue Funktionen
+- **Entdecken Fokus-Ansicht & Sticky Back-Bar:** Beim Tippen auf **„Mehr entdecken“** wechselt die Kategorie in eine dedizierte Fokus-Ansicht mit schwebender Sticky-Leiste (**`← Zurück`**, aktivem Kategorietitel + Titelzähler, **`↑ Oben`**-Button sowie **`Esc`**-Taste und Browser-/Android-Zurück-Geste) und stellt beim Verlassen exakt deine vorherige Scroll-Position wieder her.
+- **Android PWA-Unterstützung:** Separates `maskable`-Icon im `manifest.webmanifest`, `mobile-web-app-capable`-Meta-Tag und direkte Installation als native Android-App über Chrome, Edge oder Samsung Internet.
+
+### ⚡ Verbesserungen
+- **Tieferes Infinite-Scrolling im Fokus:** Bis zu 12 automatische Nachlade-Batches in der Fokus-Ansicht; ein erneuter Tipp auf **„Entdecken“** in der Navigationsleiste führt direkt zur Übersicht zurück.
+
+---
+
 ## [1.1.0] — 2026-12-10
 
 ### ✨ Neue Funktionen

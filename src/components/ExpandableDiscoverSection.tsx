@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Loader2, Sparkles } from 'lucide-react';
 import type { DiscoverFeedEntry } from '../hooks/useDiscoverFeed';
 
 interface ExpandableDiscoverSectionProps {
@@ -16,9 +16,11 @@ interface ExpandableDiscoverSectionProps {
   hasMore: boolean;
   isAutoPaused: boolean;
   isMobile: boolean;
+  focusedMode?: boolean;
   emptyMessage?: string;
   onExpand: () => void;
   onCollapse: () => void;
+  onBackToOverview?: () => void;
   onLoadMoreManual: () => void;
   sentinelRef: (node: HTMLDivElement | null) => void;
   renderCard: (entry: DiscoverFeedEntry, index: number) => ReactNode;
@@ -38,9 +40,11 @@ export function ExpandableDiscoverSection({
   hasMore,
   isAutoPaused,
   isMobile,
+  focusedMode = false,
   emptyMessage = 'Aktuell keine Titel in dieser Kategorie gefunden.',
   onExpand,
   onCollapse,
+  onBackToOverview,
   onLoadMoreManual,
   sentinelRef,
   renderCard,
@@ -49,7 +53,11 @@ export function ExpandableDiscoverSection({
   const canExpandMore = totalAvailable > visibleEntries.length || hasMore;
   const countLabel = hasMore ? `${visibleEntries.length} von ${Math.max(totalAvailable, visibleEntries.length)}+` : `${visibleEntries.length} / ${totalAvailable}`;
 
-  const handleCollapse = () => {
+  const handleExit = () => {
+    if (onBackToOverview) {
+      onBackToOverview();
+      return;
+    }
     onCollapse();
     sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -57,41 +65,48 @@ export function ExpandableDiscoverSection({
   const skeletonCount = isMobile ? 4 : 5;
 
   return (
-    <section id={id} ref={sectionRef} className="section-block discover-section" aria-label={title}>
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            {icon}
-            <span>{title}</span>
-            {totalAvailable > 0 && (
-              <span className="discover-section-count">{countLabel}</span>
-            )}
-          </h2>
-          <p className="section-subtitle">{subtitle}</p>
-        </div>
-
-        <div className="discover-header-controls">
-          {headerRight}
-          {(canExpandMore || expanded) && (
-            <button
-              type="button"
-              className="btn btn--sm btn--pill discover-toggle-btn"
-              aria-expanded={expanded}
-              onClick={expanded ? handleCollapse : onExpand}
-            >
-              {expanded ? (
-                <>
-                  Kompakt <ChevronUp size={15} />
-                </>
-              ) : (
-                <>
-                  Mehr entdecken <ChevronDown size={15} />
-                </>
+    <section
+      id={id}
+      ref={sectionRef}
+      className={`section-block discover-section${focusedMode ? ' discover-section--focused' : ''}`}
+      aria-label={title}
+    >
+      {!focusedMode && (
+        <div className="section-header">
+          <div>
+            <h2 className="section-title">
+              {icon}
+              <span>{title}</span>
+              {totalAvailable > 0 && (
+                <span className="discover-section-count">{countLabel}</span>
               )}
-            </button>
-          )}
+            </h2>
+            <p className="section-subtitle">{subtitle}</p>
+          </div>
+
+          <div className="discover-header-controls">
+            {headerRight}
+            {(canExpandMore || expanded) && (
+              <button
+                type="button"
+                className="btn btn--sm btn--pill discover-toggle-btn"
+                aria-expanded={expanded}
+                onClick={expanded ? handleExit : onExpand}
+              >
+                {expanded ? (
+                  <>
+                    Zurück <ChevronUp size={15} />
+                  </>
+                ) : (
+                  <>
+                    Mehr entdecken <ArrowRight size={15} />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {subBar && <div className="discover-subbar">{subBar}</div>}
 
@@ -128,7 +143,7 @@ export function ExpandableDiscoverSection({
               >
                 <Sparkles size={14} />
                 Mehr entdecken
-                <ChevronDown size={15} />
+                <ArrowRight size={15} />
               </button>
             </div>
           )}
@@ -160,9 +175,9 @@ export function ExpandableDiscoverSection({
                 <button
                   type="button"
                   className="btn btn--pill"
-                  onClick={handleCollapse}
+                  onClick={handleExit}
                 >
-                  Kompakt anzeigen <ChevronUp size={15} />
+                  <ArrowLeft size={15} /> Zurück zur Übersicht
                 </button>
               </>
             ) : (
@@ -181,9 +196,9 @@ export function ExpandableDiscoverSection({
                 <button
                   type="button"
                   className="btn btn--sm btn--pill"
-                  onClick={handleCollapse}
+                  onClick={handleExit}
                 >
-                  Kompakt anzeigen <ChevronUp size={14} />
+                  <ArrowLeft size={14} /> Zurück zur Übersicht
                 </button>
               </>
             )}

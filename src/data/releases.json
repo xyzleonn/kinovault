@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.1.1",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.1.1 — Fokus-Ansicht mit Back-Bar & Android PWA",
+      "summary": "Nie mehr im Infinite Scrolling feststecken: Neue Fokus-Ansicht mit Sticky Zurück-Leiste, Escape/Zurück-Gesten sowie offizielle Android PWA-Installierbarkeit.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Entdecken Fokus-Ansicht & Sticky Back-Bar: Mit 'Mehr entdecken' öffnet sich jede Kategorie in einer klaren Fokus-Ansicht samt schwebender Zurück-Leiste (← Zurück, Titel-Zähler, ↑ Oben, Escape & Handy-Zurück-Geste) plus Erhalt deiner Scroll-Position."
+        },
+        {
+          "type": "feature",
+          "text": "Offizielle Android PWA-Unterstützung: Optimiertes Web-App-Manifest (maskable Icons, mobile-web-app-capable & App-Installation über Chrome, Edge & Samsung Internet) sowie Android-Doku im GitHub-README."
+        },
+        {
+          "type": "improvement",
+          "text": "Tieferes Auto-Paging im Entdecken-Fokus: Lädt bis zu 12 Batches nahtlos nach und lässt sich jederzeit per Tab-Tap oder Footer-Button wieder verlassen."
+        }
+      ]
+    },
+    {
       "version": "1.1.0",
       "date": "2026-12-10",
       "title": "KinoVault v1.1.0 — Custom macOS DMG, Mac Cache-Fix & Windows Release",

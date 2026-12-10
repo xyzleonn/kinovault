@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { BookOpen, Calendar, Check, EyeOff, Flame, Play, Plus, Sparkles, Tv } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUp, BookOpen, Calendar, Check, EyeOff, Flame, Play, Plus, Sparkles, Tv } from 'lucide-react';
 import type { AppSettings, MediaItem, RatingSource, TasteProfile, WatchlistEntry } from '../types/media';
 import { CURATED_CATALOG } from '../data/catalog';
 import { ROLLY_VIBE_CATALOG } from '../data/rollyVibeCatalog';
@@ -29,6 +29,7 @@ interface DiscoverViewProps {
   liveJustWatchDiscover: MediaItem[];
   liveJustWatchCursor: string | null;
   loadingLive: boolean;
+  resetSignal?: number;
   onChangeRatingSource: (source: RatingSource) => void;
   onOpenDetail: (item: MediaItem, autoPlayTrailer?: boolean) => void;
   onQuickAdd: (item: MediaItem) => void;
@@ -37,6 +38,7 @@ interface DiscoverViewProps {
 }
 
 type MoviesTvSubFilter = 'all' | 'movie' | 'tv';
+type FocusedDiscoverCategory = 'for-you' | 'movies-tv' | 'anime' | null;
 
 export function DiscoverView({
   entries,
@@ -49,6 +51,7 @@ export function DiscoverView({
   liveJustWatchDiscover,
   liveJustWatchCursor,
   loadingLive,
+  resetSignal,
   onChangeRatingSource,
   onOpenDetail,
   onQuickAdd,
@@ -57,6 +60,14 @@ export function DiscoverView({
 }: DiscoverViewProps) {
   const [hideWatched, setHideWatched] = useState(true);
   const [moviesTvFilter, setMoviesTvFilter] = useState<MoviesTvSubFilter>('all');
+  const [focusedCategory, setFocusedCategory] = useState<FocusedDiscoverCategory>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const focusedCategoryRef = useRef<FocusedDiscoverCategory>(null);
+  focusedCategoryRef.current = focusedCategory;
+  const savedOverviewScrollYRef = useRef(0);
+  const historyPushedRef = useRef(false);
+  const prevResetSignalRef = useRef(resetSignal);
 
   const findEntry = useCallback(
     (item: MediaItem) => findMatchingEntry(entries, item),
@@ -197,6 +208,7 @@ export function DiscoverView({
     resetKey: `foryou|${settings.region}|${Boolean(settings.tmdbApiKey.trim())}`,
     initialFetchPage: 1,
     hasMoreInitial: true,
+    maxAutoBatches: 12,
     filterItem: filterForYouItem,
     scoreBatch: scoreForYouBatch,
     fetchPage: fetchForYouPage,
@@ -261,6 +273,7 @@ export function DiscoverView({
     initialFetchPage: moviesTvFilter === 'all' && liveJustWatchDiscover.length > 0 ? 2 : 1,
     initialCursor: moviesTvFilter === 'all' ? liveJustWatchCursor : null,
     hasMoreInitial: true,
+    maxAutoBatches: 12,
     filterItem: filterMoviesTvItem,
     fetchPage: fetchMoviesTvPage,
   });
@@ -291,8 +304,127 @@ export function DiscoverView({
     resetKey: 'anime-season',
     initialFetchPage: 3, // Trending (1) & Upcoming (2) are already seeded via fetchLiveAnimeDiscover
     hasMoreInitial: true,
+    maxAutoBatches: 12,
     fetchPage: fetchAnimePage,
   });
+
+  const openCategoryFocus = useCallback(
+    (category: Exclude<FocusedDiscoverCategory, null>) => {
+      savedOverviewScrollYRef.current = window.scrollY;
+      if (category === 'for-you') forYouFeed.expand();
+      if (category === 'movies-tv') moviesTvFeed.expand();
+      if (category === 'anime') animeFeed.expand();
+
+      focusedCategoryRef.current = category;
+      setFocusedCategory(category);
+      setShowBackToTop(false);
+
+      try {
+        const currentState = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+        window.history.pushState({ ...currentState, kvDiscoverFocus: category }, '');
+        historyPushedRef.current = true;
+      } catch {
+        historyPushedRef.current = false;
+      }
+
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    },
+    [forYouFeed, moviesTvFeed, animeFeed],
+  );
+
+  const exitCategoryFocus = useCallback(
+    (options?: { fromPopState?: boolean; scrollTop?: boolean }) => {
+      if (!focusedCategoryRef.current) return;
+
+      forYouFeed.collapse();
+      moviesTvFeed.collapse();
+      animeFeed.collapse();
+
+      focusedCategoryRef.current = null;
+      setFocusedCategory(null);
+      setShowBackToTop(false);
+
+      const usedHistoryBack = !options?.fromPopState && historyPushedRef.current;
+      historyPushedRef.current = false;
+      if (usedHistoryBack) {
+        try {
+          if (window.history.state && typeof window.history.state === 'object' && 'kvDiscoverFocus' in window.history.state) {
+            window.history.back();
+          }
+        } catch {
+          // Ignore history restrictions
+        }
+      }
+
+      const targetScrollY = options?.scrollTop ? 0 : savedOverviewScrollYRef.current;
+      const restore = () => {
+        requestAnimationFrame(() => {
+          window.scrollTo({
+            top: targetScrollY,
+            behavior: options?.scrollTop ? 'smooth' : 'auto',
+          });
+        });
+      };
+
+      if (usedHistoryBack) {
+        window.setTimeout(restore, 25);
+      } else {
+        restore();
+      }
+    },
+    [forYouFeed, moviesTvFeed, animeFeed],
+  );
+
+  // Browser & Android hardware/gesture back support
+  useEffect(() => {
+    const handlePopState = () => {
+      if (focusedCategoryRef.current) {
+        exitCategoryFocus({ fromPopState: true });
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [exitCategoryFocus]);
+
+  // Escape exits Focus View only when no <dialog> modal is currently open
+  useEffect(() => {
+    if (!focusedCategory) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      exitCategoryFocus();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusedCategory, exitCategoryFocus]);
+
+  // Show "↑ Oben" button after scrolling inside Focus View
+  useEffect(() => {
+    if (!focusedCategory) {
+      setShowBackToTop(false);
+      return;
+    }
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 480);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [focusedCategory]);
+
+  // Re-tapping active "Entdecken" nav tab resets Focus View back to overview
+  useEffect(() => {
+    if (resetSignal === undefined || resetSignal === prevResetSignalRef.current) return;
+    prevResetSignalRef.current = resetSignal;
+    if (focusedCategoryRef.current) {
+      exitCategoryFocus({ scrollTop: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [resetSignal, exitCategoryFocus]);
 
   // Hero Spotlight uses #1 personalized pick
   const hero = forYouFeed.visibleEntries[0]?.item ?? forYouSeed[0] ?? CURATED_CATALOG[0];
@@ -303,6 +435,266 @@ export function DiscoverView({
   const jumpToSection = (sectionId: string) => {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  const formatSectionCount = (visible: number, total: number, hasMore: boolean) =>
+    hasMore ? `${visible} von ${Math.max(total, visible)}+` : `${visible} / ${total}`;
+
+  const forYouHeaderRight = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+      {loadingLive && (
+        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+          Aktualisiere Live-Feeds…
+        </span>
+      )}
+      <select
+        className="select"
+        aria-label="Bewertungsquelle auf Karten auswählen"
+        value={settings.preferredRatingSource}
+        onChange={(e) => onChangeRatingSource(e.target.value as RatingSource)}
+      >
+        {RATING_SOURCE_OPTIONS.map((opt) => (
+          <option key={opt.id} value={opt.id}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const forYouSubBar = (
+    <button
+      type="button"
+      className="chip"
+      aria-pressed={hideWatched}
+      onClick={() => setHideWatched((v) => !v)}
+    >
+      <EyeOff size={13} />
+      Gesehene ausblenden
+    </button>
+  );
+
+  const moviesTvSubBar = (
+    <div className="guides-filter-pills" role="group" aria-label="Filme oder Serien filtern">
+      {(
+        [
+          ['all', 'Alle'],
+          ['movie', 'Filme'],
+          ['tv', 'Serien'],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className="chip"
+          aria-pressed={moviesTvFilter === key}
+          onClick={() => setMoviesTvFilter(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const renderForYouSection = (focusedMode: boolean) => (
+    <ExpandableDiscoverSection
+      id="discover-for-you"
+      title="Für dich — Neue Releases & Empfehlungen"
+      icon={<Sparkles size={20} color="var(--accent)" />}
+      subtitle={`Personalisiert aus deinem Letterboxd- & Watchlist-Geschmack${
+        profile.topGenres.length > 0
+          ? `: ${profile.topGenres
+              .slice(0, 4)
+              .map((g) => g.genre)
+              .join(', ')}`
+          : ''
+      }`}
+      headerRight={forYouHeaderRight}
+      subBar={forYouSubBar}
+      visibleEntries={forYouFeed.visibleEntries}
+      totalAvailable={forYouFeed.totalAvailable}
+      expanded={forYouFeed.expanded}
+      loadingMore={forYouFeed.loadingMore}
+      hasMore={forYouFeed.hasMore}
+      isAutoPaused={forYouFeed.isAutoPaused}
+      isMobile={forYouFeed.isMobile}
+      focusedMode={focusedMode}
+      onExpand={() => openCategoryFocus('for-you')}
+      onCollapse={forYouFeed.collapse}
+      onBackToOverview={() => exitCategoryFocus()}
+      onLoadMoreManual={forYouFeed.loadMoreManual}
+      sentinelRef={forYouFeed.sentinelRef}
+      renderCard={({ item, reason }) => (
+        <MediaCard
+          key={item.id}
+          item={item}
+          entry={findEntry(item)}
+          mySubscriptions={settings.mySubscriptions}
+          preferredRatingSource={settings.preferredRatingSource}
+          reason={reason}
+          onOpenDetail={onOpenDetail}
+          onQuickAdd={onQuickAdd}
+          onToggleWatched={onToggleWatched}
+          onIncrementEpisode={onIncrementEpisode}
+        />
+      )}
+    />
+  );
+
+  const renderMoviesTvSection = (focusedMode: boolean) => (
+    <ExpandableDiscoverSection
+      id="discover-movies-tv"
+      title="Filme & Serien — Neu & Demnächst"
+      icon={<Flame size={20} color="var(--movie-color)" />}
+      subtitle={
+        settings.tmdbApiKey
+          ? `Live über TMDB (${settings.region}) inkl. Streaming-Anbieter & Trailer`
+          : `Live über JustWatch (${settings.region}) & kuratierte Kinostarts inkl. Streaming-Anbieter`
+      }
+      subBar={moviesTvSubBar}
+      visibleEntries={moviesTvFeed.visibleEntries}
+      totalAvailable={moviesTvFeed.totalAvailable}
+      expanded={moviesTvFeed.expanded}
+      loadingMore={moviesTvFeed.loadingMore}
+      hasMore={moviesTvFeed.hasMore}
+      isAutoPaused={moviesTvFeed.isAutoPaused}
+      isMobile={moviesTvFeed.isMobile}
+      focusedMode={focusedMode}
+      onExpand={() => openCategoryFocus('movies-tv')}
+      onCollapse={moviesTvFeed.collapse}
+      onBackToOverview={() => exitCategoryFocus()}
+      onLoadMoreManual={moviesTvFeed.loadMoreManual}
+      sentinelRef={moviesTvFeed.sentinelRef}
+      renderCard={({ item }) => (
+        <MediaCard
+          key={item.id}
+          item={item}
+          entry={findEntry(item)}
+          mySubscriptions={settings.mySubscriptions}
+          preferredRatingSource={settings.preferredRatingSource}
+          onOpenDetail={onOpenDetail}
+          onQuickAdd={onQuickAdd}
+          onToggleWatched={onToggleWatched}
+          onIncrementEpisode={onIncrementEpisode}
+        />
+      )}
+    />
+  );
+
+  const renderAnimeSection = (focusedMode: boolean) => (
+    <ExpandableDiscoverSection
+      id="discover-anime"
+      title="Aktuelle & Kommende Anime-Season (Live via AniList)"
+      icon={<Tv size={20} color="var(--anime-color)" />}
+      subtitle="Direkt mit YouTube-Trailern, nächsten Episoden-Countdowns & Crunchyroll-/Netflix-Links"
+      visibleEntries={animeFeed.visibleEntries}
+      totalAvailable={animeFeed.totalAvailable}
+      expanded={animeFeed.expanded}
+      loadingMore={animeFeed.loadingMore}
+      hasMore={animeFeed.hasMore}
+      isAutoPaused={animeFeed.isAutoPaused}
+      isMobile={animeFeed.isMobile}
+      focusedMode={focusedMode}
+      onExpand={() => openCategoryFocus('anime')}
+      onCollapse={animeFeed.collapse}
+      onBackToOverview={() => exitCategoryFocus()}
+      onLoadMoreManual={animeFeed.loadMoreManual}
+      sentinelRef={animeFeed.sentinelRef}
+      renderCard={({ item }) => (
+        <MediaCard
+          key={item.id}
+          item={item}
+          entry={findEntry(item)}
+          mySubscriptions={settings.mySubscriptions}
+          preferredRatingSource={settings.preferredRatingSource}
+          onOpenDetail={onOpenDetail}
+          onQuickAdd={onQuickAdd}
+          onToggleWatched={onToggleWatched}
+          onIncrementEpisode={onIncrementEpisode}
+        />
+      )}
+    />
+  );
+
+  if (focusedCategory) {
+    const focusMeta =
+      focusedCategory === 'for-you'
+        ? {
+            title: 'Für dich — Neue Releases & Empfehlungen',
+            icon: <Sparkles size={17} color="var(--accent)" />,
+            totalAvailable: forYouFeed.totalAvailable,
+            countLabel: formatSectionCount(
+              forYouFeed.visibleEntries.length,
+              forYouFeed.totalAvailable,
+              forYouFeed.hasMore,
+            ),
+            extraControls: forYouHeaderRight,
+          }
+        : focusedCategory === 'movies-tv'
+          ? {
+              title: 'Filme & Serien — Neu & Demnächst',
+              icon: <Flame size={17} color="var(--movie-color)" />,
+              totalAvailable: moviesTvFeed.totalAvailable,
+              countLabel: formatSectionCount(
+                moviesTvFeed.visibleEntries.length,
+                moviesTvFeed.totalAvailable,
+                moviesTvFeed.hasMore,
+              ),
+              extraControls: null,
+            }
+          : {
+              title: 'Aktuelle & Kommende Anime-Season',
+              icon: <Tv size={17} color="var(--anime-color)" />,
+              totalAvailable: animeFeed.totalAvailable,
+              countLabel: formatSectionCount(
+                animeFeed.visibleEntries.length,
+                animeFeed.totalAvailable,
+                animeFeed.hasMore,
+              ),
+              extraControls: null,
+            };
+
+    return (
+      <section aria-label={`Entdecken Fokus-Ansicht: ${focusMeta.title}`}>
+        <div className="discover-focus-bar" role="region" aria-label="Fokus-Navigation">
+          <button
+            type="button"
+            className="btn btn--sm btn--pill discover-back-btn"
+            onClick={() => exitCategoryFocus()}
+          >
+            <ArrowLeft size={16} />
+            <span>Zurück</span>
+          </button>
+
+          <div className="discover-focus-title">
+            {focusMeta.icon}
+            <h1 className="discover-focus-title__text">{focusMeta.title}</h1>
+            {focusMeta.totalAvailable > 0 && (
+              <span className="discover-section-count">{focusMeta.countLabel}</span>
+            )}
+          </div>
+
+          <div className="discover-focus-actions">
+            {focusMeta.extraControls}
+            {showBackToTop && (
+              <button
+                type="button"
+                className="btn btn--sm btn--pill discover-top-btn"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                title="Ganz nach oben scrollen"
+              >
+                <ArrowUp size={15} />
+                <span>Oben</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {focusedCategory === 'for-you' && renderForYouSection(true)}
+        {focusedCategory === 'movies-tv' && renderMoviesTvSection(true)}
+        {focusedCategory === 'anime' && renderAnimeSection(true)}
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Entdecken und persönliche Empfehlungen">
@@ -431,165 +823,13 @@ export function DiscoverView({
       </nav>
 
       {/* 1. Personalized For You Section */}
-      <ExpandableDiscoverSection
-        id="discover-for-you"
-        title="Für dich — Neue Releases & Empfehlungen"
-        icon={<Sparkles size={20} color="var(--accent)" />}
-        subtitle={`Personalisiert aus deinem Letterboxd- & Watchlist-Geschmack${
-          profile.topGenres.length > 0
-            ? `: ${profile.topGenres
-                .slice(0, 4)
-                .map((g) => g.genre)
-                .join(', ')}`
-            : ''
-        }`}
-        headerRight={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {loadingLive && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Aktualisiere Live-Feeds…
-              </span>
-            )}
-            <select
-              className="select"
-              aria-label="Bewertungsquelle auf Karten auswählen"
-              value={settings.preferredRatingSource}
-              onChange={(e) => onChangeRatingSource(e.target.value as RatingSource)}
-            >
-              {RATING_SOURCE_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        }
-        subBar={
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={hideWatched}
-            onClick={() => setHideWatched((v) => !v)}
-          >
-            <EyeOff size={13} />
-            Gesehene ausblenden
-          </button>
-        }
-        visibleEntries={forYouFeed.visibleEntries}
-        totalAvailable={forYouFeed.totalAvailable}
-        expanded={forYouFeed.expanded}
-        loadingMore={forYouFeed.loadingMore}
-        hasMore={forYouFeed.hasMore}
-        isAutoPaused={forYouFeed.isAutoPaused}
-        isMobile={forYouFeed.isMobile}
-        onExpand={forYouFeed.expand}
-        onCollapse={forYouFeed.collapse}
-        onLoadMoreManual={forYouFeed.loadMoreManual}
-        sentinelRef={forYouFeed.sentinelRef}
-        renderCard={({ item, reason }) => (
-          <MediaCard
-            key={item.id}
-            item={item}
-            entry={findEntry(item)}
-            mySubscriptions={settings.mySubscriptions}
-            preferredRatingSource={settings.preferredRatingSource}
-            reason={reason}
-            onOpenDetail={onOpenDetail}
-            onQuickAdd={onQuickAdd}
-            onToggleWatched={onToggleWatched}
-            onIncrementEpisode={onIncrementEpisode}
-          />
-        )}
-      />
+      {renderForYouSection(false)}
 
       {/* 2. Movies & Series Section */}
-      <ExpandableDiscoverSection
-        id="discover-movies-tv"
-        title="Filme & Serien — Neu & Demnächst"
-        icon={<Flame size={20} color="var(--movie-color)" />}
-        subtitle={
-          settings.tmdbApiKey
-            ? `Live über TMDB (${settings.region}) inkl. Streaming-Anbieter & Trailer`
-            : `Live über JustWatch (${settings.region}) & kuratierte Kinostarts inkl. Streaming-Anbieter`
-        }
-        subBar={
-          <div className="guides-filter-pills" role="group" aria-label="Filme oder Serien filtern">
-            {(
-              [
-                ['all', 'Alle'],
-                ['movie', 'Filme'],
-                ['tv', 'Serien'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className="chip"
-                aria-pressed={moviesTvFilter === key}
-                onClick={() => setMoviesTvFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        }
-        visibleEntries={moviesTvFeed.visibleEntries}
-        totalAvailable={moviesTvFeed.totalAvailable}
-        expanded={moviesTvFeed.expanded}
-        loadingMore={moviesTvFeed.loadingMore}
-        hasMore={moviesTvFeed.hasMore}
-        isAutoPaused={moviesTvFeed.isAutoPaused}
-        isMobile={moviesTvFeed.isMobile}
-        onExpand={moviesTvFeed.expand}
-        onCollapse={moviesTvFeed.collapse}
-        onLoadMoreManual={moviesTvFeed.loadMoreManual}
-        sentinelRef={moviesTvFeed.sentinelRef}
-        renderCard={({ item }) => (
-          <MediaCard
-            key={item.id}
-            item={item}
-            entry={findEntry(item)}
-            mySubscriptions={settings.mySubscriptions}
-            preferredRatingSource={settings.preferredRatingSource}
-            onOpenDetail={onOpenDetail}
-            onQuickAdd={onQuickAdd}
-            onToggleWatched={onToggleWatched}
-            onIncrementEpisode={onIncrementEpisode}
-          />
-        )}
-      />
+      {renderMoviesTvSection(false)}
 
       {/* 3. Live Seasonal Anime Section */}
-      <ExpandableDiscoverSection
-        id="discover-anime"
-        title="Aktuelle & Kommende Anime-Season (Live via AniList)"
-        icon={<Tv size={20} color="var(--anime-color)" />}
-        subtitle="Direkt mit YouTube-Trailern, nächsten Episoden-Countdowns & Crunchyroll-/Netflix-Links"
-        visibleEntries={animeFeed.visibleEntries}
-        totalAvailable={animeFeed.totalAvailable}
-        expanded={animeFeed.expanded}
-        loadingMore={animeFeed.loadingMore}
-        hasMore={animeFeed.hasMore}
-        isAutoPaused={animeFeed.isAutoPaused}
-        isMobile={animeFeed.isMobile}
-        onExpand={animeFeed.expand}
-        onCollapse={animeFeed.collapse}
-        onLoadMoreManual={animeFeed.loadMoreManual}
-        sentinelRef={animeFeed.sentinelRef}
-        renderCard={({ item }) => (
-          <MediaCard
-            key={item.id}
-            item={item}
-            entry={findEntry(item)}
-            mySubscriptions={settings.mySubscriptions}
-            preferredRatingSource={settings.preferredRatingSource}
-            onOpenDetail={onOpenDetail}
-            onQuickAdd={onQuickAdd}
-            onToggleWatched={onToggleWatched}
-            onIncrementEpisode={onIncrementEpisode}
-          />
-        )}
-      />
+      {renderAnimeSection(false)}
 
       {/* 4. Curated Watch-Order & Anime Filler Guides */}
       <GuidesBrowserSection

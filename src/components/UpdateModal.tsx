@@ -121,7 +121,7 @@ export function UpdateModal({
                   {updateInfo.isBuildOnlyUpdate ? ' (Neuer Build)' : ''}
                 </span>
                 <span className="update-platform-tag">
-                  {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'iPhone / Web PWA'}
+                  {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
                 </span>
               </div>
               <h2 style={{ margin: '0.6rem 0 0.25rem', fontSize: '1.05rem' }}>{updateInfo.title}</h2>
@@ -279,7 +279,7 @@ export function UpdateModal({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
                     <span className="update-platform-tag">
-                      {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'iPhone / Web PWA'}
+                      {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
                     </span>
                     {status === 'up_to_date' && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: 'var(--accent)' }}>

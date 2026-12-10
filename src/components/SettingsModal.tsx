@@ -541,14 +541,14 @@ export function SettingsModal({
           )}
         </div>
 
-        {/* Cloud Sync & iPhone Pairing */}
+        {/* Cloud Sync & Mobile PWA Pairing */}
         <div className="panel-box">
           <h2>
-            <Smartphone size={15} /> Handy &amp; Cloud-Sync (iPhone PWA)
+            <Smartphone size={15} /> Handy &amp; Cloud-Sync (iPhone &amp; Android PWA)
           </h2>
           <p style={{ margin: '0 0 0.8rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             Synchronisiere Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 &amp; eigene Listen automatisch
-            zwischen Mac und iPhone über <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>.
+            zwischen Desktop, iPhone und Android über <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>.
           </p>
 
           {!settings.cloudSyncEnabled || !settings.cloudSyncCode ? (
@@ -624,7 +624,7 @@ export function SettingsModal({
                   <div className="qr-card">
                     <img
                       src={qrDataUrl}
-                      alt="QR-Code zum Koppeln des iPhones mit KinoVault"
+                      alt="QR-Code zum Koppeln des Smartphones mit KinoVault"
                       width={168}
                       height={168}
                     />
@@ -648,8 +648,9 @@ export function SettingsModal({
                   </div>
 
                   <p style={{ margin: '0.45rem 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    <strong>iPhone einrichten:</strong> 1) QR-Code mit der Kamera scannen → 2) In Safari auf{' '}
-                    <strong>Teilen</strong> tippen → 3) <strong>„Zum Home-Bildschirm“</strong> wählen.
+                    <strong>iPhone &amp; Android einrichten:</strong> 1) QR-Code scannen → 2) Auf{' '}
+                    <strong>iOS Safari</strong> <em>Teilen → „Zum Home-Bildschirm“</em>, auf{' '}
+                    <strong>Android Chrome</strong> <em>⋮ → „App installieren“</em> wählen.
                   </p>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
@@ -778,7 +779,7 @@ export function SettingsModal({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.6rem' }}>
             <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
             <span className="update-platform-tag">
-              {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'iPhone / Web PWA'}
+              {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'Mobile & Web PWA'}
             </span>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               GitHub: {GITHUB_REPO}
