@@ -7,6 +7,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  session,
   shell,
 } from 'electron';
 import { execFileSync, spawn } from 'node:child_process';
@@ -152,7 +153,32 @@ function serveStaticDist(req, res) {
   const ext = path.extname(targetFile).toLowerCase();
   res.statusCode = 200;
   res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+  if (ext === '.html' || path.basename(targetFile) === 'version.json') {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  } else if (relPath.startsWith('/assets/')) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  }
   fs.createReadStream(targetFile).pipe(res);
+}
+
+async function clearCacheOnBuildChange() {
+  try {
+    const versionFile = path.join(distDir, 'version.json');
+    if (!fs.existsSync(versionFile)) return;
+    const manifest = JSON.parse(fs.readFileSync(versionFile, 'utf8'));
+    const currentBuildId = String(manifest?.buildId || manifest?.version || '');
+    if (!currentBuildId) return;
+
+    const stampPath = path.join(app.getPath('userData'), 'last-build-id.txt');
+    const prevBuildId = fs.existsSync(stampPath) ? fs.readFileSync(stampPath, 'utf8').trim() : '';
+    if (prevBuildId !== currentBuildId) {
+      await session.defaultSession.clearCache();
+      fs.mkdirSync(path.dirname(stampPath), { recursive: true });
+      fs.writeFileSync(stampPath, currentBuildId, 'utf8');
+    }
+  } catch {
+    // Non-fatal cache flush fallback
+  }
 }
 
 function listenOnPort(server, port) {
@@ -213,19 +239,32 @@ async function isDevServerReachable(urlStr) {
 }
 
 function resolveTrayIcon() {
-  const templatePath = path.join(rootDir, 'build', 'trayTemplate.png');
-  if (fs.existsSync(templatePath)) {
-    const img = nativeImage.createFromPath(templatePath);
-    if (!img.isEmpty()) {
-      img.setTemplateImage(true);
-      return img;
+  if (process.platform === 'darwin') {
+    const templatePath = path.join(rootDir, 'build', 'trayTemplate.png');
+    if (fs.existsSync(templatePath)) {
+      const img = nativeImage.createFromPath(templatePath);
+      if (!img.isEmpty()) {
+        img.setTemplateImage(true);
+        return img;
+      }
+    }
+  } else {
+    const icoPath = path.join(rootDir, 'build', 'icon.ico');
+    if (fs.existsSync(icoPath)) {
+      const img = nativeImage.createFromPath(icoPath);
+      if (!img.isEmpty()) return img;
+    }
+    const pngPath = path.join(rootDir, 'build', 'icon-1024.png');
+    if (fs.existsSync(pngPath)) {
+      const img = nativeImage.createFromPath(pngPath).resize({ width: 32, height: 32 });
+      if (!img.isEmpty()) return img;
     }
   }
   return nativeImage.createEmpty();
 }
 
 function syncTray(state) {
-  if (process.platform !== 'darwin') return;
+  if (process.platform !== 'darwin' && process.platform !== 'win32') return;
 
   if (!state.trayEnabled) {
     if (tray) {
@@ -239,9 +278,17 @@ function syncTray(state) {
     const icon = resolveTrayIcon();
     tray = new Tray(icon);
     tray.setToolTip('KinoVault — Watchlist & Releases');
+    if (process.platform === 'win32') {
+      tray.on('double-click', () => focusOrCreateMainWindow());
+    }
   }
 
-  const shortcutLabel = activeShortcut === 'CommandOrControl+Shift+K' ? '⌘⇧K' : '⌥Space';
+  const shortcutLabel =
+    activeShortcut === 'CommandOrControl+Shift+K'
+      ? process.platform === 'darwin'
+        ? '⌘⇧K'
+        : 'Strg+⇧K'
+      : '⌥Space';
   const watchingItems = (state.watching ?? []).slice(0, 5);
   const upcomingItems = (state.upcoming ?? []).slice(0, 5);
 
@@ -315,17 +362,26 @@ function syncGlobalShortcut(enabled) {
     focusOrCreateMainWindow((win) => win.webContents.send('kinovault:open-rolly'));
   };
 
-  if (globalShortcut.register('Alt+Space', triggerRolly)) {
-    activeShortcut = 'Alt+Space';
-  } else if (globalShortcut.register('CommandOrControl+Shift+K', triggerRolly)) {
-    activeShortcut = 'CommandOrControl+Shift+K';
+  const order =
+    process.platform === 'win32'
+      ? ['CommandOrControl+Shift+K', 'Alt+Space']
+      : ['Alt+Space', 'CommandOrControl+Shift+K'];
+
+  for (const acc of order) {
+    if (globalShortcut.register(acc, triggerRolly)) {
+      activeShortcut = acc;
+      break;
+    }
   }
 }
 
-function buildMacMenu() {
+function buildAppMenu() {
   const isMac = process.platform === 'darwin';
   const openSettings = () => {
     focusOrCreateMainWindow((win) => win.webContents.send('kinovault:open-settings'));
+  };
+  const checkUpdates = () => {
+    focusOrCreateMainWindow((win) => win.webContents.send('kinovault:check-updates'));
   };
 
   const template = [
@@ -337,7 +393,7 @@ function buildMacMenu() {
               { role: 'about', label: 'Über KinoVault' },
               {
                 label: 'Nach Updates suchen…',
-                click: () => focusOrCreateMainWindow((win) => win.webContents.send('kinovault:check-updates')),
+                click: checkUpdates,
               },
               { type: 'separator' },
               {
@@ -356,7 +412,24 @@ function buildMacMenu() {
             ],
           },
         ]
-      : []),
+      : [
+          {
+            label: 'Datei',
+            submenu: [
+              {
+                label: 'Einstellungen…',
+                accelerator: 'CmdOrCtrl+,',
+                click: openSettings,
+              },
+              {
+                label: 'Nach Updates suchen…',
+                click: checkUpdates,
+              },
+              { type: 'separator' },
+              { role: 'quit', label: 'KinoVault beenden' },
+            ],
+          },
+        ]),
     {
       label: 'Bearbeiten',
       submenu: [
@@ -396,6 +469,23 @@ function buildMacMenu() {
           : [{ role: 'close', label: 'Schließen' }]),
       ],
     },
+    ...(!isMac
+      ? [
+          {
+            label: 'Hilfe',
+            submenu: [
+              {
+                label: 'Nach Updates suchen…',
+                click: checkUpdates,
+              },
+              {
+                label: 'GitHub Releases öffnen',
+                click: () => void shell.openExternal('https://github.com/xyzleonn/kinovault/releases'),
+              },
+            ],
+          },
+        ]
+      : []),
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -403,6 +493,7 @@ function buildMacMenu() {
 
 function createWindow(targetUrl) {
   const isMac = process.platform === 'darwin';
+  const winIconPath = path.join(rootDir, 'build', 'icon.ico');
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -412,7 +503,12 @@ function createWindow(targetUrl) {
     backgroundColor: '#090b10',
     show: false,
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
-    ...(isMac ? { trafficLightPosition: { x: 14, y: 10 } } : {}),
+    ...(isMac
+      ? { trafficLightPosition: { x: 14, y: 10 } }
+      : {
+          autoHideMenuBar: true,
+          ...(fs.existsSync(winIconPath) ? { icon: winIconPath } : {}),
+        }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -532,8 +628,10 @@ function registerDesktopIpc() {
         publishedAt: rel.published_at,
         body: rel.body || '',
         releaseUrl: rel.html_url || `https://github.com/${repo}/releases/tag/${rel.tag_name}`,
-        zipAsset: pickAsset(/arm64.*\.zip$/i) || pickAsset(/\.zip$/i),
+        zipAsset: pickAsset(/arm64.*\.zip$/i) || pickAsset(/-mac\.zip$/i),
         dmgAsset: pickAsset(/arm64.*\.dmg$/i) || pickAsset(/\.dmg$/i),
+        winSetupAsset: pickAsset(/Setup.*x64.*\.exe$/i) || pickAsset(/\.exe$/i),
+        winZipAsset: pickAsset(/win.*x64.*\.zip$/i),
         sha256SumsUrl: shaAsset?.browser_download_url,
       };
     } catch (err) {
@@ -756,6 +854,20 @@ function registerDesktopIpc() {
       }
     }
 
+    if (process.platform === 'win32' && pending.filePath.toLowerCase().endsWith('.exe')) {
+      try {
+        const child = spawn(pending.filePath, [], {
+          detached: true,
+          stdio: 'ignore',
+        });
+        child.unref();
+        setTimeout(() => app.quit(), 400);
+        return { ok: true, mode: 'restarting' };
+      } catch {
+        // Fall through to shell.openPath
+      }
+    }
+
     const openErr = await shell.openPath(pending.filePath);
     if (!openErr) {
       return { ok: true, mode: 'opened_installer' };
@@ -841,29 +953,39 @@ function registerDesktopIpc() {
 
 app.setName('KinoVault');
 
-app.whenReady().then(async () => {
-  buildMacMenu();
-  registerDesktopIpc();
-
-  const devUrl = 'http://localhost:5174';
-  const forceDist = process.env.KINOVAULT_USE_DIST === '1';
-
-  if (!app.isPackaged && !forceDist && (await isDevServerReachable(devUrl))) {
-    targetAppUrl = devUrl;
-  } else {
-    targetAppUrl = await startEmbeddedServer();
-  }
-
-  createWindow(targetAppUrl);
-  syncGlobalShortcut(lastDesktopState.globalShortcutEnabled);
-  syncTray(lastDesktopState);
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow(targetAppUrl);
-    }
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    focusOrCreateMainWindow();
   });
-});
+
+  app.whenReady().then(async () => {
+    buildAppMenu();
+    registerDesktopIpc();
+    await clearCacheOnBuildChange();
+
+    const devUrl = 'http://localhost:5174';
+    const forceDist = process.env.KINOVAULT_USE_DIST === '1';
+
+    if (!app.isPackaged && !forceDist && (await isDevServerReachable(devUrl))) {
+      targetAppUrl = devUrl;
+    } else {
+      targetAppUrl = await startEmbeddedServer();
+    }
+
+    createWindow(targetAppUrl);
+    syncGlobalShortcut(lastDesktopState.globalShortcutEnabled);
+    syncTray(lastDesktopState);
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow(targetAppUrl);
+      }
+    });
+  });
+}
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();

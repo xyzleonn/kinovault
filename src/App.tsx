@@ -1423,6 +1423,7 @@ export function App() {
         topFourIds={topFourIds}
         appVersion={updater.appVersion}
         isDesktop={updater.isDesktop}
+        desktopPlatform={updater.desktopPlatform}
         updaterStatus={updater.status}
         availableUpdateVersion={updater.hasVisibleUpdate ? updater.updateInfo?.latestVersion : undefined}
         lastCheckedAt={updater.lastCheckedAt}
@@ -1456,6 +1457,7 @@ export function App() {
         mode={updateModalMode}
         appVersion={updater.appVersion}
         isDesktop={updater.isDesktop}
+        desktopPlatform={updater.desktopPlatform}
         status={updater.status}
         updateInfo={updater.updateInfo}
         progress={updater.progress}

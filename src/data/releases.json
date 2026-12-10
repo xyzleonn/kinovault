@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.1.0 — Custom macOS DMG, Mac Cache-Fix & Windows Release",
+      "summary": "Frisches Custom-Installationsfenster für macOS, zuverlässiges Infinite Scrolling direkt in der Desktop-App sowie offizieller Windows 10/11 Setup-Wizard (.exe) & Portable-Build.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Offizielles Windows 10/11 Release (x64): Gebrandeter NSIS Setup-Wizard (.exe) mit Desktop-/Startmenü-Verknüpfung sowie Portable-ZIP, Windows-System-Tray und 1-Klick-Updater."
+        },
+        {
+          "type": "improvement",
+          "text": "Neues Custom macOS DMG-Installationsfenster: Hochauflösendes Retina-Dark-Design mit 3-Dot-Logo, Drag-Pfeil in Programme und eigenem Volume-Icon."
+        },
+        {
+          "type": "fix",
+          "text": "macOS-App Cache- & Single-Instance-Fix: Automatische Cache-Bereinigung bei neuen App-Builds und no-store Header für index.html, damit der optimierte Empfehlungen-Tab mit Infinite Scrolling sofort greift."
+        }
+      ]
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-10",
       "title": "KinoVault v1.0.0 — Erstes Release",

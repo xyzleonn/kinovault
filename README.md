@@ -5,14 +5,16 @@
 # KinoVault
 
 **Deine All-in-One Watchlist-, Discovery- & Release-App für Filme, Serien und Anime**  
-*macOS Desktop App · iPhone & iPad PWA · Letterboxd & AniList Live-Sync · Integrierte In-App-Updates*
+*macOS Desktop App · Windows 10/11 App · iPhone & iPad PWA · Letterboxd & AniList Live-Sync · Integrierte In-App-Updates*
 
 [![Latest Release](https://img.shields.io/github/v/release/xyzleonn/kinovault?label=Release&color=00e054&style=flat-square)](https://github.com/xyzleonn/kinovault/releases/latest)
 [![Platform macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20(arm64)-11161f?style=flat-square&logo=apple)](https://github.com/xyzleonn/kinovault/releases/latest)
+[![Platform Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20(x64)-0078d4?style=flat-square&logo=windows)](https://github.com/xyzleonn/kinovault/releases/latest)
 [![iPhone PWA](https://img.shields.io/badge/iPhone%20%2F%20Web-Live%20PWA-00b848?style=flat-square&logo=safari)](https://app.kinovault.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-40bcf4?style=flat-square)](LICENSE)
 
-[**macOS App herunterladen (.dmg)**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.dmg) ·
+[**macOS App (.dmg)**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.1.0-arm64.dmg) ·
+[**Windows Setup (.exe)**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-Setup-1.1.0-x64.exe) ·
 [**Web & iPhone PWA öffnen**](https://app.kinovault.workers.dev) ·
 [**Alle Releases**](https://github.com/xyzleonn/kinovault/releases) ·
 [**Changelog**](CHANGELOG.md)
@@ -49,12 +51,14 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 
 ---
 
-## Downloads (v1.0.0)
+## Downloads (v1.1.0)
 
 | Plattform | Paket | Architektur / Hinweis | Download |
 | :--- | :--- | :--- | :--- |
-| **macOS** | `KinoVault-1.0.0-arm64.dmg` | Apple Silicon (M1–M4) · Empfohlen | [**DMG herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.dmg) |
-| **macOS** | `KinoVault-1.0.0-arm64.zip` | Apple Silicon · Direkt-App / Auto-Update | [**ZIP herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.zip) |
+| **macOS** | `KinoVault-1.1.0-arm64.dmg` | Apple Silicon (M1–M4) · Empfohlen | [**DMG herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.1.0-arm64.dmg) |
+| **macOS** | `KinoVault-1.1.0-arm64.zip` | Apple Silicon · Direkt-App / Auto-Update | [**ZIP herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.1.0-arm64.zip) |
+| **Windows** | `KinoVault-Setup-1.1.0-x64.exe` | Windows 10 / 11 (64-Bit) · Setup-Wizard | [**EXE herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-Setup-1.1.0-x64.exe) |
+| **Windows** | `KinoVault-1.1.0-win-x64.zip` | Windows 10 / 11 (64-Bit) · Portable ZIP | [**ZIP herunterladen**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.1.0-win-x64.zip) |
 | **iPhone / iPad / Web** | Progressive Web App | Direkt über Safari installierbar | [**app.kinovault.workers.dev**](https://app.kinovault.workers.dev) |
 | **Prüfsummen** | `SHA256SUMS.txt` | SHA-256 Hashes aller Pakete | [**SHA256SUMS.txt**](https://github.com/xyzleonn/kinovault/releases/latest/download/SHA256SUMS.txt) |
 
@@ -64,8 +68,8 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 
 ### 1. macOS App installieren (Apple Silicon M1–M4)
 
-1. Lade [**`KinoVault-1.0.0-arm64.dmg`**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.0.0-arm64.dmg) herunter und öffne die Datei per Doppelklick.
-2. Ziehe **KinoVault.app** in den Ordner **Programme** (`Applications`).
+1. Lade [**`KinoVault-1.1.0-arm64.dmg`**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-1.1.0-arm64.dmg) herunter und öffne die Datei per Doppelklick.
+2. Ziehe **KinoVault.app** in den Ordner **Programme** (`Applications`). *(Falls noch eine ältere Version von KinoVault in der Menüleiste läuft, bitte vorher mit `⌘Q` beenden.)*
 3. **Wichtig beim ersten Start (macOS Gatekeeper):** Da KinoVault ein Open-Source-Release ohne kostenpflichtige Apple-Developer-Notarisierung ist, meldet macOS beim ersten Öffnen unter Umständen *„App kann nicht geöffnet werden / beschädigt“*. Entferne die Quarantäne-Markierung einmalig im **Terminal**:
    ```bash
    xattr -cr /Applications/KinoVault.app
@@ -76,7 +80,16 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 
 ---
 
-### 2. iPhone / iPad App installieren (PWA)
+### 2. Windows App installieren (Windows 10 / 11 · 64-Bit)
+
+1. Lade [**`KinoVault-Setup-1.1.0-x64.exe`**](https://github.com/xyzleonn/kinovault/releases/latest/download/KinoVault-Setup-1.1.0-x64.exe) herunter (alternativ die portable ZIP-Version).
+2. **SmartScreen-Hinweis:** Da Open-Source-Builds ohne kostenpflichtiges EV-Zertifikat ausgeliefert werden, zeigt Windows beim ersten Start ggf. *„Der Computer wurde durch Windows geschützt“* an → auf **„Weitere Informationen“ → „Trotzdem ausführen“** klicken.
+3. Folge dem **KinoVault Setup-Wizard** (Installationspfad wählbar, Desktop- & Startmenü-Verknüpfung werden optional angelegt).
+4. **Windows Extras:** System-Tray neben der Uhr, globaler Shortcut `Strg+⇧K` für Rolly Quicksearch, automatische Datei-Backups und integrierter In-App-Updater.
+
+---
+
+### 3. iPhone / iPad App installieren (PWA)
 
 1. Öffne [**`https://app.kinovault.workers.dev`**](https://app.kinovault.workers.dev) in **Safari** auf dem iPhone/iPad.
 2. Tippe unten in der Leiste auf das **Teilen-Symbol** (`↑`).
@@ -87,7 +100,7 @@ KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in eine
 
 ---
 
-### 3. Accounts & optionale API-Keys
+### 4. Accounts & optionale API-Keys
 
 KinoVault funktioniert **direkt ohne API-Keys** (Discovery über JustWatch & AniList, Letterboxd-Sync, Filler- & Watch-Order-Guides). Optional kannst du in den Einstellungen kostenlose Keys ergänzen:
 - **TMDB API-Key / Read Access Token:** noch tiefere Trailer-, Besetzungs- und internationale Katalog-Daten.

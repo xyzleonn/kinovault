@@ -1,7 +1,7 @@
 {
   "name": "kinovault-watchlist",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
   "homepage": "https://app.kinovault.workers.dev",
@@ -19,10 +19,12 @@
     "build": "tsc -b && vite build",
     "build:api": "esbuild server/letterboxdProxy.ts --bundle --platform=node --format=esm --external:vite --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=electron/api-handler.mjs",
     "build:icon": "node scripts/generate-mac-icon.mjs",
+    "win:icon": "node scripts/generate-win-icon.mjs",
+    "mac:dmg": "node scripts/create-styled-dmg.mjs",
     "cf:deploy": "npm run build && wrangler deploy",
     "electron": "npm run build:api && electron .",
-    "mac:package": "electron-builder --mac",
-    "mac:build": "npm run build && npm run build:api && npm run build:icon && electron-builder --mac",
+    "mac:package": "electron-builder --mac zip && npm run mac:dmg",
+    "mac:build": "npm run build && npm run build:api && npm run build:icon && electron-builder --mac zip && npm run mac:dmg",
     "electron:build": "npm run mac:build",
     "preview": "vite preview --port 5174"
   },
@@ -57,7 +59,8 @@
       "dist/**/*",
       "electron/**/*",
       "build/trayTemplate.png",
-      "build/trayTemplate@2x.png"
+      "build/trayTemplate@2x.png",
+      "build/icon.ico"
     ],
     "mac": {
       "icon": "build/icon.icns",
@@ -84,9 +87,43 @@
       "title": "KinoVault ${version}"
     },
     "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "KinoVault-${version}-win-${arch}.${ext}",
       "target": [
-        "zip"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
+    },
+    "nsis": {
+      "artifactName": "KinoVault-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KinoVault",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/nsis-sidebar.bmp",
+      "uninstallerSidebar": "build/nsis-sidebar.bmp",
+      "installerHeader": "build/nsis-header.bmp",
+      "installerLanguages": [
+        "de_DE",
+        "en_US"
+      ],
+      "language": "1031"
     }
   }
 }

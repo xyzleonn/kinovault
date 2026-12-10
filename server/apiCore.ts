@@ -2516,6 +2516,8 @@ interface ServerVersionResult {
   releaseUrl?: string;
   macArm64Zip?: ServerVersionReleaseAsset;
   macArm64Dmg?: ServerVersionReleaseAsset;
+  winX64Setup?: ServerVersionReleaseAsset;
+  winX64Zip?: ServerVersionReleaseAsset;
   sha256SumsUrl?: string;
 }
 
@@ -2586,8 +2588,10 @@ async function fetchLatestGitHubRelease(repoInput?: string): Promise<ServerVersi
       publishedAt: release.published_at,
       body: release.body ?? '',
       releaseUrl: release.html_url || `https://github.com/${repo}/releases/tag/${release.tag_name}`,
-      macArm64Zip: pickAsset(/arm64.*\.zip$/i) ?? pickAsset(/\.zip$/i),
+      macArm64Zip: pickAsset(/arm64.*\.zip$/i) ?? pickAsset(/-mac\.zip$/i),
       macArm64Dmg: pickAsset(/arm64.*\.dmg$/i) ?? pickAsset(/\.dmg$/i),
+      winX64Setup: pickAsset(/Setup.*x64.*\.exe$/i) ?? pickAsset(/\.exe$/i),
+      winX64Zip: pickAsset(/win.*x64.*\.zip$/i),
       sha256SumsUrl: shaAsset?.browser_download_url,
     };
 

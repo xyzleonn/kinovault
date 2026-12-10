@@ -19,6 +19,7 @@ export type UpdaterStatus =
   | 'error';
 
 export interface DesktopBridgeForUpdater {
+  platform?: string;
   isDesktop?: boolean;
   getAppVersion?: () => Promise<{ version: string; isPackaged: boolean; arch: string; platform: string }>;
   checkForDesktopUpdate?: (repo?: string) => Promise<{
@@ -31,6 +32,8 @@ export interface DesktopBridgeForUpdater {
     releaseUrl?: string;
     zipAsset?: { name: string; url: string; size: number };
     dmgAsset?: { name: string; url: string; size: number };
+    winSetupAsset?: { name: string; url: string; size: number };
+    winZipAsset?: { name: string; url: string; size: number };
     sha256SumsUrl?: string;
     error?: string;
   }>;
@@ -66,6 +69,9 @@ export function useAppUpdater({
 }: UseAppUpdaterOptions) {
   const bridge = (window as unknown as { kinovault?: DesktopBridgeForUpdater }).kinovault;
   const isDesktop = Boolean(bridge?.isDesktop);
+  const [desktopPlatform, setDesktopPlatform] = useState<'darwin' | 'win32' | 'other'>(() =>
+    bridge?.platform === 'win32' ? 'win32' : bridge?.platform === 'darwin' ? 'darwin' : 'other',
+  );
 
   const [appVersion, setAppVersion] = useState<string>(() => getCurrentAppVersion());
   const [status, setStatus] = useState<UpdaterStatus>('idle');
@@ -107,6 +113,9 @@ export function useAppUpdater({
       .getAppVersion()
       .then((res) => {
         if (res?.version) setAppVersion(res.version);
+        if (res?.platform === 'win32' || res?.platform === 'darwin') {
+          setDesktopPlatform(res.platform);
+        }
       })
       .catch(() => {});
   }, [isDesktop, bridge]);
@@ -146,7 +155,10 @@ export function useAppUpdater({
           }
 
           const parsedHighlights = parseGitHubReleaseBody(res.body);
-          const asset = res.zipAsset ?? res.dmgAsset;
+          const isWin = desktopPlatform === 'win32';
+          const asset = isWin
+            ? res.winSetupAsset ?? res.winZipAsset
+            : res.zipAsset ?? res.dmgAsset;
           const info: AvailableUpdateInfo = {
             platform: 'desktop',
             currentVersion: currentVer,
@@ -162,8 +174,8 @@ export function useAppUpdater({
             releaseUrl: res.releaseUrl || GITHUB_RELEASES_URL,
             assetName: asset?.name,
             assetSize: asset?.size,
-            assetUrl: res.zipAsset?.url ?? res.dmgAsset?.url,
-            dmgUrl: res.dmgAsset?.url,
+            assetUrl: asset?.url,
+            dmgUrl: isWin ? undefined : res.dmgAsset?.url,
             sha256SumsUrl: res.sha256SumsUrl,
           };
 
@@ -195,7 +207,7 @@ export function useAppUpdater({
         checkingRef.current = false;
       }
     },
-    [isDesktop, bridge, appVersion],
+    [isDesktop, bridge, appVersion, desktopPlatform],
   );
 
   // Listen for Service Worker waiting update event (PWA)
@@ -335,6 +347,7 @@ export function useAppUpdater({
 
   return {
     isDesktop,
+    desktopPlatform,
     appVersion,
     status,
     updateInfo,

@@ -3,6 +3,19 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-10
+
+### ✨ Neue Funktionen
+- **Windows 10/11 Release (x64):** Offizieller **NSIS Setup-Wizard (`KinoVault-Setup-1.1.0-x64.exe`)** im KinoVault-Dark-Design (inkl. Desktop-/Startmenü-Verknüpfung & Uninstaller) sowie Portable-ZIP, Windows-System-Tray (`Strg+⇧K`) und In-App-Updater.
+
+### ⚡ Verbesserungen
+- **Custom macOS DMG-Installationsfenster:** Retina `@2x` Hintergrundgrafik im Obsidian-Design mit Drag-Pfeil in `Programme`, `128px` Icons und eigenem Volume-Icon.
+
+### 🐛 Bugfixes
+- **macOS-App Cache- & Single-Instance-Fix:** `Cache-Control: no-store` für lokale HTML-/Versionsdateien, automatisches `clearCache()` bei neuer `buildId` und `requestSingleInstanceLock()`, damit neue Features (wie das Infinite Scrolling im Empfehlungen-Tab) nach Updates sofort sichtbar sind.
+
+---
+
 ## [1.0.0] — 2026-12-10
 
 ### ✨ Neue Funktionen

@@ -1,0 +1,101 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows x64 Setup (.exe) & Portable (.zip)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web & API bundles
+        run: |
+          npm run build
+          npm run build:api
+
+      - name: Build Windows NSIS Setup Wizard (.exe) & Portable (.zip)
+        run: npx electron-builder --win nsis zip --x64 --publish never
+
+      - name: Verify generated Windows artifacts
+        run: |
+          Get-ChildItem -Path release -File | Select-Object Name, Length
+
+      - name: Upload Windows packages & update SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = if ("${{ inputs.tag }}") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          Write-Host "Target release tag: $tag"
+
+          $exe = Get-ChildItem -Path release -Filter "KinoVault-Setup-*-x64.exe" | Select-Object -First 1
+          $zip = Get-ChildItem -Path release -Filter "KinoVault-*-win-x64.zip" | Select-Object -First 1
+          if (-not $exe -or -not $zip) {
+            throw "Expected Windows artifacts were not generated in release/."
+          }
+
+          # Wait briefly if the tag's GitHub Release is still being created concurrently
+          $releaseExists = $false
+          for ($i = 0; $i -lt 12; $i++) {
+            gh release view $tag --repo "${{ github.repository }}" > $null 2>&1
+            if ($LASTEXITCODE -eq 0) {
+              $releaseExists = $true
+              break
+            }
+            Start-Sleep -Seconds 5
+          }
+
+          if (-not $releaseExists) {
+            gh release create $tag --repo "${{ github.repository }}" --title "KinoVault $tag" --notes "Automated release $tag"
+          }
+
+          gh release upload $tag $exe.FullName $zip.FullName --repo "${{ github.repository }}" --clobber
+
+          # Merge Windows hashes into SHA256SUMS.txt without clobbering macOS hashes
+          $sumPath = Join-Path (Resolve-Path "release") "SHA256SUMS.txt"
+          Remove-Item -Path $sumPath -ErrorAction SilentlyContinue
+          gh release download $tag --repo "${{ github.repository }}" --pattern "SHA256SUMS.txt" --dir release > $null 2>&1
+
+          $existingLines = @()
+          if (Test-Path $sumPath) {
+            $existingLines = Get-Content -Path $sumPath | Where-Object {
+              $_ -and ($_ -notmatch "KinoVault-Setup-") -and ($_ -notmatch "-win-x64\.zip")
+            }
+          }
+
+          $exeHash = (Get-FileHash -Path $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          $zipHash = (Get-FileHash -Path $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          $newLines = @(
+            $existingLines
+            "$exeHash  $($exe.Name)"
+            "$zipHash  $($zip.Name)"
+          ) | Where-Object { $_.Trim().Length -gt 0 }
+
+          [System.IO.File]::WriteAllLines($sumPath, $newLines)
+          gh release upload $tag $sumPath --repo "${{ github.repository }}" --clobber

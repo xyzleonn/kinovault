@@ -52,6 +52,7 @@ interface SettingsModalProps {
   topFourIds?: string[];
   appVersion?: string;
   isDesktop?: boolean;
+  desktopPlatform?: 'darwin' | 'win32' | 'other';
   updaterStatus?: UpdaterStatus;
   availableUpdateVersion?: string;
   lastCheckedAt?: string | null;
@@ -77,6 +78,7 @@ export function SettingsModal({
   topFourIds = [],
   appVersion = '1.0.0',
   isDesktop = false,
+  desktopPlatform = 'darwin',
   updaterStatus = 'idle',
   availableUpdateVersion,
   lastCheckedAt,
@@ -776,7 +778,7 @@ export function SettingsModal({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.6rem' }}>
             <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
             <span className="update-platform-tag">
-              {isDesktop ? 'macOS App' : 'iPhone / Web PWA'}
+              {isDesktop ? (desktopPlatform === 'win32' ? 'Windows App' : 'macOS App') : 'iPhone / Web PWA'}
             </span>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               GitHub: {GITHUB_REPO}
