@@ -10,6 +10,11 @@ on:
         description: 'Release tag (e.g. v1.2.0)'
         required: true
         type: string
+      skip_windows:
+        description: 'Skip Windows job (re-run Android/checksums only)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -17,6 +22,7 @@ permissions:
 jobs:
   build-windows:
     name: Windows x64 Setup (.exe) & Portable (.zip)
+    if: ${{ !inputs.skip_windows }}
     runs-on: windows-latest
     defaults:
       run:
@@ -26,10 +32,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -84,10 +90,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Setup JDK 21 (Temurin)
@@ -125,6 +131,10 @@ jobs:
 
       - name: Build signed Android Release APK
         run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
