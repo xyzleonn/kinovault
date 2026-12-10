@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.2.1",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.2.1 — Fix für Film- & Seriensuche (Inception, Interstellar & Co.)",
+      "summary": "Wichtiger Search-Fix: Ersetzt die ausgefallene Apple-iTunes-Filmsuche durch JustWatch GraphQL + IMDb-Suggestions inkl. Relevanz-Sortierung, deutschen Inhaltsangaben, Bewertungen & Streaming-Anbietern.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Film- & Seriensuche repariert: Filme wie 'Inception', 'Interstellar', 'The Dark Knight' u. v. m. werden dank neuem /api/search-Endpunkt (JustWatch GraphQL + IMDb Fallback) wieder vollständig ohne API-Key gefunden."
+        },
+        {
+          "type": "improvement",
+          "text": "Relevanz-Ranking & Poster-Fallback: Exakte Titel-Treffer erscheinen immer ganz oben inkl. IMDb/TMDB-Score, deutscher Beschreibung und JustWatch-Streaming-Links (Netflix, Prime, Disney+, WOW …)."
+        }
+      ]
+    },
+    {
       "version": "1.2.0",
       "date": "2026-12-10",
       "title": "KinoVault v1.2.0 — Native Android App (.apk) & Safari PWA für iOS",

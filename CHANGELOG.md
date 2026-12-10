@@ -3,6 +3,16 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — 2026-12-10
+
+### 🐛 Bugfixes
+- **Film- & Seriensuche repariert (`Inception`, `Interstellar` & tausende weitere Filme):** Apples alte iTunes-Search-API (`itunes.apple.com/search?media=movie`) lieferte plötzlich `0` Ergebnisse zurück. KinoVault nutzt jetzt den neuen `/api/search`-Endpunkt auf Basis von **JustWatch GraphQL + IMDb Suggestions** (mit Fallback für `/api/itunes/search` & `/api/poster`), sodass wieder alle Filme & Serien zuverlässig gefunden werden.
+
+### ⚡ Verbesserungen
+- **Relevanz-Ranking:** Exakte Titel-Treffer erscheinen jetzt immer ganz oben vor Genre- oder Teiltreffern — direkt mit deutschen Inhaltsangaben, IMDb-/TMDB-Wertungen, Trailern und deutschen Streaming-Anbietern.
+
+---
+
 ## [1.2.0] — 2026-12-10
 
 ### ✨ Neue Funktionen

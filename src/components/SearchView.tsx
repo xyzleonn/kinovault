@@ -76,7 +76,7 @@ export function SearchView({
             Suchen &amp; Hinzufügen
           </h1>
           <p className="section-subtitle">
-            Live-Suche über {settings.tmdbApiKey ? 'TMDB + AniList' : 'iTunes Filme, TVMaze Serien & AniList Anime'} — direkt mit Streaming-Infos &amp; Trailern
+            Live-Suche über {settings.tmdbApiKey ? 'TMDB + JustWatch + AniList' : 'JustWatch Filme & Serien, IMDb, TVMaze & AniList'} — direkt mit Streaming-Infos &amp; Trailern
           </p>
         </div>
 

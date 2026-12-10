@@ -956,6 +956,28 @@ export async function fetchRichDetails(item: MediaItem, settings: AppSettings): 
 
 /* ==================== UNIFIED SEARCH ==================== */
 
+function computeSearchRelevanceScore(item: MediaItem, lowerQuery: string): number {
+  const title = item.title.toLowerCase();
+  const orig = item.originalTitle?.toLowerCase() ?? '';
+  let score = 0;
+
+  if (title === lowerQuery || orig === lowerQuery) {
+    score += 1000;
+  } else if (title.startsWith(lowerQuery) || orig.startsWith(lowerQuery)) {
+    score += 700;
+  } else if (title.includes(lowerQuery) || orig.includes(lowerQuery)) {
+    score += 450;
+  } else {
+    // Genre-only curated matches appear after direct title hits
+    score += 50;
+  }
+
+  if (item.posterUrl) score += 80;
+  if (item.providers.length > 0) score += 30;
+  if (item.communityRating) score += item.communityRating * 4;
+  return score;
+}
+
 export async function searchAllMedia(
   query: string,
   filterType: MediaType | 'all',
@@ -976,10 +998,16 @@ export async function searchAllMedia(
   const tasks: Promise<MediaItem[]>[] = [];
 
   if (settings.tmdbApiKey.trim() && (filterType === 'all' || filterType === 'movie' || filterType === 'tv')) {
-    tasks.push(searchTmdbLive(trimmed, settings.tmdbApiKey, settings.region));
+    tasks.push(
+      searchTmdbLive(trimmed, settings.tmdbApiKey, settings.region).then((tmdbHits) =>
+        tmdbHits.length > 0
+          ? tmdbHits
+          : searchCatalogLive(trimmed, filterType, settings.region),
+      ),
+    );
   } else {
-    if (filterType === 'all' || filterType === 'movie') {
-      tasks.push(searchItunesMoviesLive(trimmed, settings.region));
+    if (filterType === 'all' || filterType === 'movie' || filterType === 'tv') {
+      tasks.push(searchCatalogLive(trimmed, filterType, settings.region));
     }
     if (filterType === 'all' || filterType === 'tv') {
       tasks.push(searchTvMazeLive(trimmed));
@@ -991,12 +1019,12 @@ export async function searchAllMedia(
   }
 
   const results = (await Promise.all(tasks)).flat();
-  const combined = [...curatedMatches, ...results];
+  const combined = [...results, ...curatedMatches];
 
   // Cross-source & multi-season deduplication (merges TVMaze tv + AniList anime & groups seasons)
-  const deduped = dedupeMediaList(combined).filter(
-    (item) => filterType === 'all' || item.mediaType === filterType,
-  );
+  const deduped = dedupeMediaList(combined)
+    .filter((item) => filterType === 'all' || item.mediaType === filterType)
+    .sort((a, b) => computeSearchRelevanceScore(b, lower) - computeSearchRelevanceScore(a, lower));
   return deduped.slice(0, 30);
 }
 
@@ -1126,6 +1154,135 @@ const justWatchDiscoverSessionCache = new Map<
 const animeDiscoverSessionCache = new Map<string, { items: MediaItem[]; hasNextPage: boolean }>();
 const tmdbDiscoverSessionCache = new Map<string, { items: MediaItem[]; hasNextPage: boolean }>();
 
+interface ServerCatalogItemPayload {
+  id: string;
+  objectId: number;
+  mediaType: 'movie' | 'tv';
+  title: string;
+  originalTitle?: string;
+  year?: number;
+  overview?: string;
+  posterUrl?: string;
+  backdropUrl?: string;
+  runtimeMinutes?: number;
+  genres?: string[];
+  imdbScore?: number;
+  imdbVotes?: number;
+  tmdbScore?: number;
+  imdbId?: string;
+  tmdbId?: number;
+  trailerYoutubeId?: string;
+  justwatchUrl?: string;
+  offers?: {
+    providerName: string;
+    accessType: 'flatrate' | 'free' | 'ads' | 'rent' | 'buy' | 'cinema';
+    url?: string;
+    logoUrl?: string;
+  }[];
+}
+
+function mapServerItemsToMediaItems(
+  rawItems: ServerCatalogItemPayload[],
+  source: 'justwatch' | 'tvmaze' | 'imdb' = 'justwatch',
+): MediaItem[] {
+  const currentYear = new Date().getFullYear();
+  return rawItems.map((it) => {
+    const providers: StreamingProvider[] = [];
+    const seenProviders = new Set<string>();
+    for (const o of it.offers ?? []) {
+      const normalized = normalizeProviderName(o.providerName, o.accessType, it.title, o.url, o.logoUrl);
+      const key = `${normalized.id}:${normalized.accessType}`;
+      if (!seenProviders.has(key)) {
+        seenProviders.add(key);
+        providers.push(normalized);
+      }
+    }
+
+    const ratings: MediaItem['ratings'] = {};
+    if (it.imdbScore && it.imdbScore > 0) {
+      ratings.imdb = {
+        source: 'imdb',
+        value: it.imdbScore,
+        displayValue: it.imdbScore.toFixed(1),
+        normalized10: it.imdbScore,
+        votes: it.imdbVotes,
+        url: it.imdbId ? `https://www.imdb.com/title/${it.imdbId}/` : undefined,
+      };
+    }
+    if (it.tmdbScore && it.tmdbScore > 0) {
+      ratings.tmdb = {
+        source: 'tmdb',
+        value: it.tmdbScore,
+        displayValue: it.tmdbScore.toFixed(1),
+        normalized10: it.tmdbScore,
+        url: it.tmdbId ? `https://www.themoviedb.org/${it.mediaType}/${it.tmdbId}` : undefined,
+      };
+    }
+
+    const resolvedSource: MediaItem['source'] = source === 'tvmaze' ? 'tvmaze' : 'justwatch';
+
+    return {
+      id: it.tmdbId
+        ? `tmdb-${it.mediaType}-${it.tmdbId}`
+        : it.imdbId
+          ? `imdb-${it.mediaType}-${it.imdbId}`
+          : it.id || `jw-${it.mediaType}-${it.objectId}`,
+      tmdbId: it.tmdbId,
+      imdbId: it.imdbId,
+      tvmazeId: source === 'tvmaze' ? it.objectId : undefined,
+      title: it.title,
+      originalTitle: it.originalTitle,
+      mediaType: it.mediaType,
+      year: it.year,
+      releaseDate: it.year ? `${it.year}-01-01` : undefined,
+      posterUrl: it.posterUrl,
+      backdropUrl: it.backdropUrl,
+      overview: it.overview,
+      genres: (it.genres ?? []).slice(0, 4),
+      runtimeMinutes: it.runtimeMinutes,
+      communityRating: it.imdbScore || it.tmdbScore,
+      ratings: Object.keys(ratings).length > 0 ? ratings : undefined,
+      trailerYoutubeId: it.trailerYoutubeId,
+      providers,
+      justwatchUrl: it.justwatchUrl,
+      letterboxdUrl:
+        it.mediaType === 'movie' && it.tmdbId
+          ? `https://letterboxd.com/tmdb/${it.tmdbId}/`
+          : `https://letterboxd.com/search/${encodeURIComponent(it.title)}/`,
+      statusTag: it.year && it.year > currentYear ? 'upcoming' : 'released',
+      source: resolvedSource,
+    };
+  });
+}
+
+export async function searchCatalogLive(
+  term: string,
+  filterType: 'all' | 'movie' | 'tv' = 'all',
+  region: WatchRegion = 'DE',
+): Promise<MediaItem[]> {
+  const trimmed = term.trim();
+  if (!trimmed) return [];
+
+  try {
+    const params = new URLSearchParams({
+      q: trimmed,
+      type: filterType,
+      country: region,
+      limit: '20',
+    });
+    const res = await fetch(`/api/search?${params.toString()}`);
+    if (!res.ok) return [];
+
+    const data = (await res.json()) as {
+      items?: ServerCatalogItemPayload[];
+      source?: 'justwatch' | 'imdb';
+    };
+    return mapServerItemsToMediaItems(data.items ?? [], data.source === 'imdb' ? 'imdb' : 'justwatch');
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchJustWatchDiscoverPage(opts: {
   kind: 'for_you' | 'movies_tv' | 'movies' | 'tv';
   region: WatchRegion;
@@ -1151,97 +1308,16 @@ export async function fetchJustWatchDiscoverPage(opts: {
     if (!res.ok) return { items: [], nextCursor: null, hasNextPage: false };
 
     const data = (await res.json()) as {
-      items?: {
-        id: string;
-        objectId: number;
-        mediaType: 'movie' | 'tv';
-        title: string;
-        originalTitle?: string;
-        year?: number;
-        overview?: string;
-        posterUrl?: string;
-        backdropUrl?: string;
-        runtimeMinutes?: number;
-        genres?: string[];
-        imdbScore?: number;
-        imdbVotes?: number;
-        tmdbScore?: number;
-        imdbId?: string;
-        tmdbId?: number;
-        trailerYoutubeId?: string;
-        justwatchUrl?: string;
-        offers?: {
-          providerName: string;
-          accessType: 'flatrate' | 'free' | 'ads' | 'rent' | 'buy' | 'cinema';
-          url?: string;
-          logoUrl?: string;
-        }[];
-      }[];
+      items?: ServerCatalogItemPayload[];
       nextCursor?: string | null;
       hasNextPage?: boolean;
       source?: 'justwatch' | 'tvmaze';
     };
 
-    const currentYear = new Date().getFullYear();
-    const items: MediaItem[] = (data.items ?? []).map((it) => {
-      const providers: StreamingProvider[] = [];
-      const seenProviders = new Set<string>();
-      for (const o of it.offers ?? []) {
-        const normalized = normalizeProviderName(o.providerName, o.accessType, it.title, o.url, o.logoUrl);
-        const key = `${normalized.id}:${normalized.accessType}`;
-        if (!seenProviders.has(key)) {
-          seenProviders.add(key);
-          providers.push(normalized);
-        }
-      }
-
-      const ratings: MediaItem['ratings'] = {};
-      if (it.imdbScore && it.imdbScore > 0) {
-        ratings.imdb = {
-          source: 'imdb',
-          value: it.imdbScore,
-          displayValue: it.imdbScore.toFixed(1),
-          normalized10: it.imdbScore,
-          votes: it.imdbVotes,
-          url: it.imdbId ? `https://www.imdb.com/title/${it.imdbId}/` : undefined,
-        };
-      }
-      if (it.tmdbScore && it.tmdbScore > 0) {
-        ratings.tmdb = {
-          source: 'tmdb',
-          value: it.tmdbScore,
-          displayValue: it.tmdbScore.toFixed(1),
-          normalized10: it.tmdbScore,
-          url: it.tmdbId ? `https://www.themoviedb.org/${it.mediaType}/${it.tmdbId}` : undefined,
-        };
-      }
-
-      return {
-        id: it.tmdbId ? `tmdb-${it.mediaType}-${it.tmdbId}` : it.id || `jw-${it.mediaType}-${it.objectId}`,
-        tmdbId: it.tmdbId,
-        imdbId: it.imdbId,
-        tvmazeId: data.source === 'tvmaze' ? it.objectId : undefined,
-        title: it.title,
-        originalTitle: it.originalTitle,
-        mediaType: it.mediaType,
-        year: it.year,
-        releaseDate: it.year ? `${it.year}-01-01` : undefined,
-        posterUrl: it.posterUrl,
-        backdropUrl: it.backdropUrl,
-        overview: it.overview,
-        genres: (it.genres ?? []).slice(0, 4),
-        runtimeMinutes: it.runtimeMinutes,
-        communityRating: it.imdbScore || it.tmdbScore,
-        ratings: Object.keys(ratings).length > 0 ? ratings : undefined,
-        trailerYoutubeId: it.trailerYoutubeId,
-        providers,
-        justwatchUrl: it.justwatchUrl,
-        letterboxdUrl:
-          it.mediaType === 'movie' && it.tmdbId ? `https://letterboxd.com/tmdb/${it.tmdbId}/` : undefined,
-        statusTag: it.year && it.year > currentYear ? 'upcoming' : 'released',
-        source: data.source === 'tvmaze' ? 'tvmaze' : 'justwatch',
-      };
-    });
+    const items = mapServerItemsToMediaItems(
+      data.items ?? [],
+      data.source === 'tvmaze' ? 'tvmaze' : 'justwatch',
+    );
 
     const result = {
       items,

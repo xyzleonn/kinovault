@@ -1674,8 +1674,15 @@ interface ServerDiscoverResult {
   source: 'justwatch' | 'tvmaze';
 }
 
+interface ServerSearchResult {
+  items: ServerDiscoverItem[];
+  source: 'justwatch' | 'imdb';
+}
+
 const DISCOVER_CACHE_TTL_MS = 15 * 60 * 1000;
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 const discoverCache = new Map<string, { payload: ServerDiscoverResult; expiresAt: number }>();
+const searchCache = new Map<string, { payload: ServerSearchResult; expiresAt: number }>();
 
 const JUSTWATCH_GENRE_SHORTCODES: Record<string, string> = {
   action: 'act',
@@ -1716,13 +1723,13 @@ const JUSTWATCH_GENRE_SHORTCODES: Record<string, string> = {
   western: 'wsn',
 };
 
-function formatJustWatchPosterUrl(raw?: string | null): string | undefined {
+function formatJustWatchMediaUrl(raw: string | null | undefined, profile: 's592' | 's1440'): string | undefined {
   if (!raw) return undefined;
   let path = raw.trim();
   if (!path) return undefined;
   if (path.includes('{profile}')) {
     const hasFormat = path.includes('{format}');
-    path = path.replace('{profile}', 's592').replace('{format}', 'webp');
+    path = path.replace('{profile}', profile).replace('{format}', 'webp');
     if (!hasFormat && !/\.(webp|jpg|jpeg|png)$/i.test(path)) {
       path = `${path}.webp`;
     }
@@ -1736,6 +1743,14 @@ function formatJustWatchPosterUrl(raw?: string | null): string | undefined {
   return `https://images.justwatch.com/${path}`;
 }
 
+function formatJustWatchPosterUrl(raw?: string | null): string | undefined {
+  return formatJustWatchMediaUrl(raw, 's592');
+}
+
+function formatJustWatchBackdropUrl(raw?: string | null): string | undefined {
+  return formatJustWatchMediaUrl(raw, 's1440');
+}
+
 interface RawJustWatchDiscoverEdge {
   node?: {
     id?: string;
@@ -1747,6 +1762,7 @@ interface RawJustWatchDiscoverEdge {
       originalReleaseYear?: number;
       shortDescription?: string;
       posterUrl?: string;
+      backdrops?: { backdropUrl?: string }[];
       runtime?: number;
       fullPath?: string;
       genres?: { translation?: string }[];
@@ -1774,6 +1790,8 @@ async function runJustWatchDiscoverGraphql(opts: {
   after?: string | null;
   objectTypes: ('MOVIE' | 'SHOW')[];
   genres?: string[];
+  searchQuery?: string;
+  first?: number;
   minimal?: boolean;
 }): Promise<{
   ok: boolean;
@@ -1784,6 +1802,9 @@ async function runJustWatchDiscoverGraphql(opts: {
   const filter: Record<string, unknown> = { objectTypes: opts.objectTypes };
   if (opts.genres && opts.genres.length > 0) {
     filter.genres = opts.genres;
+  }
+  if (opts.searchQuery?.trim()) {
+    filter.searchQuery = opts.searchQuery.trim();
   }
 
   const contentSelection = opts.minimal
@@ -1800,6 +1821,7 @@ async function runJustWatchDiscoverGraphql(opts: {
         originalReleaseYear
         shortDescription
         posterUrl
+        backdrops { backdropUrl }
         runtime
         fullPath
         genres { translation(language: $language) }
@@ -1854,7 +1876,7 @@ async function runJustWatchDiscoverGraphql(opts: {
         variables: {
           country: opts.country,
           language: opts.language,
-          first: 20,
+          first: opts.first ?? 20,
           after: opts.after || null,
           filter,
         },
@@ -1907,6 +1929,7 @@ async function runJustWatchDiscoverGraphql(opts: {
         year: content?.originalReleaseYear || undefined,
         overview: content?.shortDescription?.trim() || undefined,
         posterUrl: formatJustWatchPosterUrl(content?.posterUrl),
+        backdropUrl: formatJustWatchBackdropUrl(content?.backdrops?.[0]?.backdropUrl),
         runtimeMinutes: content?.runtime && content.runtime > 0 ? content.runtime : undefined,
         genres: (content?.genres ?? [])
           .map((g) => g.translation?.trim())
@@ -2094,6 +2117,164 @@ async function fetchJustWatchDiscoverFeed(params: {
     payload,
     expiresAt: Date.now() + DISCOVER_CACHE_TTL_MS,
   });
+  return payload;
+}
+
+async function searchJustWatchTitles(opts: {
+  query: string;
+  country: string;
+  language: string;
+  objectTypes: ('MOVIE' | 'SHOW')[];
+  limit: number;
+}): Promise<ServerDiscoverItem[]> {
+  let res = await runJustWatchDiscoverGraphql({
+    country: opts.country,
+    language: opts.language,
+    objectTypes: opts.objectTypes,
+    searchQuery: opts.query,
+    first: opts.limit,
+    minimal: false,
+  });
+
+  if (!res.ok) {
+    res = await runJustWatchDiscoverGraphql({
+      country: opts.country,
+      language: opts.language,
+      objectTypes: opts.objectTypes,
+      searchQuery: opts.query,
+      first: opts.limit,
+      minimal: true,
+    });
+  }
+
+  return res.items;
+}
+
+async function searchImdbSuggestions(
+  query: string,
+  objectTypes: ('MOVIE' | 'SHOW')[],
+): Promise<ServerDiscoverItem[]> {
+  const clean = query.trim().toLowerCase();
+  if (!clean) return [];
+
+  try {
+    const res = await fetch(
+      `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`,
+      {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (!res.ok) return [];
+
+    const json = (await res.json()) as {
+      d?: {
+        id?: string;
+        l?: string;
+        q?: string;
+        qid?: string;
+        s?: string;
+        y?: number;
+        i?: { imageUrl?: string };
+      }[];
+    };
+
+    const items: ServerDiscoverItem[] = [];
+    for (const entry of json.d ?? []) {
+      const title = entry.l?.trim();
+      if (!title || !entry.id?.startsWith('tt')) continue;
+
+      const qid = (entry.qid ?? '').toLowerCase();
+      let mediaType: 'movie' | 'tv' | null = null;
+      if (qid === 'movie' || qid === 'tvmovie') {
+        mediaType = 'movie';
+      } else if (qid === 'tvseries' || qid === 'tvminiseries') {
+        mediaType = 'tv';
+      }
+      if (!mediaType) continue;
+      if (mediaType === 'movie' && !objectTypes.includes('MOVIE')) continue;
+      if (mediaType === 'tv' && !objectTypes.includes('SHOW')) continue;
+
+      const posterUrl = entry.i?.imageUrl
+        ? entry.i.imageUrl.replace(/\._V1_\.(jpg|jpeg|png)$/i, '._V1_UX600_.$1')
+        : undefined;
+
+      items.push({
+        id: `imdb-${entry.id}`,
+        objectId: 0,
+        mediaType,
+        title,
+        year: typeof entry.y === 'number' && entry.y > 1880 ? entry.y : undefined,
+        overview: entry.s ? `Besetzung: ${entry.s}` : undefined,
+        posterUrl,
+        genres: [],
+        imdbId: entry.id,
+        offers: [],
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+async function searchCatalogTitles(params: {
+  query: string;
+  type: 'all' | 'movie' | 'tv';
+  country: string;
+  limit: number;
+}): Promise<ServerSearchResult> {
+  const cleanQuery = params.query.trim();
+  if (!cleanQuery) return { items: [], source: 'justwatch' };
+
+  const country = /^[A-Z]{2}$/.test(params.country) ? params.country : 'DE';
+  const language = country === 'US' || country === 'GB' ? 'en' : 'de';
+  const limit = Math.max(1, Math.min(params.limit, 30));
+  const objectTypes: ('MOVIE' | 'SHOW')[] =
+    params.type === 'movie' ? ['MOVIE'] : params.type === 'tv' ? ['SHOW'] : ['MOVIE', 'SHOW'];
+
+  const cacheKey = `${params.type}|${country}|${limit}|${cleanQuery.toLowerCase()}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.payload;
+  }
+
+  const [jwItems, imdbItems] = await Promise.all([
+    searchJustWatchTitles({ query: cleanQuery, country, language, objectTypes, limit }),
+    searchImdbSuggestions(cleanQuery, objectTypes),
+  ]);
+
+  const seenImdb = new Set<string>();
+  const seenKeys = new Set<string>();
+  const merged: ServerDiscoverItem[] = [];
+
+  const pushUnique = (item: ServerDiscoverItem) => {
+    if (item.imdbId) {
+      if (seenImdb.has(item.imdbId)) return;
+      seenImdb.add(item.imdbId);
+    }
+    const normTitle = normalizeSimpleTitle(item.title);
+    const key = `${item.mediaType}|${normTitle}|${item.year ?? ''}`;
+    if (normTitle && seenKeys.has(key)) return;
+    if (normTitle) seenKeys.add(key);
+    merged.push(item);
+  };
+
+  for (const item of jwItems) pushUnique(item);
+  for (const item of imdbItems) pushUnique(item);
+
+  const payload: ServerSearchResult = {
+    items: merged.slice(0, limit),
+    source: jwItems.length > 0 ? 'justwatch' : 'imdb',
+  };
+
+  if (payload.items.length > 0) {
+    searchCache.set(cacheKey, {
+      payload,
+      expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+    });
+  }
+
   return payload;
 }
 
@@ -2769,23 +2950,44 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       });
     }
 
-    // 3. iTunes Search Proxy (Free live movie search without API key)
+    // 3. Unified Free Catalog Search (JustWatch GraphQL + IMDb Suggestions)
+    if (url.pathname === '/api/search') {
+      const q = (url.searchParams.get('q') ?? url.searchParams.get('term') ?? '').trim();
+      const rawType = (url.searchParams.get('type') ?? 'all').trim().toLowerCase();
+      const type: 'all' | 'movie' | 'tv' =
+        rawType === 'movie' ? 'movie' : rawType === 'tv' ? 'tv' : 'all';
+      const country = (url.searchParams.get('country') ?? 'DE').trim().toUpperCase();
+      const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 30);
+
+      if (!q) {
+        return jsonResponse({ items: [], source: 'justwatch' });
+      }
+
+      const result = await searchCatalogTitles({ query: q, type, country, limit });
+      return jsonResponse(result);
+    }
+
+    // 3b. iTunes Search Proxy (Free live movie search with JustWatch + IMDb fallback)
     if (url.pathname === '/api/itunes/search') {
       const term = (url.searchParams.get('term') ?? '').trim();
       const country = (url.searchParams.get('country') ?? 'DE').toUpperCase();
       const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '12', 10) || 12, 25);
 
       if (!term) {
-        return jsonResponse({ results: [] });
+        return jsonResponse({ resultCount: 0, results: [] });
       }
 
       const fetchItunes = async (storeCountry: string) => {
-        const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
-          term,
-        )}&media=movie&entity=movie&country=${encodeURIComponent(storeCountry)}&limit=${limit}`;
-        const r = await fetch(itunesUrl, { headers: { 'User-Agent': USER_AGENT } });
-        if (!r.ok) return null;
-        return (await r.json()) as { resultCount?: number; results?: unknown[] };
+        try {
+          const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
+            term,
+          )}&media=movie&entity=movie&country=${encodeURIComponent(storeCountry)}&limit=${limit}`;
+          const r = await fetch(itunesUrl, { headers: { 'User-Agent': USER_AGENT } });
+          if (!r.ok) return null;
+          return (await r.json()) as { resultCount?: number; results?: unknown[] };
+        } catch {
+          return null;
+        }
       };
 
       let data = await fetchItunes(country);
@@ -2794,7 +2996,31 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
           data = await fetchItunes('US');
         }
       }
-      return jsonResponse(data ?? { resultCount: 0, results: [] });
+
+      if (data && data.resultCount && data.resultCount > 0) {
+        return jsonResponse(data);
+      }
+
+      const fallback = await searchCatalogTitles({
+        query: term,
+        type: 'movie',
+        country,
+        limit,
+      });
+      const fallbackResults = fallback.items.map((item, idx) => ({
+        trackId: item.tmdbId || item.objectId || 900000000 + idx,
+        trackName: item.title,
+        releaseDate: item.year ? `${item.year}-01-01T08:00:00Z` : undefined,
+        artworkUrl100: item.posterUrl,
+        longDescription: item.overview,
+        primaryGenreName: item.genres[0],
+        trackTimeMillis: item.runtimeMinutes ? item.runtimeMinutes * 60_000 : undefined,
+        trackViewUrl: item.justwatchUrl,
+      }));
+      return jsonResponse({
+        resultCount: fallbackResults.length,
+        results: fallbackResults,
+      });
     }
 
     // 4. Poster & Metadata Resolver
@@ -2837,6 +3063,40 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
         }
         if (!resolved && title) {
           resolved = await resolveFromItunes(title, Number.isFinite(year) ? year : undefined, country);
+        }
+        if (!resolved && title) {
+          const jwCountry = /^[A-Z]{2}$/.test(country) ? country : 'DE';
+          const jwLang = jwCountry === 'US' || jwCountry === 'GB' ? 'en' : 'de';
+          const jwHits = await searchJustWatchTitles({
+            query: title,
+            country: jwCountry,
+            language: jwLang,
+            objectTypes: ['MOVIE'],
+            limit: 5,
+          });
+          const normTarget = normalizeSimpleTitle(title);
+          const bestHit =
+            jwHits.find((hit) => {
+              const yearClose = !year || !hit.year || Math.abs(hit.year - year) <= 1;
+              return yearClose && normalizeSimpleTitle(hit.title) === normTarget;
+            }) ??
+            jwHits.find((hit) => !year || !hit.year || Math.abs(hit.year - year) <= 1) ??
+            jwHits[0];
+
+          if (bestHit && (bestHit.posterUrl || bestHit.overview)) {
+            resolved = {
+              posterUrl: bestHit.posterUrl,
+              backdropUrl: bestHit.backdropUrl,
+              overview: bestHit.overview,
+              genres: bestHit.genres,
+              runtimeMinutes: bestHit.runtimeMinutes,
+              imdbId: bestHit.imdbId,
+              tmdbId: bestHit.tmdbId,
+              justwatchUrl: bestHit.justwatchUrl,
+              offers: bestHit.offers,
+              resolved: Boolean(bestHit.posterUrl),
+            };
+          }
         }
         if (!resolved && title) {
           resolved = await resolveFromTvMaze(title);
