@@ -95,13 +95,21 @@ let lastDesktopState = {
   availableUpdateVersion: '',
 };
 
-function getBackupPaths() {
+function sanitizeBackupUserId(userId) {
+  if (typeof userId !== 'string') return '';
+  const trimmed = userId.trim();
+  return /^[a-zA-Z0-9_-]{4,32}$/.test(trimmed) ? trimmed : '';
+}
+
+function getBackupPaths(userId) {
   const dir = app.getPath('userData');
+  const safeId = sanitizeBackupUserId(userId);
+  const suffix = safeId ? `-${safeId}` : '';
   return {
     dir,
-    mainFile: path.join(dir, 'kinovault-backup.json'),
-    prevFile: path.join(dir, 'kinovault-backup.prev.json'),
-    tmpFile: path.join(dir, 'kinovault-backup.tmp.json'),
+    mainFile: path.join(dir, `kinovault-backup${suffix}.json`),
+    prevFile: path.join(dir, `kinovault-backup${suffix}.prev.json`),
+    tmpFile: path.join(dir, `kinovault-backup${suffix}.tmp.json`),
   };
 }
 
@@ -881,7 +889,7 @@ function registerDesktopIpc() {
 
   ipcMain.handle('kinovault:write-auto-backup', (_event, snapshot) => {
     try {
-      const { dir, mainFile, prevFile, tmpFile } = getBackupPaths();
+      const { dir, mainFile, prevFile, tmpFile } = getBackupPaths(snapshot?.userId);
       fs.mkdirSync(dir, { recursive: true });
       const content = JSON.stringify(snapshot, null, 2);
       fs.writeFileSync(tmpFile, content, 'utf8');
@@ -895,8 +903,8 @@ function registerDesktopIpc() {
     }
   });
 
-  ipcMain.handle('kinovault:read-auto-backup', () => {
-    const { mainFile, prevFile } = getBackupPaths();
+  ipcMain.handle('kinovault:read-auto-backup', (_event, userId) => {
+    const { mainFile, prevFile } = getBackupPaths(userId);
     for (const candidate of [mainFile, prevFile]) {
       if (fs.existsSync(candidate)) {
         try {
@@ -909,8 +917,8 @@ function registerDesktopIpc() {
     return null;
   });
 
-  ipcMain.handle('kinovault:get-backup-info', () => {
-    const { mainFile } = getBackupPaths();
+  ipcMain.handle('kinovault:get-backup-info', (_event, userId) => {
+    const { mainFile } = getBackupPaths(userId);
     if (!fs.existsSync(mainFile)) {
       return { exists: false, path: mainFile };
     }
@@ -923,8 +931,8 @@ function registerDesktopIpc() {
     };
   });
 
-  ipcMain.handle('kinovault:reveal-backup', () => {
-    const { mainFile, dir } = getBackupPaths();
+  ipcMain.handle('kinovault:reveal-backup', (_event, userId) => {
+    const { mainFile, dir } = getBackupPaths(userId);
     if (fs.existsSync(mainFile)) {
       shell.showItemInFolder(mainFile);
     } else {

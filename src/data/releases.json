@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.4.0",
+      "date": "2026-12-10",
+      "title": "KinoVault v1.4.0 — Passwortloses User-Token-Login & User-Scoped Storage",
+      "summary": "Alle Watchlist-Daten, Bewertungen, Listen und Einstellungen laufen ab sofort sauber getrennt über dein persönliches User-Token (KV-XXXX-...) — ganz ohne E-Mail oder Passwort.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Passwortloses User-Token-Login: Beim ersten Start auf einem neuen Gerät kannst du direkt ein neues Token erstellen oder dich mit deinem bestehenden Token anmelden — inkl. optionalem Anzeigenamen."
+        },
+        {
+          "type": "feature",
+          "text": "User-Scoped Datenspeicherung: Watchlist, Listen, Top 4, Einstellungen und Desktop-Backups werden pro User-ID getrennt gespeichert, sodass Account-Wechsel und Abmelden (inkl. optionalem lokalen Wipe) sauber isoliert bleiben."
+        },
+        {
+          "type": "feature",
+          "text": "Neues Account-Menü & Recovery: Topbar-Account-Pill mit Sync-Status, maskierte Token-Anzeige, 1-Klick Recovery-Datei (.txt), QR-Login-Link, Token-Rotation, Cloud-Account-Löschung und automatische Migration bestehender Daten."
+        }
+      ]
+    },
+    {
       "version": "1.3.0",
       "date": "2026-12-10",
       "title": "KinoVault v1.3.0 — Performance-Boost, Code-Splitting & Smooth Polish",

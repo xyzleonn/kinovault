@@ -1,5 +1,6 @@
 import type { MediaType, RatingSource, WatchlistEntry, WatchStatus } from '../types/media';
 import { getSortScore, resolveCardRating } from './ratingsHelper';
+import { getActiveStorageUserId, getScopedStorageKey } from '../services/storage';
 
 export type SortKey =
   | 'updated'
@@ -91,11 +92,9 @@ export const RELEASE_FILTER_OPTIONS: { id: ReleaseFilter; label: string }[] = [
   { id: 'classic', label: 'Klassiker (< 1990)' },
 ];
 
-const SORT_STORAGE_KEY = 'kinovault-sort-v1';
-
 export function loadSavedSort(): { sortBy: SortKey; sortDir: SortDirection } {
   try {
-    const raw = localStorage.getItem(SORT_STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('sort'));
     if (!raw) return { sortBy: 'updated', sortDir: 'desc' };
     const parsed = JSON.parse(raw) as { sortBy?: SortKey; sortDir?: SortDirection };
     const validKey = SORT_OPTIONS.some((o) => o.id === parsed.sortBy) ? parsed.sortBy! : 'updated';
@@ -107,8 +106,9 @@ export function loadSavedSort(): { sortBy: SortKey; sortDir: SortDirection } {
 }
 
 export function saveSortPreference(sortBy: SortKey, sortDir: SortDirection): void {
+  if (!getActiveStorageUserId()) return;
   try {
-    localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify({ sortBy, sortDir }));
+    localStorage.setItem(getScopedStorageKey('sort'), JSON.stringify({ sortBy, sortDir }));
   } catch {
     // Ignore storage errors
   }

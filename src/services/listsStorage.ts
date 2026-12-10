@@ -1,11 +1,9 @@
 import type { CustomList } from '../types/media';
-
-const LISTS_KEY = 'kinovault-lists-v1';
-const TOP4_KEY = 'kinovault-top4-v1';
+import { getActiveStorageUserId, getScopedStorageKey } from './storage';
 
 export function loadCustomLists(): CustomList[] {
   try {
-    const raw = localStorage.getItem(LISTS_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('lists'));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as CustomList[]) : [];
@@ -15,8 +13,9 @@ export function loadCustomLists(): CustomList[] {
 }
 
 export function saveCustomLists(lists: CustomList[]): void {
+  if (!getActiveStorageUserId()) return;
   try {
-    localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
+    localStorage.setItem(getScopedStorageKey('lists'), JSON.stringify(lists));
   } catch {
     // Ignore storage quota errors
   }
@@ -24,7 +23,7 @@ export function saveCustomLists(lists: CustomList[]): void {
 
 export function loadTopFourIds(): string[] {
   try {
-    const raw = localStorage.getItem(TOP4_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('top4'));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as string[]).slice(0, 4) : [];
@@ -34,8 +33,9 @@ export function loadTopFourIds(): string[] {
 }
 
 export function saveTopFourIds(ids: string[]): void {
+  if (!getActiveStorageUserId()) return;
   try {
-    localStorage.setItem(TOP4_KEY, JSON.stringify(ids.slice(0, 4)));
+    localStorage.setItem(getScopedStorageKey('top4'), JSON.stringify(ids.slice(0, 4)));
   } catch {
     // Ignore storage quota errors
   }

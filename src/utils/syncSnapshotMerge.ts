@@ -1,6 +1,11 @@
 import type { AppSettings, CustomList, WatchlistEntry } from '../types/media';
 import { dedupeWatchlistEntries, isSameMediaItem } from './dedupe';
 
+export interface CloudSyncProfile {
+  displayName?: string;
+  createdAt?: string;
+}
+
 export interface CloudSyncSnapshot {
   version: number;
   updatedAt: string;
@@ -9,6 +14,7 @@ export interface CloudSyncSnapshot {
   topFourIds: string[];
   deletedIds?: Record<string, string>;
   settings?: Partial<AppSettings>;
+  profile?: CloudSyncProfile;
 }
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
@@ -166,6 +172,29 @@ export function mergeCloudSnapshots(
       ? { ...(localSettings ?? {}), ...(remoteSettings ?? {}) }
       : { ...(remoteSettings ?? {}), ...(localSettings ?? {}) };
 
+  // 7. Merge profile (older createdAt wins, newer displayName wins)
+  const localName = local.profile?.displayName?.trim();
+  const remoteName = remote.profile?.displayName?.trim();
+  const mergedDisplayName =
+    remoteMs > localMs ? (remoteName || localName) : (localName || remoteName);
+
+  const localCreated = parseTime(local.profile?.createdAt);
+  const remoteCreated = parseTime(remote.profile?.createdAt);
+  let mergedCreatedAt: string | undefined;
+  if (localCreated && remoteCreated) {
+    mergedCreatedAt = localCreated <= remoteCreated ? local.profile?.createdAt : remote.profile?.createdAt;
+  } else {
+    mergedCreatedAt = remote.profile?.createdAt || local.profile?.createdAt;
+  }
+
+  const mergedProfile: CloudSyncProfile | undefined =
+    mergedDisplayName || mergedCreatedAt
+      ? {
+          ...(mergedDisplayName ? { displayName: mergedDisplayName } : {}),
+          ...(mergedCreatedAt ? { createdAt: mergedCreatedAt } : {}),
+        }
+      : undefined;
+
   return {
     version: Math.max(local.version || 2, remote.version || 2),
     updatedAt: new Date(Math.max(localMs, remoteMs, Date.now())).toISOString(),
@@ -174,5 +203,6 @@ export function mergeCloudSnapshots(
     topFourIds,
     deletedIds: mergedDeleted,
     settings: Object.keys(mergedSettings).length > 0 ? mergedSettings : undefined,
+    ...(mergedProfile ? { profile: mergedProfile } : {}),
   };
 }

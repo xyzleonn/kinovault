@@ -6274,3 +6274,395 @@ button.histogram-col:hover .histogram-fill {
     justify-content: center;
   }
 }
+
+/* ============================================================================
+   User-Token Login, Welcome Screen & Account Modal (v1.4.0)
+   ============================================================================ */
+
+.auth-welcome-shell {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  background: radial-gradient(circle at 20% 15%, rgba(0, 224, 84, 0.12), transparent 42%),
+    radial-gradient(circle at 80% 85%, rgba(64, 188, 244, 0.11), transparent 45%),
+    var(--bg-canvas, #090b10);
+}
+
+.auth-welcome-card {
+  width: 100%;
+  max-width: 470px;
+  background: var(--bg-elevated, rgba(20, 24, 34, 0.92));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 22px;
+  padding: 1.75rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  display: grid;
+  gap: 1.15rem;
+}
+
+.auth-welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.auth-welcome-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.auth-welcome-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  padding: 0.3rem;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.auth-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.auth-mode-tab--active {
+  background: var(--accent, #00e054);
+  color: #06130b;
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.auth-field {
+  display: grid;
+  gap: 0.38rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.auth-input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-input-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.auth-token-input {
+  padding-left: 2.2rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+.auth-hint {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.auth-error {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 0.81rem;
+  line-height: 1.45;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 0.72rem 1rem;
+  font-weight: 600;
+}
+
+.auth-token-box {
+  padding: 1rem;
+  border-radius: 14px;
+  background: rgba(0, 224, 84, 0.06);
+  border: 1px solid rgba(0, 224, 84, 0.25);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.auth-token-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.auth-token-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent, #00e054);
+  word-break: break-all;
+}
+
+.auth-token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.auth-warning-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fcd34d;
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+
+.auth-warning-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Topbar Account Pill */
+.account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 155px;
+}
+
+.account-pill__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #22c55e;
+}
+
+.account-pill__dot--syncing {
+  background: #38bdf8;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+.account-pill__dot--error {
+  background: #f59e0b;
+}
+
+@media (max-width: 1360px) {
+  .topbar-inner {
+    gap: 0.6rem;
+    padding: 0.65rem 1rem;
+  }
+
+  .nav-tab {
+    padding: 0.42rem 0.68rem;
+    font-size: 0.82rem;
+    gap: 0.35rem;
+  }
+
+  .topbar-actions {
+    gap: 0.35rem;
+  }
+
+  .season-toggle-label {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .account-pill {
+    max-width: 112px;
+  }
+}
+
+/* Account Modal */
+.account-dialog {
+  max-width: 560px;
+}
+
+.account-profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.account-profile-head h2 {
+  margin: 0 0 0.25rem;
+}
+
+.account-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+.account-id-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+}
+
+.account-name-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.account-name-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-desc {
+  margin: 0 0 0.65rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.account-token-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.account-token-display code {
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+
+.account-qr-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.account-logout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.account-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.account-danger-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+}
+
+.account-danger-toggle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.account-danger-body {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.account-danger-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.account-danger-item p {
+  margin: 0.18rem 0 0;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  max-width: 340px;
+}
+
+.btn--danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.btn--danger:hover {
+  background: rgba(239, 68, 68, 0.28);
+}

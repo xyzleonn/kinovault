@@ -8,6 +8,7 @@ interface KvPutOptions {
 interface WorkerKVNamespace {
   get(key: string, type?: 'text' | 'json'): Promise<unknown>;
   put(key: string, value: string, options?: KvPutOptions): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 
 interface WorkerAssetsFetcher {
@@ -33,8 +34,8 @@ function buildCorsHeaders(request: Request): Record<string, string> {
 
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-KinoVault-Sync-Key',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-KinoVault-Sync-Key, X-KinoVault-Token, X-KinoVault-New-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -51,16 +52,39 @@ function jsonWithCors(request: Request, payload: unknown, status = 200): Respons
   });
 }
 
-async function hashSyncKey(syncCode: string): Promise<string> {
-  const normalized = syncCode.trim().toUpperCase();
+async function sha256TokenHex(token: string): Promise<string> {
+  const normalized = token.trim().toUpperCase();
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(normalized),
   );
-  const hex = Array.from(new Uint8Array(digest))
+  return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return `vault:${hex}`;
+}
+
+async function hashSyncKey(syncCode: string): Promise<string> {
+  return `vault:${await sha256TokenHex(syncCode)}`;
+}
+
+async function derivePublicUserId(token: string): Promise<string> {
+  const hex = await sha256TokenHex(token);
+  return `u_${hex.slice(0, 12)}`;
+}
+
+function extractRequestToken(request: Request, headerName = 'X-KinoVault-Token'): string {
+  const primary = (request.headers.get(headerName) ?? '').trim();
+  if (primary) return primary;
+  if (headerName === 'X-KinoVault-Token') {
+    return (request.headers.get('X-KinoVault-Sync-Key') ?? '').trim();
+  }
+  return '';
+}
+
+function isValidTokenLength(token: string): boolean {
+  const cleaned = token.trim().toUpperCase();
+  const alnum = cleaned.replace(/[^A-Z0-9]/g, '');
+  return cleaned.length >= 12 && cleaned.length <= 128 && alnum.length >= 12;
 }
 
 async function handleCloudSync(request: Request, env: Env): Promise<Response> {
@@ -68,8 +92,8 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
     return new Response(null, { status: 204, headers: buildCorsHeaders(request) });
   }
 
-  const syncKey = (request.headers.get('X-KinoVault-Sync-Key') ?? '').trim();
-  if (syncKey.length < 12 || syncKey.length > 128) {
+  const syncKey = extractRequestToken(request);
+  if (!isValidTokenLength(syncKey)) {
     return jsonWithCors(
       request,
       { error: 'Ungültiger oder fehlender Sync-Key.' },
@@ -122,6 +146,168 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
   return jsonWithCors(request, { error: 'Methode nicht erlaubt.' }, 405);
 }
 
+async function handleAccountEndpoint(request: Request, env: Env, pathname: string): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: buildCorsHeaders(request) });
+  }
+
+  const token = extractRequestToken(request);
+  if (!isValidTokenLength(token)) {
+    return jsonWithCors(
+      request,
+      { error: 'Ungültiges oder fehlendes User-Token.' },
+      400,
+    );
+  }
+
+  const kvKey = await hashSyncKey(token);
+  const userId = await derivePublicUserId(token);
+
+  if (pathname === '/api/account' && request.method === 'GET') {
+    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
+    if (!existing) {
+      return jsonWithCors(request, { exists: false, userId });
+    }
+    return jsonWithCors(request, {
+      exists: true,
+      userId,
+      profile: existing.profile ?? {},
+      itemCount: Array.isArray(existing.entries) ? existing.entries.length : 0,
+      listCount: Array.isArray(existing.customLists) ? existing.customLists.length : 0,
+      updatedAt: existing.updatedAt,
+      snapshot: existing,
+    });
+  }
+
+  if (pathname === '/api/account/register' && request.method === 'POST') {
+    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
+    if (existing) {
+      return jsonWithCors(
+        request,
+        { error: 'Token ist bereits vergeben.', exists: true, userId },
+        409,
+      );
+    }
+
+    const rawText = await request.text();
+    if (rawText.length > MAX_SYNC_PAYLOAD_BYTES) {
+      return jsonWithCors(request, { error: 'Payload überschreitet 5 MB Limit.' }, 413);
+    }
+
+    let body: {
+      displayName?: string;
+      snapshot?: CloudSyncSnapshot;
+      includeApiKeys?: boolean;
+    } = {};
+    if (rawText.trim()) {
+      try {
+        body = JSON.parse(rawText) as typeof body;
+      } catch {
+        return jsonWithCors(request, { error: 'Ungültiges JSON-Format.' }, 400);
+      }
+    }
+
+    const now = new Date().toISOString();
+    const displayName = (body.displayName ?? body.snapshot?.profile?.displayName ?? '')
+      .trim()
+      .slice(0, 32);
+
+    const baseSnapshot: CloudSyncSnapshot =
+      body.snapshot && Array.isArray(body.snapshot.entries)
+        ? body.snapshot
+        : {
+            version: 2,
+            updatedAt: now,
+            entries: [],
+            customLists: [],
+            topFourIds: [],
+            deletedIds: {},
+          };
+
+    const initialSnapshot = mergeCloudSnapshots(
+      {
+        ...baseSnapshot,
+        updatedAt: baseSnapshot.updatedAt || now,
+        profile: {
+          ...(displayName ? { displayName } : {}),
+          createdAt: baseSnapshot.profile?.createdAt || now,
+        },
+      },
+      null,
+      { includeApiKeys: Boolean(body.includeApiKeys) },
+    );
+
+    await env.KINOVAULT_SYNC.put(kvKey, JSON.stringify(initialSnapshot));
+    return jsonWithCors(request, {
+      ok: true,
+      userId,
+      profile: initialSnapshot.profile ?? { createdAt: now },
+      snapshot: initialSnapshot,
+    });
+  }
+
+  if (pathname === '/api/account/rotate' && request.method === 'POST') {
+    const newToken = extractRequestToken(request, 'X-KinoVault-New-Token');
+    if (!isValidTokenLength(newToken)) {
+      return jsonWithCors(
+        request,
+        { error: 'Ungültiges oder fehlendes neues User-Token.' },
+        400,
+      );
+    }
+
+    const newKvKey = await hashSyncKey(newToken);
+    if (newKvKey === kvKey) {
+      return jsonWithCors(
+        request,
+        { error: 'Das neue Token muss sich vom bisherigen unterscheiden.' },
+        400,
+      );
+    }
+
+    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
+    if (!existing) {
+      return jsonWithCors(
+        request,
+        { error: 'Bisheriger Account wurde in der Cloud nicht gefunden.' },
+        404,
+      );
+    }
+
+    const collision = await env.KINOVAULT_SYNC.get(newKvKey, 'json');
+    if (collision) {
+      return jsonWithCors(
+        request,
+        { error: 'Das neue Token ist bereits vergeben.' },
+        409,
+      );
+    }
+
+    const newUserId = await derivePublicUserId(newToken);
+    const rotatedSnapshot: CloudSyncSnapshot = {
+      ...existing,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await env.KINOVAULT_SYNC.put(newKvKey, JSON.stringify(rotatedSnapshot));
+    await env.KINOVAULT_SYNC.delete(kvKey);
+
+    return jsonWithCors(request, {
+      ok: true,
+      userId: newUserId,
+      profile: rotatedSnapshot.profile ?? {},
+      snapshot: rotatedSnapshot,
+    });
+  }
+
+  if (pathname === '/api/account' && request.method === 'DELETE') {
+    await env.KINOVAULT_SYNC.delete(kvKey);
+    return jsonWithCors(request, { ok: true, deleted: true, userId });
+  }
+
+  return jsonWithCors(request, { error: 'Account-Endpunkt oder Methode nicht erlaubt.' }, 405);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -129,6 +315,10 @@ export default {
     try {
       if (url.pathname === '/api/sync') {
         return await handleCloudSync(request, env);
+      }
+
+      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) {
+        return await handleAccountEndpoint(request, env, url.pathname);
       }
 
       if (url.pathname.startsWith('/api/')) {

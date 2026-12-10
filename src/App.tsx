@@ -12,6 +12,7 @@ import {
   Settings,
   Sparkles,
   Undo2,
+  User,
   X,
 } from 'lucide-react';
 import type {
@@ -26,6 +27,7 @@ import type {
 import {
   clearAllEntryNotes,
   computeTasteProfile,
+  DEFAULT_SETTINGS,
   keepOnlyLetterboxdEntries,
   loadDeletedIds,
   loadEntriesWithDedupeInfo,
@@ -38,11 +40,31 @@ import {
 } from './services/storage';
 import {
   DEFAULT_CLOUD_SYNC_URL,
+  fetchCloudAccount,
+  formatShortToken,
+  generateSyncCode,
+  isValidUserToken,
   mergeCloudSnapshots,
+  normalizeUserToken,
   pullCloudSnapshot,
   pushCloudSnapshot,
+  registerCloudAccount,
+  type CloudAccountCheckResult,
   type CloudSyncSnapshot,
 } from './services/cloudSyncService';
+import {
+  activateSessionStorage,
+  clearStoredSession,
+  clearUserScopedLocalData,
+  computeUserId,
+  hasLegacyLocalData,
+  loadStoredSession,
+  migrateLegacyDataToUser,
+  migrateUserScopedData,
+  readLegacySyncCode,
+  saveStoredSession,
+  type UserSession,
+} from './services/accountService';
 import {
   createCustomList,
   loadCustomLists,
@@ -68,6 +90,7 @@ import { syncLetterboxdLive } from './services/letterboxdService';
 import { syncAniListLive } from './services/anilistSyncService';
 import { DiscoverView } from './components/DiscoverView';
 import { SeasonalOverlay } from './components/SeasonalOverlay';
+import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
 import { usePosterEnricher } from './hooks/usePosterEnricher';
 import { useAppUpdater, type DesktopBridgeForUpdater } from './hooks/useAppUpdater';
 import { resolveActiveSeason, SEASON_META } from './utils/seasons';
@@ -101,6 +124,9 @@ const AddCustomModal = lazy(() =>
 );
 const UpdateModal = lazy(() =>
   import('./components/UpdateModal').then((m) => ({ default: m.UpdateModal })),
+);
+const AccountModal = lazy(() =>
+  import('./components/AccountModal').then((m) => ({ default: m.AccountModal })),
 );
 const RollyMascot = lazy(() =>
   import('./components/RollyMascot').then((m) => ({ default: m.RollyMascot })),
@@ -157,13 +183,14 @@ interface DesktopBridge extends DesktopBridgeForUpdater {
   }) => Promise<unknown>;
   writeAutoBackup?: (snapshot: {
     version: number;
+    userId?: string;
     exportedAt: string;
     entries: WatchlistEntry[];
     customLists: CustomList[];
     topFourIds: string[];
     settings: AppSettings;
   }) => Promise<unknown>;
-  readAutoBackup?: () => Promise<{
+  readAutoBackup?: (userId?: string) => Promise<{
     entries?: WatchlistEntry[];
     customLists?: CustomList[];
     topFourIds?: string[];
@@ -230,12 +257,43 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab]);
 
-  const [initialBoot] = useState(() => loadEntriesWithDedupeInfo());
+  const [initialAuth] = useState(() => {
+    const existing = loadStoredSession();
+    if (existing) {
+      activateSessionStorage(existing);
+    } else {
+      activateSessionStorage(null);
+    }
+    const hasHashToken =
+      typeof window !== 'undefined' &&
+      /(?:login|sync)=([A-Za-z0-9_-]{12,128})/.test(window.location.hash);
+    const needsAsyncBoot = !existing && (hasHashToken || hasLegacyLocalData());
+    return { existing, needsAsyncBoot };
+  });
+
+  const [session, setSession] = useState<UserSession | null>(() => initialAuth.existing);
+  const [authBooting, setAuthBooting] = useState<boolean>(() => initialAuth.needsAsyncBoot);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'error'>('idle');
+  const sessionRef = useRef<UserSession | null>(session);
+  sessionRef.current = session;
+
+  const [initialBoot] = useState(() =>
+    initialAuth.existing ? loadEntriesWithDedupeInfo() : { entries: [], removedCount: 0 },
+  );
   const [entries, setEntries] = useState<WatchlistEntry[]>(() => initialBoot.entries);
-  const [customLists, setCustomLists] = useState<CustomList[]>(() => loadCustomLists());
-  const [topFourIds, setTopFourIds] = useState<string[]>(() => loadTopFourIds());
-  const [deletedIds, setDeletedIds] = useState<Record<string, string>>(() => loadDeletedIds());
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [customLists, setCustomLists] = useState<CustomList[]>(() =>
+    initialAuth.existing ? loadCustomLists() : [],
+  );
+  const [topFourIds, setTopFourIds] = useState<string[]>(() =>
+    initialAuth.existing ? loadTopFourIds() : [],
+  );
+  const [deletedIds, setDeletedIds] = useState<Record<string, string>>(() =>
+    initialAuth.existing ? loadDeletedIds() : {},
+  );
+  const [settings, setSettings] = useState<AppSettings>(() =>
+    initialAuth.existing ? loadSettings() : DEFAULT_SETTINGS,
+  );
 
   // Modals & Desktop Signals
   const [detailState, setDetailState] = useState<{ item: MediaItem | null; autoPlay: boolean }>({
@@ -251,6 +309,7 @@ export function App() {
   const [quickRollSignal, setQuickRollSignal] = useState(0);
   const canWriteBackupRef = useRef(initialBoot.entries.length > 0);
   const entriesDirtyRef = useRef(false);
+  const entriesSaveTimerRef = useRef<number | null>(null);
   const skipNextCloudPushRef = useRef(false);
   const lastCloudPullMsRef = useRef(0);
   const entriesRef = useRef(entries);
@@ -272,9 +331,9 @@ export function App() {
     }
     let cancelled = false;
 
-    if (initialBoot.entries.length === 0 && bridge.readAutoBackup) {
+    if (initialAuth.existing && initialBoot.entries.length === 0 && bridge.readAutoBackup) {
       bridge
-        .readAutoBackup()
+        .readAutoBackup(initialAuth.existing.userId)
         .then((snap) => {
           if (cancelled || !snap || !Array.isArray(snap.entries) || snap.entries.length === 0) {
             return;
@@ -376,19 +435,35 @@ export function App() {
     return () => globalThis.clearTimeout(timer);
   }, [rollyReady, rollyOpenSignal]);
 
+  const cancelPendingSaves = useCallback(() => {
+    if (entriesSaveTimerRef.current !== null) {
+      window.clearTimeout(entriesSaveTimerRef.current);
+      entriesSaveTimerRef.current = null;
+    }
+    entriesDirtyRef.current = false;
+  }, []);
+
   // Persist entries (debounced 300ms to avoid main-thread lag during rapid updates, flushed on hide/exit)
   useEffect(() => {
+    if (!sessionRef.current) return;
     entriesDirtyRef.current = true;
-    const timer = window.setTimeout(() => {
+    entriesSaveTimerRef.current = window.setTimeout(() => {
+      entriesSaveTimerRef.current = null;
+      if (!sessionRef.current) return;
       saveEntries(entriesRef.current);
       entriesDirtyRef.current = false;
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (entriesSaveTimerRef.current !== null) {
+        window.clearTimeout(entriesSaveTimerRef.current);
+        entriesSaveTimerRef.current = null;
+      }
+    };
   }, [entries]);
 
   useEffect(() => {
     const flushEntries = () => {
-      if (!entriesDirtyRef.current) return;
+      if (!entriesDirtyRef.current || !sessionRef.current) return;
       saveEntries(entriesRef.current);
       entriesDirtyRef.current = false;
     };
@@ -407,20 +482,24 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!sessionRef.current) return;
     saveCustomLists(customLists);
   }, [customLists]);
 
   useEffect(() => {
+    if (!sessionRef.current) return;
     saveTopFourIds(topFourIds);
   }, [topFourIds]);
 
-  // Debounced atomic macOS file backup
+  // Debounced atomic macOS/Windows file backup (scoped per userId)
   useEffect(() => {
     const bridge = getDesktopBridge();
-    if (!bridge?.writeAutoBackup || !canWriteBackupRef.current) return;
+    const activeUserId = session?.userId;
+    if (!bridge?.writeAutoBackup || !canWriteBackupRef.current || !activeUserId) return;
     const timer = setTimeout(() => {
       void bridge.writeAutoBackup?.({
         version: 2,
+        userId: activeUserId,
         exportedAt: new Date().toISOString(),
         entries,
         customLists,
@@ -429,50 +508,77 @@ export function App() {
       });
     }, 800);
     return () => clearTimeout(timer);
-  }, [entries, customLists, topFourIds, settings]);
+  }, [session?.userId, entries, customLists, topFourIds, settings]);
 
   const performCloudSync = useCallback(
     async (overrideCode?: string, overrideUrl?: string) => {
-      const code = (overrideCode ?? settingsRef.current.cloudSyncCode).trim().toUpperCase();
-      const url = (overrideUrl ?? settingsRef.current.cloudSyncUrl) || DEFAULT_CLOUD_SYNC_URL;
-      if (!code) return;
+      const activeSession = sessionRef.current;
+      const code = normalizeUserToken(
+        overrideCode ?? activeSession?.token ?? settingsRef.current.cloudSyncCode,
+      );
+      const url =
+        overrideUrl ?? activeSession?.cloudUrl ?? (settingsRef.current.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL);
+      if (!code || !isValidUserToken(code)) return;
 
-      const localSnap: CloudSyncSnapshot = {
-        version: 2,
-        updatedAt: new Date().toISOString(),
-        entries: entriesRef.current,
-        customLists: customListsRef.current,
-        topFourIds: topFourIdsRef.current,
-        deletedIds: deletedIdsRef.current,
-        settings: settingsRef.current,
-      };
+      setCloudSyncStatus('syncing');
+      try {
+        const localSnap: CloudSyncSnapshot = {
+          version: 2,
+          updatedAt: new Date().toISOString(),
+          entries: entriesRef.current,
+          customLists: customListsRef.current,
+          topFourIds: topFourIdsRef.current,
+          deletedIds: deletedIdsRef.current,
+          settings: settingsRef.current,
+          profile: activeSession
+            ? {
+                ...(activeSession.displayName ? { displayName: activeSession.displayName } : {}),
+                createdAt: activeSession.createdAt,
+              }
+            : undefined,
+        };
 
-      const pulled = await pullCloudSnapshot(url, code);
-      const includeKeys = settingsRef.current.cloudSyncIncludeApiKeys;
-      const mergedLocal =
-        pulled.exists && pulled.snapshot
-          ? mergeCloudSnapshots(localSnap, pulled.snapshot, { includeApiKeys: includeKeys })
-          : localSnap;
+        const pulled = await pullCloudSnapshot(url, code);
+        const includeKeys = settingsRef.current.cloudSyncIncludeApiKeys;
+        const mergedLocal =
+          pulled.exists && pulled.snapshot
+            ? mergeCloudSnapshots(localSnap, pulled.snapshot, { includeApiKeys: includeKeys })
+            : localSnap;
 
-      const finalSnap = await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
+        const finalSnap = await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
 
-      skipNextCloudPushRef.current = true;
-      setEntries(finalSnap.entries);
-      setCustomLists(finalSnap.customLists);
-      setTopFourIds(finalSnap.topFourIds);
-      if (finalSnap.deletedIds) {
-        setDeletedIds(finalSnap.deletedIds);
-        saveDeletedIds(finalSnap.deletedIds);
+        if (sessionRef.current && finalSnap.profile?.displayName !== undefined) {
+          const cloudName = finalSnap.profile.displayName.trim();
+          if (cloudName && cloudName !== sessionRef.current.displayName) {
+            const updatedSess: UserSession = { ...sessionRef.current, displayName: cloudName };
+            sessionRef.current = updatedSess;
+            setSession(updatedSess);
+            saveStoredSession(updatedSess);
+          }
+        }
+
+        skipNextCloudPushRef.current = true;
+        setEntries(finalSnap.entries);
+        setCustomLists(finalSnap.customLists);
+        setTopFourIds(finalSnap.topFourIds);
+        if (finalSnap.deletedIds) {
+          setDeletedIds(finalSnap.deletedIds);
+          saveDeletedIds(finalSnap.deletedIds);
+        }
+        setSettings((prev) => ({
+          ...prev,
+          ...(finalSnap.settings ?? {}),
+          cloudSyncEnabled: true,
+          cloudSyncCode: code,
+          cloudSyncUrl: url,
+          cloudSyncLastAt: new Date().toISOString(),
+        }));
+        lastCloudPullMsRef.current = Date.now();
+        setCloudSyncStatus('idle');
+      } catch (err) {
+        setCloudSyncStatus('error');
+        throw err;
       }
-      setSettings((prev) => ({
-        ...prev,
-        ...(finalSnap.settings ?? {}),
-        cloudSyncEnabled: true,
-        cloudSyncCode: code,
-        cloudSyncUrl: url,
-        cloudSyncLastAt: new Date().toISOString(),
-      }));
-      lastCloudPullMsRef.current = Date.now();
     },
     [],
   );
@@ -480,37 +586,210 @@ export function App() {
   const performCloudSyncRef = useRef(performCloudSync);
   performCloudSyncRef.current = performCloudSync;
 
-  // Handle #sync= QR Pairing URL on mount + initial pull + focus/online background pull
-  useEffect(() => {
-    const hashMatch = window.location.hash.match(/sync=([A-Za-z0-9_-]{12,128})/);
-    if (hashMatch) {
-      const code = decodeURIComponent(hashMatch[1]).trim().toUpperCase();
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      const targetUrl = settingsRef.current.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL;
+  const activateAuthenticatedSession = useCallback(
+    async (nextSession: UserSession, cloudResult?: CloudAccountCheckResult) => {
+      cancelPendingSaves();
+      activateSessionStorage(nextSession);
+      saveStoredSession(nextSession);
+      localStorage.setItem('kinovault-cleaned-v1', 'done');
+
+      sessionRef.current = nextSession;
+      setSession(nextSession);
+      canWriteBackupRef.current = true;
+
+      if (cloudResult?.exists && cloudResult.snapshot) {
+        const snap = cloudResult.snapshot;
+        const nextSettings: AppSettings = {
+          ...DEFAULT_SETTINGS,
+          ...(snap.settings ?? {}),
+          cloudSyncEnabled: true,
+          cloudSyncCode: nextSession.token,
+          cloudSyncUrl: nextSession.cloudUrl,
+          cloudSyncLastAt: new Date().toISOString(),
+        };
+        const { entries: cleaned } = dedupeWatchlistEntries(snap.entries ?? []);
+        saveEntries(cleaned);
+        saveCustomLists(snap.customLists ?? []);
+        saveTopFourIds(snap.topFourIds ?? []);
+        saveDeletedIds(snap.deletedIds ?? {});
+        saveSettings(nextSettings);
+
+        skipNextCloudPushRef.current = true;
+        setEntries(cleaned);
+        setCustomLists(snap.customLists ?? []);
+        setTopFourIds(snap.topFourIds ?? []);
+        setDeletedIds(snap.deletedIds ?? {});
+        setSettings(nextSettings);
+        lastCloudPullMsRef.current = Date.now();
+        setCloudSyncStatus('idle');
+      } else {
+        const booted = loadEntriesWithDedupeInfo();
+        const loadedLists = loadCustomLists();
+        const loadedTop4 = loadTopFourIds();
+        const loadedDeleted = loadDeletedIds();
+        const loadedSettings: AppSettings = {
+          ...loadSettings(),
+          cloudSyncEnabled: true,
+          cloudSyncCode: nextSession.token,
+          cloudSyncUrl: nextSession.cloudUrl,
+        };
+        saveSettings(loadedSettings);
+
+        skipNextCloudPushRef.current = true;
+        setEntries(booted.entries);
+        setCustomLists(loadedLists);
+        setTopFourIds(loadedTop4);
+        setDeletedIds(loadedDeleted);
+        setSettings(loadedSettings);
+
+        void performCloudSyncRef.current(nextSession.token, nextSession.cloudUrl).catch(() => {
+          // Silent background sync if offline
+        });
+      }
+    },
+    [cancelPendingSaves],
+  );
+
+  const handleLogout = useCallback(
+    (wipeLocalData: boolean) => {
+      cancelPendingSaves();
+      const prevUserId = sessionRef.current?.userId;
+      activateSessionStorage(null);
+      clearStoredSession();
+      if (wipeLocalData && prevUserId) {
+        clearUserScopedLocalData(prevUserId);
+      }
+      sessionRef.current = null;
+      setSession(null);
+      setEntries([]);
+      setCustomLists([]);
+      setTopFourIds([]);
+      setDeletedIds({});
+      setSettings(DEFAULT_SETTINGS);
+      setCloudSyncStatus('idle');
+      setAccountOpen(false);
+      setSettingsOpen(false);
+    },
+    [cancelPendingSaves],
+  );
+
+  const handleUpdateDisplayName = useCallback((rawName: string) => {
+    const active = sessionRef.current;
+    if (!active) return;
+    const cleanName = rawName.trim().slice(0, 32);
+    const next: UserSession = { ...active, displayName: cleanName };
+    sessionRef.current = next;
+    setSession(next);
+    saveStoredSession(next);
+    setSettings((prev) => ({ ...prev, cloudSyncLastAt: prev.cloudSyncLastAt }));
+    void performCloudSyncRef.current(next.token, next.cloudUrl).catch(() => {});
+  }, []);
+
+  const handleRotateToken = useCallback(
+    async (nextSession: UserSession) => {
+      const prevUserId = sessionRef.current?.userId;
+      cancelPendingSaves();
+      if (prevUserId && prevUserId !== nextSession.userId) {
+        migrateUserScopedData(prevUserId, nextSession.userId);
+      }
+      activateSessionStorage(nextSession);
+      saveStoredSession(nextSession);
+      sessionRef.current = nextSession;
+      setSession(nextSession);
       setSettings((prev) => ({
         ...prev,
         cloudSyncEnabled: true,
-        cloudSyncCode: code,
-        cloudSyncUrl: targetUrl,
+        cloudSyncCode: nextSession.token,
+        cloudSyncUrl: nextSession.cloudUrl,
       }));
-      void performCloudSyncRef
-        .current(code, targetUrl)
-        .then(() => setToast({ message: 'Mit KinoVault Cloud gekoppelt & synchronisiert ✓' }))
-        .catch((err) =>
+    },
+    [cancelPendingSaves],
+  );
+
+  // Auth Bootstrap: #login= / #sync= Hash URL, Legacy-Data Migration, and Background Cloud Sync
+  useEffect(() => {
+    let cancelled = false;
+
+    const bootstrapAuth = async () => {
+      const hashMatch = window.location.hash.match(/(?:login|sync)=([A-Za-z0-9_-]{12,128})/);
+      if (hashMatch) {
+        const rawCode = normalizeUserToken(decodeURIComponent(hashMatch[1]));
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (isValidUserToken(rawCode)) {
+          try {
+            const targetUrl = sessionRef.current?.cloudUrl || DEFAULT_CLOUD_SYNC_URL;
+            const check = await fetchCloudAccount(targetUrl, rawCode);
+            const uid = check.userId || (await computeUserId(rawCode));
+            const nextSess: UserSession = {
+              token: rawCode,
+              userId: uid,
+              displayName: check.profile?.displayName?.trim() || '',
+              createdAt: check.profile?.createdAt || new Date().toISOString(),
+              cloudUrl: targetUrl,
+            };
+            if (!cancelled) {
+              await activateAuthenticatedSession(nextSess, check.exists ? check : undefined);
+              setToast({ message: 'Mit KinoVault User-Token angemeldet & synchronisiert ✓' });
+            }
+          } catch (err) {
+            if (!cancelled) {
+              setToast({
+                message: err instanceof Error ? err.message : 'Token-Login fehlgeschlagen.',
+              });
+            }
+          } finally {
+            if (!cancelled) setAuthBooting(false);
+          }
+          return;
+        }
+      }
+
+      if (!sessionRef.current && hasLegacyLocalData()) {
+        const legacyCode = readLegacySyncCode();
+        const token = isValidUserToken(legacyCode)
+          ? normalizeUserToken(legacyCode)
+          : generateSyncCode();
+        const userId = await computeUserId(token);
+        migrateLegacyDataToUser(userId);
+        const migratedSess: UserSession = {
+          token,
+          userId,
+          displayName: '',
+          createdAt: new Date().toISOString(),
+          cloudUrl: DEFAULT_CLOUD_SYNC_URL,
+        };
+        if (!cancelled) {
+          await activateAuthenticatedSession(migratedSess);
+          void registerCloudAccount(DEFAULT_CLOUD_SYNC_URL, token, {
+            snapshot: {
+              version: 2,
+              updatedAt: new Date().toISOString(),
+              entries: entriesRef.current,
+              customLists: customListsRef.current,
+              topFourIds: topFourIdsRef.current,
+              deletedIds: deletedIdsRef.current,
+              settings: settingsRef.current,
+            },
+            includeApiKeys: settingsRef.current.cloudSyncIncludeApiKeys,
+          }).catch(() => {});
           setToast({
-            message: err instanceof Error ? err.message : 'Cloud-Kopplung fehlgeschlagen.',
-          }),
-        );
-    } else if (settingsRef.current.cloudSyncEnabled && settingsRef.current.cloudSyncCode.trim()) {
-      void performCloudSyncRef.current().catch(() => {
-        // Silent background pull error on offline startup
-      });
-    }
+            message:
+              'Bestehende Daten wurden automatisch in deinen neuen User-Token-Account übernommen ✓',
+          });
+        }
+      } else if (sessionRef.current) {
+        void performCloudSyncRef.current().catch(() => {
+          // Silent background pull error on offline startup
+        });
+      }
+
+      if (!cancelled) setAuthBooting(false);
+    };
+
+    void bootstrapAuth();
 
     const triggerRefreshPull = () => {
-      if (!settingsRef.current.cloudSyncEnabled || !settingsRef.current.cloudSyncCode.trim()) {
-        return;
-      }
+      if (!sessionRef.current) return;
       if (Date.now() - lastCloudPullMsRef.current < 15000) return;
       void performCloudSyncRef.current().catch(() => {
         // Silent background error
@@ -523,22 +802,23 @@ export function App() {
     window.addEventListener('online', triggerRefreshPull);
     document.addEventListener('visibilitychange', onVis);
     return () => {
+      cancelled = true;
       window.removeEventListener('online', triggerRefreshPull);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, []);
+  }, [activateAuthenticatedSession]);
 
-  // Debounced live Cloud-Sync push after local edits
+  // Debounced live Cloud-Sync push after local edits (always active when logged in)
   useEffect(() => {
-    if (!settings.cloudSyncEnabled || !settings.cloudSyncCode.trim()) return;
+    if (!session) return;
     if (skipNextCloudPushRef.current) {
       skipNextCloudPushRef.current = false;
       return;
     }
 
     const timer = setTimeout(() => {
-      const code = settings.cloudSyncCode.trim().toUpperCase();
-      const url = settings.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL;
+      const code = session.token;
+      const url = session.cloudUrl || DEFAULT_CLOUD_SYNC_URL;
       const snap: CloudSyncSnapshot = {
         version: 2,
         updatedAt: new Date().toISOString(),
@@ -547,35 +827,24 @@ export function App() {
         topFourIds,
         deletedIds,
         settings,
+        profile: {
+          ...(session.displayName ? { displayName: session.displayName } : {}),
+          createdAt: session.createdAt,
+        },
       };
+      setCloudSyncStatus('syncing');
       void pushCloudSnapshot(url, code, snap, settings.cloudSyncIncludeApiKeys)
         .then(() => {
+          setCloudSyncStatus('idle');
           setSettings((prev) => ({ ...prev, cloudSyncLastAt: new Date().toISOString() }));
         })
         .catch(() => {
-          // Will retry on next edit or focus
+          setCloudSyncStatus('error');
         });
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [
-    entries,
-    customLists,
-    topFourIds,
-    deletedIds,
-    settings.cloudSyncEnabled,
-    settings.cloudSyncCode,
-    settings.cloudSyncUrl,
-    settings.cloudSyncIncludeApiKeys,
-    settings.preferredRatingSource,
-    settings.mySubscriptions,
-    settings.letterboxdUsername,
-    settings.anilistUsername,
-    settings.theme,
-    settings.seasonalTheme,
-    settings.seasonalThemeEnabled,
-    settings.mascotEnabled,
-  ]);
+  }, [session, entries, customLists, topFourIds, deletedIds, settings]);
 
   const activeSeason = useMemo(() => resolveActiveSeason(settings), [settings]);
 
@@ -1219,6 +1488,20 @@ export function App() {
 
   const currentDetailEntry = findEntryForItem(detailState.item);
 
+  if (authBooting) {
+    return (
+      <div className="auth-welcome-shell">
+        <div className="auth-welcome-card" style={{ textAlign: 'center', padding: '2.25rem' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>KinoVault wird geladen…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <WelcomeAuthScreen onAuthenticated={activateAuthenticatedSession} />;
+  }
+
   return (
     <div className="app-shell">
       <SeasonalOverlay season={activeSeason} particlesEnabled={settings.seasonalParticles} />
@@ -1393,6 +1676,28 @@ export function App() {
                 <span>Update v{updater.updateInfo.latestVersion}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              className="btn btn--sm btn--pill account-pill"
+              onClick={() => setAccountOpen(true)}
+              title={`Account: ${session.displayName || session.token} (Klicken zum Verwalten)`}
+            >
+              <User size={13} />
+              <span className="account-pill__label">
+                {session.displayName || formatShortToken(session.token)}
+              </span>
+              <span
+                className={`account-pill__dot ${
+                  cloudSyncStatus === 'syncing'
+                    ? 'account-pill__dot--syncing'
+                    : cloudSyncStatus === 'error'
+                      ? 'account-pill__dot--error'
+                      : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
 
             <button
               type="button"
@@ -1629,6 +1934,8 @@ export function App() {
               setSettingsOpen(false);
               setUpdateModalMode('changelog');
             }}
+            accountLabel={session.displayName || formatShortToken(session.token)}
+            onOpenAccountModal={() => setAccountOpen(true)}
             onClose={() => setSettingsOpen(false)}
             onUpdateSettings={updateSettings}
             onCloudSyncNow={performCloudSync}
@@ -1643,6 +1950,26 @@ export function App() {
               if (Array.isArray(restoredTop4)) setTopFourIds(restoredTop4);
               showToast(`${cleaned.length} Einträge wiederhergestellt.`);
             }}
+          />
+        )}
+
+        {accountOpen && session && (
+          <AccountModal
+            isOpen={accountOpen}
+            session={session}
+            lastSyncedAt={settings.cloudSyncLastAt}
+            entryCount={entries.length}
+            onClose={() => setAccountOpen(false)}
+            onUpdateDisplayName={handleUpdateDisplayName}
+            onSyncNow={() => performCloudSync()}
+            onSwitchAccount={async (nextSess, cloudRes) => {
+              await activateAuthenticatedSession(nextSess, cloudRes);
+              showToast(
+                `Angemeldet als ${nextSess.displayName || formatShortToken(nextSess.token)} ✓`,
+              );
+            }}
+            onRotateToken={handleRotateToken}
+            onLogout={handleLogout}
           />
         )}
 

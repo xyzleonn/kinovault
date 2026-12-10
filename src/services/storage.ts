@@ -3,10 +3,23 @@ import { CURATED_CATALOG } from '../data/catalog';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
 import { pruneTombstones } from '../utils/syncSnapshotMerge';
 
-const ENTRIES_KEY = 'kinovault-entries-v1';
-const SETTINGS_KEY = 'kinovault-settings-v1';
-const DELETED_KEY = 'kinovault-deleted-v1';
 const CLEANUP_MIGRATION_KEY = 'kinovault-cleaned-v1';
+
+let activeStorageUserId: string | null = null;
+
+export function setActiveStorageUserId(userId: string | null): void {
+  activeStorageUserId = userId ? userId.trim() : null;
+}
+
+export function getActiveStorageUserId(): string | null {
+  return activeStorageUserId;
+}
+
+export function getScopedStorageKey(suffix: string): string {
+  return activeStorageUserId
+    ? `kinovault:u:${activeStorageUserId}:${suffix}`
+    : `kinovault:anon:${suffix}`;
+}
 
 const STARTER_DEMO_IDS = new Set([
   'curated-dune-messiah',
@@ -180,7 +193,7 @@ export function loadEntriesWithDedupeInfo(): {
   cleanupSummary?: { removedCount: number; clearedNotesCount: number };
 } {
   try {
-    const raw = localStorage.getItem(ENTRIES_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('entries'));
     if (!raw) return { entries: [], removedCount: 0 };
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return { entries: [], removedCount: 0 };
@@ -263,8 +276,9 @@ export function loadEntries(): WatchlistEntry[] {
 }
 
 export function saveEntries(entries: WatchlistEntry[]): void {
+  if (!activeStorageUserId) return;
   try {
-    localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
+    localStorage.setItem(getScopedStorageKey('entries'), JSON.stringify(entries));
   } catch {
     // Ignore quota errors gracefully
   }
@@ -272,7 +286,7 @@ export function saveEntries(entries: WatchlistEntry[]): void {
 
 export function loadSettings(): AppSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('settings'));
     if (!raw) return DEFAULT_SETTINGS;
     const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as AppSettings;
     if (
@@ -290,8 +304,9 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(settings: AppSettings): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     localStorage.setItem('kinovault-theme', settings.theme);
+    if (!activeStorageUserId) return;
+    localStorage.setItem(getScopedStorageKey('settings'), JSON.stringify(settings));
   } catch {
     // Ignore storage errors
   }
@@ -420,7 +435,7 @@ export function exportBackupJson(
 
 export function loadDeletedIds(): Record<string, string> {
   try {
-    const raw = localStorage.getItem(DELETED_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey('deleted'));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, string>;
     return pruneTombstones(parsed);
@@ -430,8 +445,9 @@ export function loadDeletedIds(): Record<string, string> {
 }
 
 export function saveDeletedIds(map: Record<string, string>): void {
+  if (!activeStorageUserId) return;
   try {
-    localStorage.setItem(DELETED_KEY, JSON.stringify(pruneTombstones(map)));
+    localStorage.setItem(getScopedStorageKey('deleted'), JSON.stringify(pruneTombstones(map)));
   } catch {
     // Ignore storage quota errors
   }

@@ -16,9 +16,9 @@ contextBridge.exposeInMainWorld('kinovault', {
 
   // Auto File Backup in ~/Library/Application Support/KinoVault/
   writeAutoBackup: (snapshot) => ipcRenderer.invoke('kinovault:write-auto-backup', snapshot),
-  readAutoBackup: () => ipcRenderer.invoke('kinovault:read-auto-backup'),
-  getBackupInfo: () => ipcRenderer.invoke('kinovault:get-backup-info'),
-  revealBackupInFinder: () => ipcRenderer.invoke('kinovault:reveal-backup'),
+  readAutoBackup: (userId) => ipcRenderer.invoke('kinovault:read-auto-backup', userId),
+  getBackupInfo: (userId) => ipcRenderer.invoke('kinovault:get-backup-info', userId),
+  revealBackupInFinder: (userId) => ipcRenderer.invoke('kinovault:reveal-backup', userId),
 
   // Native macOS Notifications
   sendNotification: (payload) => ipcRenderer.invoke('kinovault:notify', payload),

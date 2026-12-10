@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   Check,
   Cloud,
-  Copy,
   Download,
   ExternalLink,
   FolderOpen,
@@ -17,6 +16,7 @@ import {
   Star,
   Trash2,
   Upload,
+  User,
   X,
 } from 'lucide-react';
 import type {
@@ -32,12 +32,7 @@ import { SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
 import { testOmdbApiKey, testTmdbApiKey } from '../services/mediaApi';
 import { testGeminiApiKey } from '../services/aiCurator';
 import { exportBackupJson, parseBackupJson } from '../services/storage';
-import {
-  buildPairingUrl,
-  DEFAULT_CLOUD_SYNC_URL,
-  generateSyncCode,
-} from '../services/cloudSyncService';
-import { renderQrSvgDataUrl } from '../utils/qrCode';
+import { DEFAULT_CLOUD_SYNC_URL } from '../services/cloudSyncService';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import { SEASONAL_THEME_OPTIONS } from '../utils/seasons';
 import { formatGermanDate } from '../utils/formatters';
@@ -61,6 +56,8 @@ interface SettingsModalProps {
   onCheckUpdates?: () => void;
   onOpenUpdateModal?: () => void;
   onOpenChangelog?: () => void;
+  accountLabel?: string;
+  onOpenAccountModal?: () => void;
   onClose: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onRestoreBackup: (entries: WatchlistEntry[], customLists?: CustomList[], topFourIds?: string[]) => void;
@@ -88,6 +85,8 @@ export function SettingsModal({
   onCheckUpdates,
   onOpenUpdateModal,
   onOpenChangelog,
+  accountLabel,
+  onOpenAccountModal,
   onClose,
   onUpdateSettings,
   onRestoreBackup,
@@ -121,38 +120,10 @@ export function SettingsModal({
     updatedAt?: string;
   } | null>(null);
 
-  const [syncCodeDraft, setSyncCodeDraft] = useState(settings.cloudSyncCode || '');
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudMsg, setCloudMsg] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
-
-  useEffect(() => {
-    setSyncCodeDraft(settings.cloudSyncCode || '');
-  }, [settings.cloudSyncCode]);
 
   const effectiveSyncUrl = settings.cloudSyncUrl || DEFAULT_CLOUD_SYNC_URL;
-  const pairingUrl = settings.cloudSyncCode
-    ? buildPairingUrl(effectiveSyncUrl, settings.cloudSyncCode)
-    : '';
-
-  useEffect(() => {
-    if (!isOpen || !settings.cloudSyncEnabled || !pairingUrl) {
-      setQrDataUrl('');
-      return;
-    }
-    let cancelled = false;
-    void renderQrSvgDataUrl(pairingUrl)
-      .then((uri) => {
-        if (!cancelled) setQrDataUrl(uri);
-      })
-      .catch(() => {
-        if (!cancelled) setQrDataUrl('');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, settings.cloudSyncEnabled, pairingUrl]);
 
   const desktopBridge = (
     window as unknown as {
@@ -543,168 +514,87 @@ export function SettingsModal({
           )}
         </div>
 
-        {/* Cloud Sync & Mobile PWA Pairing */}
+        {/* Cloud Sync & Account Token */}
         <div className="panel-box">
           <h2>
-            <Smartphone size={15} /> Handy &amp; Cloud-Sync (Android App &amp; iPhone PWA)
+            <Smartphone size={15} /> Account &amp; Cloud-Sync (Handy, Desktop &amp; Browser)
           </h2>
           <p style={{ margin: '0 0 0.8rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Synchronisiere Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 &amp; eigene Listen automatisch
-            zwischen Desktop, Android App und iPhone über <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>.
+            Deine Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 &amp; Listen sind über dein
+            persönliches User-Token automatisch auf{' '}
+            <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong> synchronisiert.
           </p>
 
-          {!settings.cloudSyncEnabled || !settings.cloudSyncCode ? (
-            <div style={{ display: 'grid', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  disabled={cloudBusy}
-                  onClick={async () => {
-                    const freshCode = generateSyncCode();
-                    setSyncCodeDraft(freshCode);
-                    onUpdateSettings({
-                      cloudSyncEnabled: true,
-                      cloudSyncCode: freshCode,
-                      cloudSyncUrl: effectiveSyncUrl,
-                    });
-                    setCloudBusy(true);
-                    setCloudMsg(null);
-                    try {
-                      await onCloudSyncNow?.(freshCode, effectiveSyncUrl);
-                      setCloudMsg('Cloud-Vault erstellt & aktuelle Bibliothek hochgeladen ✓');
-                    } catch (err) {
-                      setCloudMsg(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
-                    } finally {
-                      setCloudBusy(false);
-                    }
-                  }}
-                >
-                  <Cloud size={15} /> Cloud-Sync aktivieren &amp; QR-Code erzeugen
-                </button>
-              </div>
-
-              <div className="cloud-manual-pair">
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Vorhandenen Sync-Code eingeben (KV-XXXX-...)"
-                  value={syncCodeDraft}
-                  onChange={(e) => setSyncCodeDraft(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  disabled={cloudBusy || syncCodeDraft.trim().length < 12}
-                  onClick={async () => {
-                    const cleanCode = syncCodeDraft.trim().toUpperCase();
-                    onUpdateSettings({
-                      cloudSyncEnabled: true,
-                      cloudSyncCode: cleanCode,
-                      cloudSyncUrl: effectiveSyncUrl,
-                    });
-                    setCloudBusy(true);
-                    setCloudMsg(null);
-                    try {
-                      await onCloudSyncNow?.(cleanCode, effectiveSyncUrl);
-                      setCloudMsg('Mit vorhandenem Cloud-Vault verbunden & synchronisiert ✓');
-                    } catch (err) {
-                      setCloudMsg(err instanceof Error ? err.message : 'Verbindung fehlgeschlagen.');
-                    } finally {
-                      setCloudBusy(false);
-                    }
-                  }}
-                >
-                  Verbinden
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="cloud-sync-active">
-              <div className="cloud-sync-qr-wrap">
-                {qrDataUrl ? (
-                  <div className="qr-card">
-                    <img
-                      src={qrDataUrl}
-                      alt="QR-Code zum Koppeln des Smartphones mit KinoVault"
-                      width={168}
-                      height={168}
-                    />
-                  </div>
-                ) : null}
-                <div className="cloud-sync-meta">
-                  <div className="cloud-sync-code-row">
-                    <code>{settings.cloudSyncCode}</code>
-                    <button
-                      type="button"
-                      className="btn btn--sm"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(pairingUrl);
-                        setCopiedLink(true);
-                        setTimeout(() => setCopiedLink(false), 2200);
-                      }}
-                    >
-                      {copiedLink ? <Check size={13} /> : <Copy size={13} />}
-                      {copiedLink ? 'Kopiert ✓' : 'Link kopieren'}
-                    </button>
-                  </div>
-
-                  <p style={{ margin: '0.45rem 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    <strong>Einrichten:</strong> Auf <strong>Android</strong> die offizielle{' '}
-                    <strong>.apk</strong> (über GitHub Releases) installieren und Sync-Code eingeben oder QR
-                    scannen; auf <strong>iPhone / iPad</strong> per Kamera scannen → in Safari{' '}
-                    <em>Teilen → „Zum Home-Bildschirm“</em>.
-                  </p>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-                    <button
-                      type="button"
-                      className="btn btn--sm btn--primary"
-                      disabled={cloudBusy}
-                      onClick={async () => {
-                        setCloudBusy(true);
-                        setCloudMsg(null);
-                        try {
-                          await onCloudSyncNow?.();
-                          setCloudMsg('Cloud-Sync erfolgreich abgeschlossen ✓');
-                        } catch (err) {
-                          setCloudMsg(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
-                        } finally {
-                          setCloudBusy(false);
-                        }
-                      }}
-                    >
-                      <RefreshCw size={13} className={cloudBusy ? 'spin' : ''} /> Jetzt synchronisieren
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--sm"
-                      onClick={() => {
-                        onUpdateSettings({ cloudSyncEnabled: false });
-                        setCloudMsg('Cloud-Sync auf diesem Gerät pausiert.');
-                      }}
-                    >
-                      Trennen
-                    </button>
-                    {settings.cloudSyncLastAt && (
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                        Zuletzt: {formatGermanDate(settings.cloudSyncLastAt)}
-                      </span>
-                    )}
-                  </div>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0.7rem 0.85rem',
+              borderRadius: '12px',
+              background: 'rgba(255, 255, 255, 0.03)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+              <User size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+                  {accountLabel || 'Aktiver User-Token Account'}
                 </div>
+                {settings.cloudSyncLastAt && (
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    Zuletzt synchronisiert: {formatGermanDate(settings.cloudSyncLastAt)}
+                  </div>
+                )}
               </div>
-
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.65rem' }}>
-                <input
-                  type="checkbox"
-                  checked={settings.cloudSyncIncludeApiKeys}
-                  onChange={(e) => onUpdateSettings({ cloudSyncIncludeApiKeys: e.target.checked })}
-                />
-                Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren
-              </label>
             </div>
-          )}
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+              <button
+                type="button"
+                className="btn btn--sm"
+                disabled={cloudBusy}
+                onClick={async () => {
+                  setCloudBusy(true);
+                  setCloudMsg(null);
+                  try {
+                    await onCloudSyncNow?.();
+                    setCloudMsg('Cloud-Sync erfolgreich abgeschlossen ✓');
+                  } catch (err) {
+                    setCloudMsg(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
+                  } finally {
+                    setCloudBusy(false);
+                  }
+                }}
+              >
+                <RefreshCw size={13} className={cloudBusy ? 'spin' : ''} /> Jetzt syncen
+              </button>
+              {onOpenAccountModal && (
+                <button
+                  type="button"
+                  className="btn btn--sm btn--primary"
+                  onClick={() => {
+                    onClose();
+                    onOpenAccountModal();
+                  }}
+                >
+                  <Cloud size={13} /> Account &amp; Token verwalten →
+                </button>
+              )}
+            </div>
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.7rem' }}>
+            <input
+              type="checkbox"
+              checked={settings.cloudSyncIncludeApiKeys}
+              onChange={(e) => onUpdateSettings({ cloudSyncIncludeApiKeys: e.target.checked })}
+            />
+            Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren
+          </label>
 
           {cloudMsg && (
             <p style={{ margin: '0.6rem 0 0', fontSize: '0.82rem', color: 'var(--accent)' }}>{cloudMsg}</p>
