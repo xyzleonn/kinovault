@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Vollständige Empfehlungs-Reihen:** Empfehlungen in allen Kategorien enden nicht mehr abrupt mit einer unvollständigen Kartenreihe. Initiale Anzeige, Skeletons und Nachlade-Schritte richten sich nach den tatsächlich sichtbaren Grid-Spalten.
+- **Watchlist-Pagination verbessert:** Auch „Meine Liste“ lädt jetzt in vollständigen Kartenreihen nach.
+- **Robuste Spaltenmessung:** Eine permanente, unsichtbare Grid-Probe verhindert, dass andere gleichzeitig gemountete Ansichten die Spaltenmessung verfälschen. Gemeinsame CSS-Variablen halten Layout und Messung synchron.
+
+### 🇬🇧 English
+- **Complete recommendation rows:** Recommendations across all categories no longer stop abruptly with a partially filled row. Initial results, skeletons, and pagination batches follow the grid columns actually rendered.
+- **Improved watchlist pagination:** “My List” now loads complete rows as well.
+- **Reliable column measurement:** A permanent, invisible grid probe prevents other simultaneously mounted views from skewing column measurements. Shared CSS variables keep layout and measurements in sync.
+
+---
+
 ## [1.3.0] — 2026-12-10
 
 ### ⚡ Performance & Architektur

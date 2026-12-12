@@ -79,6 +79,13 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
+
+  /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
+  --content-max-width: 1420px;
+  --media-grid-min-card: 195px;
+  --media-grid-gap: 1.15rem;
+  /* 0 = auto-fill, > 0 = columns forced by a mobile media query */
+  --media-grid-forced-columns: 0;
 }
 
 :root[data-theme='dark'] {
@@ -162,7 +169,7 @@ a {
 }
 
 .topbar-inner {
-  max-width: 1420px;
+  max-width: var(--content-max-width);
   margin: 0 auto;
   padding: 0.75rem 1.25rem;
   display: flex;
@@ -275,7 +282,7 @@ a {
 }
 
 .main-content {
-  max-width: 1420px;
+  max-width: var(--content-max-width);
   width: 100%;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 4rem;
@@ -664,8 +671,17 @@ a,
 
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 1.15rem;
+  grid-template-columns: repeat(auto-fill, minmax(var(--media-grid-min-card), 1fr));
+  gap: var(--media-grid-gap);
+}
+
+/* Invisible probe measured by useDiscoverColumns (src/hooks/useDiscoverFeed.ts) */
+.grid-column-probe {
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .section-header {
@@ -5210,6 +5226,10 @@ button.histogram-col:hover .histogram-fill {
 }
 
 @media (max-width: 768px) {
+  :root {
+    --media-grid-forced-columns: 2;
+  }
+
   .topbar {
     padding-top: env(safe-area-inset-top);
   }

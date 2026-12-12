@@ -9,6 +9,7 @@ import type {
   WatchlistEntry,
   WatchStatus,
 } from '../types/media';
+import { useDiscoverColumns } from '../hooks/useDiscoverFeed';
 import { MediaCard } from './MediaCard';
 import { WatchlistFilterBar } from './WatchlistFilterBar';
 import { CustomListsStrip, TopFourShowcase } from './ListsPanel';
@@ -22,7 +23,8 @@ import {
   type WatchlistFilterState,
 } from '../utils/filterSort';
 
-const WATCHLIST_PAGE_SIZE = 40;
+// Target chunk size; rounded up to complete grid rows so no ragged row appears.
+const WATCHLIST_PAGE_TARGET = 40;
 const NOOP = () => {};
 
 interface WatchlistViewProps {
@@ -77,7 +79,12 @@ export function WatchlistView({
       sortDir: saved.sortDir,
     };
   });
-  const [visibleCount, setVisibleCount] = useState(WATCHLIST_PAGE_SIZE);
+  const { columns } = useDiscoverColumns();
+  const watchlistPageSize = useMemo(
+    () => Math.ceil(WATCHLIST_PAGE_TARGET / columns) * columns,
+    [columns],
+  );
+  const [visibleCount, setVisibleCount] = useState(watchlistPageSize);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -85,8 +92,8 @@ export function WatchlistView({
   }, [filterState.sortBy, filterState.sortDir]);
 
   useEffect(() => {
-    setVisibleCount(WATCHLIST_PAGE_SIZE);
-  }, [activeListId, filterState]);
+    setVisibleCount(watchlistPageSize);
+  }, [activeListId, filterState, watchlistPageSize]);
 
   const updateFilterState = useCallback((patch: Partial<WatchlistFilterState>) => {
     setFilterState((prev) => ({ ...prev, ...patch }));
@@ -168,14 +175,14 @@ export function WatchlistView({
     const observer = new IntersectionObserver(
       (obsEntries) => {
         if (obsEntries.some((e) => e.isIntersecting)) {
-          setVisibleCount((prev) => Math.min(filtered.length, prev + WATCHLIST_PAGE_SIZE));
+          setVisibleCount((prev) => Math.min(filtered.length, prev + watchlistPageSize));
         }
       },
       { rootMargin: '500px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMoreItems, filtered.length]);
+  }, [hasMoreItems, filtered.length, watchlistPageSize]);
 
   const lang = settings.language;
 

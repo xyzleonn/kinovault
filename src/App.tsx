@@ -1873,6 +1873,8 @@ export function App() {
       </header>
 
       <main className="main-content">
+        {/* Hidden probe so column measurement never depends on which view is mounted. */}
+        <div className="media-grid grid-column-probe" aria-hidden="true" />
         {updater.hasVisibleUpdate && !updater.bannerDismissed && updater.updateInfo && (
           <div className="update-banner" role="region" aria-label="App-Update verfügbar">
             <div className="update-banner__text">

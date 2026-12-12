@@ -31,28 +31,112 @@ interface UseDiscoverFeedOptions {
   fetchPage?: (state: DiscoverPageCursor) => Promise<DiscoverPageResult>;
 }
 
-export function useCompactCount(): { compactCount: number; isMobile: boolean } {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 768px)').matches
-      : false,
+const COMPACT_ROWS = 2;
+
+function resolveCssLength(raw: string, fallback: number): number {
+  const match = raw.trim().match(/^(-?\d*\.?\d+)(px|rem|em)?$/);
+  if (!match) return fallback;
+  const value = Number.parseFloat(match[1]);
+  if (!Number.isFinite(value)) return fallback;
+  if (match[2] === 'rem' || match[2] === 'em') {
+    const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return value * rootFontSize;
+  }
+  return value;
+}
+
+function getRootPixelVar(name: string, fallback: number): number {
+  if (typeof document === 'undefined') return fallback;
+  return resolveCssLength(
+    getComputedStyle(document.documentElement).getPropertyValue(name),
+    fallback,
   );
+}
+
+function readRenderedGridColumns(): number | null {
+  if (typeof document === 'undefined') return null;
+  // The dedicated probe in App.tsx always exists and matches the content width,
+  // so measuring never depends on which view (or grid) is currently mounted.
+  const grid =
+    document.querySelector<HTMLElement>('.main-content .grid-column-probe') ??
+    document.querySelector<HTMLElement>('.main-content .media-grid');
+  if (!grid) return null;
+  const tracks = getComputedStyle(grid).gridTemplateColumns;
+  if (!tracks || tracks === 'none') return null;
+  const count = tracks.trim().split(/\s+/).filter(Boolean).length;
+  return count > 0 ? count : null;
+}
+
+// Fallback for the first render, before a grid is mounted: derive the column
+// count from the same CSS custom properties the grid uses.
+function estimateGridColumns(): number {
+  if (typeof window === 'undefined') return 6;
+
+  const forcedColumns = getRootPixelVar('--media-grid-forced-columns', 0);
+  if (forcedColumns >= 1) return Math.round(forcedColumns);
+
+  const main = document.querySelector<HTMLElement>('.main-content');
+  const minCard = getRootPixelVar('--media-grid-min-card', 195);
+  const gap = getRootPixelVar('--media-grid-gap', 18.4);
+  let contentWidth: number;
+
+  if (main) {
+    const style = getComputedStyle(main);
+    contentWidth = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  } else {
+    contentWidth = Math.min(window.innerWidth, getRootPixelVar('--content-max-width', 1420)) - 40;
+  }
+
+  const columns = Math.floor((contentWidth + gap) / (minCard + gap));
+  return Math.max(2, columns);
+}
+
+export function useDiscoverColumns(): { columns: number; isMobile: boolean } {
+  const [columns, setColumns] = useState(estimateGridColumns);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia('(max-width: 768px)');
-    const onChange = () => setIsMobile(mql.matches);
-    onChange();
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', onChange);
-      return () => mql.removeEventListener('change', onChange);
-    }
-    mql.addListener(onChange);
-    return () => mql.removeListener(onChange);
+    if (typeof window === 'undefined') return;
+
+    const recompute = () => {
+      setColumns(readRenderedGridColumns() ?? estimateGridColumns());
+    };
+    recompute();
+
+    window.addEventListener('resize', recompute);
+
+    const main = document.querySelector<HTMLElement>('.main-content');
+    let lastWidth = 0;
+    const observer =
+      main && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (width !== lastWidth) {
+              lastWidth = width;
+              recompute();
+            }
+          })
+        : null;
+    if (main) observer?.observe(main);
+
+    return () => {
+      window.removeEventListener('resize', recompute);
+      observer?.disconnect();
+    };
   }, []);
 
+  // The mobile layout is defined by its forced 2-column grid, so deriving
+  // this from the measured grid keeps CSS as the single source of truth.
+  return { columns, isMobile: columns <= 2 };
+}
+
+export function useCompactCount(): { compactCount: number; columns: number; isMobile: boolean } {
+  const { columns, isMobile } = useDiscoverColumns();
+
   return {
-    compactCount: isMobile ? 6 : 10,
+    // Always fill complete grid rows instead of leaving a ragged last row.
+    // Mobile keeps at least 6 cards (even when only 2 columns fit).
+    compactCount: isMobile ? Math.max(6, columns * COMPACT_ROWS) : columns * COMPACT_ROWS,
+    columns,
     isMobile,
   };
 }
@@ -69,9 +153,14 @@ export function useDiscoverFeed({
   scoreBatch,
   fetchPage,
 }: UseDiscoverFeedOptions) {
-  const { compactCount, isMobile } = useCompactCount();
+  const { compactCount, columns } = useCompactCount();
+  // Reveal/paginate in whole grid rows so no ragged row appears while expanding.
+  const batchStep = useMemo(
+    () => Math.ceil(batchSize / Math.max(1, columns)) * Math.max(1, columns),
+    [batchSize, columns],
+  );
   const [expanded, setExpanded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(compactCount + batchSize);
+  const [visibleCount, setVisibleCount] = useState(compactCount + batchStep);
   const [autoBatchesUsed, setAutoBatchesUsed] = useState(0);
   const [fetchedBatches, setFetchedBatches] = useState<MediaItem[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -116,9 +205,9 @@ export function useDiscoverFeed({
     loadingRef.current = false;
     pendingRevealRef.current = false;
     setAutoBatchesUsed(0);
-    setVisibleCount(compactCount + batchSize);
+    setVisibleCount(compactCount + batchStep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetKey, hasMoreInitial, compactCount, batchSize]);
+  }, [resetKey, hasMoreInitial, compactCount, batchStep]);
 
   // Keep seed list scored/deduped cleanly; fetched batches remain append-only so cards never jump
   const seedEntries = useMemo<DiscoverFeedEntry[]>(() => {
@@ -199,7 +288,7 @@ export function useDiscoverFeed({
       setHasMore(moreAvailable);
       if (pendingRevealRef.current) {
         pendingRevealRef.current = false;
-        setVisibleCount((v) => v + batchSize);
+        setVisibleCount((v) => v + batchStep);
         setAutoBatchesUsed((b) => b + 1);
       }
     } catch {
@@ -208,7 +297,7 @@ export function useDiscoverFeed({
       loadingRef.current = false;
       setLoadingMore(false);
     }
-  }, [batchSize]);
+  }, [batchStep]);
 
   // Background prefetch buffer while expanded so scrolling stays instant
   useEffect(() => {
@@ -232,7 +321,7 @@ export function useDiscoverFeed({
         if (autoBatchesRef.current >= maxAutoBatches) return;
 
         if (filteredEntries.length > visibleCount) {
-          setVisibleCount((v) => v + batchSize);
+          setVisibleCount((v) => v + batchStep);
           setAutoBatchesUsed((b) => b + 1);
         } else if (hasMore && !loadingRef.current && fetchPageRef.current) {
           pendingRevealRef.current = true;
@@ -251,7 +340,7 @@ export function useDiscoverFeed({
     maxAutoBatches,
     filteredEntries.length,
     visibleCount,
-    batchSize,
+    batchStep,
     hasMore,
     fetchNextPage,
   ]);
@@ -259,28 +348,28 @@ export function useDiscoverFeed({
   const expand = useCallback(() => {
     setExpanded(true);
     setAutoBatchesUsed(0);
-    setVisibleCount((v) => Math.max(v, compactCount + batchSize));
-    if (hasMore && filteredEntries.length < compactCount + batchSize * 2) {
+    setVisibleCount((v) => Math.max(v, compactCount + batchStep));
+    if (hasMore && filteredEntries.length < compactCount + batchStep * 2) {
       void fetchNextPage();
     }
-  }, [compactCount, batchSize, hasMore, filteredEntries.length, fetchNextPage]);
+  }, [compactCount, batchStep, hasMore, filteredEntries.length, fetchNextPage]);
 
   const collapse = useCallback(() => {
     setExpanded(false);
     setAutoBatchesUsed(0);
-    setVisibleCount(compactCount + batchSize);
+    setVisibleCount(compactCount + batchStep);
     pendingRevealRef.current = false;
-  }, [compactCount, batchSize]);
+  }, [compactCount, batchStep]);
 
   const loadMoreManual = useCallback(() => {
     setAutoBatchesUsed(0);
     if (filteredEntries.length > visibleCount) {
-      setVisibleCount((v) => v + batchSize);
+      setVisibleCount((v) => v + batchStep);
     } else if (hasMore && !loadingRef.current && fetchPageRef.current) {
       pendingRevealRef.current = true;
       void fetchNextPage();
     }
-  }, [filteredEntries.length, visibleCount, batchSize, hasMore, fetchNextPage]);
+  }, [filteredEntries.length, visibleCount, batchStep, hasMore, fetchNextPage]);
 
   const visibleEntries = useMemo(() => {
     const limit = expanded ? visibleCount : compactCount;
@@ -295,7 +384,8 @@ export function useDiscoverFeed({
     hasMore,
     isAutoPaused,
     compactCount,
-    isMobile,
+    columns,
+    batchStep,
     expand,
     collapse,
     loadMoreManual,

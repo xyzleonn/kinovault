@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.5.1",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.5.1 — Vollständige Empfehlungs-Reihen & saubere Grid-Pagination",
+      "summary": "Empfehlungs- und Watchlist-Kategorien zeigen jetzt vollständige Kartenreihen. Die Spaltenmessung ist stabil und unabhängig von der aktuell geöffneten Ansicht.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Keine abrupt endenden Empfehlungen mehr: Die initiale Anzahl, Skeletons und Nachlade-Schritte richten sich nach den tatsächlich dargestellten Grid-Spalten — in allen Kategorien."
+        },
+        {
+          "type": "improvement",
+          "text": "Watchlist lädt jetzt in vollständigen Reihen nach. Eine permanente, unsichtbare Grid-Probe verhindert, dass andere gleichzeitig gemountete Grids die Spaltenmessung verfälschen."
+        }
+      ]
+    },
+    {
       "version": "1.5.0",
       "date": "2026-12-12",
       "title": "KinoVault v1.5.0 — Geführtes Onboarding, Interessen-Filter & Beliebtheits-Ranking",

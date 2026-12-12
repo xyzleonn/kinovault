@@ -684,7 +684,8 @@ export function DiscoverView({
       loadingMore={forYouFeed.loadingMore}
       hasMore={forYouFeed.hasMore}
       isAutoPaused={forYouFeed.isAutoPaused}
-      isMobile={forYouFeed.isMobile}
+      gridColumns={forYouFeed.columns}
+      loadMoreStep={forYouFeed.batchStep}
       focusedMode={focusedMode}
       onExpand={() => openCategoryFocus('for-you')}
       onCollapse={forYouFeed.collapse}
@@ -733,7 +734,8 @@ export function DiscoverView({
       loadingMore={moviesTvFeed.loadingMore}
       hasMore={moviesTvFeed.hasMore}
       isAutoPaused={moviesTvFeed.isAutoPaused}
-      isMobile={moviesTvFeed.isMobile}
+      gridColumns={moviesTvFeed.columns}
+      loadMoreStep={moviesTvFeed.batchStep}
       focusedMode={focusedMode}
       onExpand={() => openCategoryFocus('movies-tv')}
       onCollapse={moviesTvFeed.collapse}
@@ -772,7 +774,8 @@ export function DiscoverView({
       loadingMore={animeFeed.loadingMore}
       hasMore={animeFeed.hasMore}
       isAutoPaused={animeFeed.isAutoPaused}
-      isMobile={animeFeed.isMobile}
+      gridColumns={animeFeed.columns}
+      loadMoreStep={animeFeed.batchStep}
       focusedMode={focusedMode}
       onExpand={() => openCategoryFocus('anime')}
       onCollapse={animeFeed.collapse}

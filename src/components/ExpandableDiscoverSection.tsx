@@ -15,7 +15,8 @@ interface ExpandableDiscoverSectionProps {
   loadingMore: boolean;
   hasMore: boolean;
   isAutoPaused: boolean;
-  isMobile: boolean;
+  gridColumns: number;
+  loadMoreStep: number;
   focusedMode?: boolean;
   emptyMessage?: string;
   onExpand: () => void;
@@ -39,7 +40,8 @@ export function ExpandableDiscoverSection({
   loadingMore,
   hasMore,
   isAutoPaused,
-  isMobile,
+  gridColumns,
+  loadMoreStep,
   focusedMode = false,
   emptyMessage = 'Aktuell keine Titel in dieser Kategorie gefunden.',
   onExpand,
@@ -62,7 +64,7 @@ export function ExpandableDiscoverSection({
     sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const skeletonCount = isMobile ? 4 : 5;
+  const skeletonCount = Math.max(1, gridColumns);
 
   return (
     <section
@@ -168,7 +170,7 @@ export function ExpandableDiscoverSection({
                     </>
                   ) : (
                     <>
-                      Weiter endlos laden (+12) <ChevronDown size={15} />
+                      Weiter endlos laden (+{loadMoreStep}) <ChevronDown size={15} />
                     </>
                   )}
                 </button>
