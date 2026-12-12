@@ -76,9 +76,10 @@ jobs:
             Start-Sleep -Seconds 5
           }
 
-          if (-not $releaseExists) {
-            gh release create $tag --repo "${{ github.repository }}" --title "KinoVault $tag" --notes "Automated release $tag"
-          }
+           if (-not $releaseExists) {
+             $preReleaseFlag = if ($tag.Contains("-")) { "--prerelease" } else { "" }
+             gh release create $tag --repo "${{ github.repository }}" --title "KinoVault $tag" --notes "Automated release $tag" $preReleaseFlag
+           }
 
           gh release upload $tag $exe.FullName $zip.FullName --repo "${{ github.repository }}" --clobber
 
