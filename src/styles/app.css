@@ -85,12 +85,12 @@
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
   /* Fixed 1420px kept ultrawide windows static: grow with the viewport
-     above ~1614px (88vw), capped at 1760px; unchanged at <=1440px. */
-  --content-max-width: clamp(1420px, 88vw, 1760px);
+     above ~1614px (88vw) up to ultrawide widths; unchanged at <=1440px. */
+  --content-max-width: clamp(1420px, 88vw, 3200px);
   /* Fluid up to very wide windows: the 195px cap made every token pegged
      above ~1445px viewport, so resizing there showed no scaling at all. */
-  --media-grid-min-card: clamp(160px, 13.5vw, 260px);
-  --media-grid-gap: clamp(0.8rem, 1.1vw, 1.5rem);
+  --media-grid-min-card: clamp(160px, 13.5vw, 420px);
+  --media-grid-gap: clamp(0.8rem, 1.1vw, 2.5rem);
   /* 0 = auto-fill, > 0 = columns forced by a mobile media query */
   --media-grid-forced-columns: 0;
 }
@@ -208,7 +208,7 @@ a {
 .topbar-inner {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 0.75rem clamp(0.75rem, 2vw, 1.75rem);
+  padding: 0.75rem clamp(0.75rem, 2vw, 3rem);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -326,7 +326,7 @@ a {
   min-width: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 1.5rem clamp(0.9rem, 2vw, 1.75rem) 4rem;
+  padding: 1.5rem clamp(0.9rem, 2vw, 3rem) 4rem;
   flex: 1;
 }
 
@@ -567,7 +567,7 @@ a {
 .hero-body {
   position: relative;
   z-index: 2;
-  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.25rem) 2rem;
+  padding: clamp(1.25rem, 3vw, 3rem) clamp(1rem, 3vw, 3rem) 2rem;
   width: 100%;
   min-width: 0;
   max-width: 720px;
@@ -591,7 +591,7 @@ a {
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.6vw, 3.75rem);
+  font-size: clamp(1.85rem, 3.6vw, 7rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.08;
@@ -973,7 +973,7 @@ a {
 .section-title {
   font-family: var(--font-display);
   /* Fluid above 1440px (1.5vw reaches 1.35rem there); unchanged below. */
-  font-size: clamp(1.35rem, 1.5vw, 1.85rem);
+  font-size: clamp(1.35rem, 1.5vw, 3.2rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
@@ -1649,7 +1649,7 @@ dialog[open]:where(:not([data-closing])) {
 .detail-heading {
   margin: 0.35rem 0 0.4rem;
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.5vw, 1.95rem);
+  font-size: clamp(1.35rem, 2.5vw, 2.6rem);
   font-weight: 700;
   line-height: 1.15;
   color: var(--text-primary);
@@ -2882,7 +2882,7 @@ dialog[open]:where(:not([data-closing])) {
 .pick-winner-card__title {
   margin: 0.55rem 0 0.4rem;
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-size: clamp(1.4rem, 2.5vw, 2.6rem);
 }
 
 .pick-winner-card__title span {
