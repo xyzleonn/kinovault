@@ -5241,10 +5241,13 @@ button.histogram-col:hover .histogram-fill {
 
 /* ==================== iPhone PWA & Mobile Bottom Navigation ==================== */
 .mobile-bottom-nav,
-.mobile-only-btn,
 .detail-mobile-bar,
 .rolly-backdrop,
 .mobile-function-menu-dialog {
+  display: none;
+}
+
+.mobile-function-menu-trigger {
   display: none;
 }
 
@@ -5267,28 +5270,18 @@ button.histogram-col:hover .histogram-fill {
   }
 
   .topbar-inner {
+    width: 100%;
     padding: 0.5rem 0.7rem;
     gap: 0.35rem;
     flex-wrap: nowrap;
   }
 
   .topbar-actions {
-    gap: 0.28rem;
-    min-width: 0;
-    flex-shrink: 1;
-  }
-
-  .topbar-actions .btn--icon,
-  .topbar-actions .season-toggle-pill {
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    padding: 0;
-    justify-content: center;
-    flex-shrink: 0;
+    display: none;
   }
 
   .brand {
+    min-width: 0;
     gap: 0.42rem;
   }
 
@@ -5309,18 +5302,6 @@ button.histogram-col:hover .histogram-fill {
     font-size: 0.98rem;
   }
 
-  .lb-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.35rem;
-    max-width: 118px;
-    min-width: 0;
-    padding: 0.36rem 0.6rem;
-    font-size: 0.76rem;
-    overflow: hidden;
-  }
-
   .hero-eyebrow {
     font-size: 0.68rem;
     padding: 0.22rem 0.6rem;
@@ -5330,13 +5311,14 @@ button.histogram-col:hover .histogram-fill {
     display: none;
   }
 
-  .mobile-only-btn {
+  .mobile-function-menu-trigger {
     display: inline-flex;
-  }
-
-  /* Mobile functions live in the central menu; keep only its trigger beside the brand. */
-  .topbar-actions > :not(.mobile-function-menu-trigger) {
-    display: none;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+    flex: 0 0 44px;
   }
 
   .mobile-function-menu-dialog[open] {
@@ -5410,10 +5392,6 @@ button.histogram-col:hover .histogram-fill {
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.76rem;
-  }
-
-  .season-toggle-label {
-    display: none;
   }
 
   .main-content {

@@ -1778,6 +1778,19 @@ export function App() {
             </button>
           </nav>
 
+          <button
+            ref={mobileMenuTriggerRef}
+            type="button"
+            className="btn btn--icon mobile-function-menu-trigger"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-function-menu"
+            aria-label={tx(settings.language, 'Funktionsmenü öffnen', 'Open function menu')}
+            title={tx(settings.language, 'Funktionsmenü', 'Function menu')}
+          >
+            <Menu size={17} />
+          </button>
+
           <div className="topbar-actions">
             <button
               type="button"
@@ -1835,19 +1848,6 @@ export function App() {
                 <RefreshCw size={16} className={quickSyncing ? 'spin' : ''} />
               </button>
             )}
-
-            <button
-              ref={mobileMenuTriggerRef}
-              type="button"
-              className="btn btn--icon mobile-only-btn mobile-function-menu-trigger"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-function-menu"
-              aria-label={tx(settings.language, 'Funktionsmenü öffnen', 'Open function menu')}
-              title={tx(settings.language, 'Funktionsmenü', 'Function menu')}
-            >
-              <Menu size={17} />
-            </button>
 
             {updater.hasVisibleUpdate && updater.updateInfo && (
               <button

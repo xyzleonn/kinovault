@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.1] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile Topbar:** Kompakte KinoVault-Topbar mit Branding und einem zentralen Funktionsmenü.
+- **Cloud-Sync-Migration:** Veraltete Worker-URLs werden automatisch auf den aktuellen Sync-Endpunkt migriert.
+
+### 🇬🇧 English
+- **Mobile top bar:** Compact KinoVault top bar with branding and a central function menu.
+- **Cloud sync migration:** Legacy Worker URLs are automatically migrated to the current sync endpoint.
+
+---
+
 ## [1.5.2] — 2026-12-12
 
 ### 🇩🇪 Deutsch
