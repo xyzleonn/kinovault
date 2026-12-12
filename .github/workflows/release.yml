@@ -184,7 +184,9 @@ jobs:
           done
 
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "${{ github.repository }}" --title "KinoVault $TAG" --notes "Automated release $TAG"
+            PRE_FLAG=""
+            case "$TAG" in *-*) PRE_FLAG="--prerelease" ;; esac
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "KinoVault $TAG" --notes "Automated release $TAG" $PRE_FLAG
           fi
 
           gh release upload "$TAG" "$APK" --repo "${{ github.repository }}" --clobber

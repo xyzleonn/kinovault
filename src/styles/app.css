@@ -24,7 +24,7 @@
   --border-subtle-light: rgba(16, 21, 33, 0.09);
   --border-strong-light: rgba(16, 21, 33, 0.18);
 
-  --accent-light: #009e3c;
+  --accent-light: #006b27;
   --accent-dark: #00e054;
   --accent-ink-light: #ffffff;
   --accent-ink-dark: #041b0c;
@@ -4042,7 +4042,7 @@ dialog[open]:where(:not([data-closing])) {
   gap: 0.28rem;
   font-family: var(--font-mono);
   font-size: 0.69rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   margin-top: 0.15rem;
 }
 
@@ -5347,7 +5347,7 @@ button.histogram-col {
 
 .guide-card__sub {
   font-size: 0.76rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* ==================== iPhone PWA & Mobile Bottom Navigation ==================== */
