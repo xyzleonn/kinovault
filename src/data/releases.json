@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.0-beta.1.5",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0-beta.1.5 — Mobile-Layout Abnahme & Barrierefreiheit",
+      "summary": "Finale Phase-6-Abnahme des Mobile-Umbaus: alle Hauptbereiche ohne horizontales Overflow, Kontraste in Dark und Light Mode auf WCAG-AA verbessert.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Keine horizontale Seiten-Scrollbar mehr auf allen Hauptansichten; Navigation, Dialoge, Sheets und Tastaturbedienung geprüft."
+        },
+        {
+          "type": "improvement",
+          "text": "Barrierefreiheit: Kontrastfehler in Dark- und Light-Mode behoben (Lighthouse Accessibility 1,0), gültige robots.txt ergänzt."
+        }
+      ]
+    },
+    {
       "version": "1.6.0-beta.1.4",
       "date": "2026-12-12",
       "title": "KinoVault v1.6.0-beta.1.4 — Native Mobile Platform Details",

@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.5] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile-Layout Abnahme (Phase 6):** Alle Hauptbereiche auf Overflow, Navigation, Dialoge und Tastaturbedienung geprüft; keine horizontale Seiten-Scrollbar.
+- **Barrierefreiheit:** Kontrast im Dark- und Light-Mode auf WCAG-AA-Niveau verbessert (Lighthouse Accessibility: 1,0), gültige `robots.txt` ergänzt.
+
+### 🇬🇧 English
+- **Mobile layout acceptance (Phase 6):** All main areas checked for overflow, navigation, dialogs and keyboard use; no horizontal page scrollbar.
+- **Accessibility:** Contrast in dark and light mode improved to WCAG AA level (Lighthouse Accessibility: 1.0), valid `robots.txt` added.
+
+---
+
 ## [1.6.0-beta.1.4] — 2026-12-12
 
 ### 🇩🇪 Deutsch
