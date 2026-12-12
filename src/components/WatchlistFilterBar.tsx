@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { MediaType, RatingSource, WatchStatus } from '../types/media';
+import { AppSelect } from './AppSelect';
 import { SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
 import { WATCH_STATUS_LABELS } from '../utils/formatters';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
@@ -191,18 +192,13 @@ export function WatchlistFilterBar({
         <div className="command-controls">
           {/* Glued Sort Field + Ascending/Descending Toggle */}
           <div className="sort-combo" role="group" aria-label="Sortierung und Richtung">
-            <select
-              className="sort-combo__select"
-              aria-label="Sortierkriterium"
+            <AppSelect
+              variant="plain"
+              ariaLabel="Sortierkriterium"
               value={state.sortBy}
-              onChange={(e) => handleSortKeyChange(e.target.value as SortKey)}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  Sort: {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => handleSortKeyChange(v as SortKey)}
+              options={SORT_OPTIONS.map((opt) => ({ value: opt.id, label: `Sort: ${opt.label}` }))}
+            />
             <button
               type="button"
               className="sort-dir-btn"
@@ -261,21 +257,16 @@ export function WatchlistFilterBar({
           ))}
         </div>
 
-        <label className="source-select-wrap" title="Welche Bewertungsquelle auf Karten und beim Sortieren genutzt wird">
+        <div className="source-select-wrap" title="Welche Bewertungsquelle auf Karten und beim Sortieren genutzt wird">
           <Star size={13} color="var(--gold)" />
-          <select
-            className="source-select"
-            aria-label="Bewertungsquelle auf Karten auswählen"
+          <AppSelect
+            variant="plain"
+            ariaLabel="Bewertungsquelle auf Karten auswählen"
             value={preferredRatingSource}
-            onChange={(e) => onChangeRatingSource(e.target.value as RatingSource)}
-          >
-            {RATING_SOURCE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => onChangeRatingSource(v as RatingSource)}
+            options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+          />
+        </div>
       </div>
 
       {/* 3. Smooth Expandable Studio Filter Drawer */}

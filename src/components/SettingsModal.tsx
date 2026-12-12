@@ -34,6 +34,7 @@ import { testOmdbApiKey, testTmdbApiKey } from '../services/mediaApi';
 import { testGeminiApiKey } from '../services/aiCurator';
 import { exportBackupJson, parseBackupJson } from '../services/storage';
 import { DEFAULT_CLOUD_SYNC_URL } from '../services/cloudSyncService';
+import { AppSelect } from './AppSelect';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import { SEASONAL_THEME_OPTIONS } from '../utils/seasons';
 import { formatGermanDate } from '../utils/formatters';
@@ -383,19 +384,13 @@ export function SettingsModal({
             Wähle aus, welche Bewertungsquelle standardmäßig auf allen Karten angezeigt und zum Sortieren
             verwendet wird. Im Detail-Modal siehst du immer alle Quellen im Vergleich.
           </p>
-          <select
-            className="select"
-            style={{ width: '100%' }}
-            aria-label="Standard-Bewertungsquelle"
+          <AppSelect
+            fullWidth
+            ariaLabel="Standard-Bewertungsquelle"
             value={settings.preferredRatingSource}
-            onChange={(e) => onUpdateSettings({ preferredRatingSource: e.target.value as RatingSource })}
-          >
-            {RATING_SOURCE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onUpdateSettings({ preferredRatingSource: v as RatingSource })}
+            options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+          />
         </div>
 
         {/* Region, Language & Theme */}
@@ -404,18 +399,20 @@ export function SettingsModal({
           <div className="form-row-2">
             <div className="field">
               <label htmlFor="settings-region">{tx(settings.language, 'Streaming-Land', 'Streaming Region')}</label>
-              <select
+              <AppSelect
                 id="settings-region"
-                className="select"
+                fullWidth
+                ariaLabel={tx(settings.language, 'Streaming-Land', 'Streaming Region')}
                 value={settings.region}
-                onChange={(e) => onUpdateSettings({ region: e.target.value as WatchRegion })}
-              >
-                <option value="DE">Deutschland (DE)</option>
-                <option value="AT">Österreich (AT)</option>
-                <option value="CH">Schweiz (CH)</option>
-                <option value="US">USA (US)</option>
-                <option value="GB">Großbritannien (GB)</option>
-              </select>
+                onChange={(v) => onUpdateSettings({ region: v as WatchRegion })}
+                options={[
+                  { value: 'DE', label: 'Deutschland (DE)' },
+                  { value: 'AT', label: 'Österreich (AT)' },
+                  { value: 'CH', label: 'Schweiz (CH)' },
+                  { value: 'US', label: 'USA (US)' },
+                  { value: 'GB', label: 'Großbritannien (GB)' },
+                ]}
+              />
             </div>
 
             <div className="field">
@@ -476,24 +473,20 @@ export function SettingsModal({
           <div className="form-grid">
             <div className="field">
               <label htmlFor="settings-season">Saison-Theme</label>
-              <select
+              <AppSelect
                 id="settings-season"
-                className="select"
+                fullWidth
+                ariaLabel="Saison-Theme"
                 value={settings.seasonalThemeEnabled ? settings.seasonalTheme : 'off'}
-                onChange={(e) => {
-                  const val = e.target.value as SeasonalThemeId;
+                onChange={(v) => {
+                  const val = v as SeasonalThemeId;
                   onUpdateSettings({
                     seasonalTheme: val,
                     seasonalThemeEnabled: val !== 'off',
                   });
                 }}
-              >
-                {SEASONAL_THEME_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={SEASONAL_THEME_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+              />
             </div>
 
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem' }}>

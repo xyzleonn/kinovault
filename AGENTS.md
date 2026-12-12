@@ -158,7 +158,11 @@ one custom switch; duplicated CSS blocks (`.source-select-wrap`, `.sort-combo__s
 English Electron menu in the German UI. Planned order: (1) disentangle sync vs. login
 identity in the topbar — DONE 2026-12-12 (`.sync-cluster`: service name + `@user`,
 quick-refresh integrated; account pill now has initial avatar, its dot = cloud-sync
-status only), (2) custom `AppSelect` listbox component, (3) unify
+status only; gear button now pill-shaped 34×34), (2) custom `AppSelect` listbox
+component — DONE 2026-12-12 (all 9 native selects replaced; popup renders in-place so
+it works inside `<dialog>` top layers; Escape swallowed in capture phase so dialogs
+don't cancel; focus must use `preventScroll` or the scroll-close handler kills the
+popup), (3) unify
 checkbox/switch/input controls, (4) button/pill height scale + duplicate CSS cleanup,
 (5) desktop QA. Do not add new native `<select>` elements — use the planned component.
 
