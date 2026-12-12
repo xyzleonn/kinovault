@@ -156,7 +156,9 @@ systems, same look, plus a separate quick-refresh button = three sync affordance
 9 native OS `<select>` popups in three styling variants; 11 native checkboxes next to
 one custom switch; duplicated CSS blocks (`.source-select-wrap`, `.sort-combo__select`);
 English Electron menu in the German UI. Planned order: (1) disentangle sync vs. login
-identity in the topbar, (2) custom `AppSelect` listbox component, (3) unify
+identity in the topbar — DONE 2026-12-12 (`.sync-cluster`: service name + `@user`,
+quick-refresh integrated; account pill now has initial avatar, its dot = cloud-sync
+status only), (2) custom `AppSelect` listbox component, (3) unify
 checkbox/switch/input controls, (4) button/pill height scale + duplicate CSS cleanup,
 (5) desktop QA. Do not add new native `<select>` elements — use the planned component.
 
