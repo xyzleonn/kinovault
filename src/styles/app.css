@@ -1538,6 +1538,38 @@ dialog[open]:where(:not([data-closing])) {
   gap: 0.75rem;
 }
 
+/* Input + action-button rows (sync/API-key forms): must never overflow the panel */
+.form-grid > * {
+  min-width: 0;
+}
+
+.input-action-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.input-action-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.input-action-row .btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 560px) {
+  .input-action-row {
+    flex-direction: column;
+  }
+
+  .input-action-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;
