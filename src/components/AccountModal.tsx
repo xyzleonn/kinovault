@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -33,6 +33,7 @@ import {
   downloadRecoveryTokenFile,
   type UserSession,
 } from '../services/accountService';
+import { useDialogModal } from '../hooks/useDialogModal';
 import { renderQrSvgDataUrl } from '../utils/qrCode';
 import { formatGermanDate } from '../utils/formatters';
 
@@ -64,6 +65,9 @@ export function AccountModal({
   onRotateToken,
   onLogout,
 }: AccountModalProps) {
+  const titleId = useId();
+  const { dialogRef, requestClose } = useDialogModal(isOpen, onClose);
+
   const [nameDraft, setNameDraft] = useState(session.displayName);
   const [nameSaved, setNameSaved] = useState(false);
 
@@ -108,8 +112,6 @@ export function AccountModal({
       cancelled = true;
     };
   }, [isOpen, showQr, pairingUrl]);
-
-  if (!isOpen) return null;
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,7 +171,7 @@ export function AccountModal({
       };
       await onSwitchAccount(nextSession, result);
       setSwitchTokenInput('');
-      onClose();
+      void requestClose();
     } catch (err) {
       setStatusMsg({
         text: err instanceof Error ? err.message : 'Account-Wechsel fehlgeschlagen.',
@@ -213,7 +215,7 @@ export function AccountModal({
     try {
       await deleteCloudAccount(effectiveUrl, session.token);
       onLogout(true);
-      onClose();
+      void requestClose();
     } catch (err) {
       setStatusMsg({
         text: err instanceof Error ? err.message : 'Cloud-Account konnte nicht gelöscht werden.',
@@ -226,32 +228,32 @@ export function AccountModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Account & User-Token verwalten"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <dialog
+      ref={dialogRef}
+      className="dialog--narrow account-dialog"
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="dialog account-dialog">
-        <div className="dialog-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <User size={18} />
-            <strong>Dein KinoVault-Account</strong>
-          </div>
-          <button
-            type="button"
-            className="btn btn--icon btn--ghost"
-            onClick={onClose}
-            aria-label="Schließen"
-          >
-            <X size={18} />
-          </button>
-        </div>
+      <div className="dialog-header">
+        <h1
+          id={titleId}
+          className="dialog-title"
+          style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}
+        >
+          <User size={18} />
+          Dein KinoVault-Account
+        </h1>
+        <button
+          type="button"
+          className="btn btn--icon btn--ghost"
+          onClick={() => void requestClose()}
+          aria-label="Schließen"
+        >
+          <X size={18} />
+        </button>
+      </div>
 
-        <div className="dialog-body">
+      <div className="dialog-body">
           {/* 1. Profil & Status */}
           <div className="panel-box">
             <div className="account-profile-head">
@@ -411,7 +413,7 @@ export function AccountModal({
                 className="btn btn--sm"
                 onClick={() => {
                   onLogout(wipeOnLogout);
-                  onClose();
+                  void requestClose();
                 }}
               >
                 <LogOut size={13} /> Abmelden
@@ -507,8 +509,7 @@ export function AccountModal({
               {statusMsg.text}
             </p>
           )}
-        </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -28,6 +28,7 @@ import {
   clearAllEntryNotes,
   computeTasteProfile,
   DEFAULT_SETTINGS,
+  getScopedStorageKey,
   keepOnlyLetterboxdEntries,
   loadDeletedIds,
   loadEntriesWithDedupeInfo,
@@ -266,13 +267,14 @@ export function App() {
     }
     const hasHashToken =
       typeof window !== 'undefined' &&
-      /(?:login|sync)=([A-Za-z0-9_-]{12,128})/.test(window.location.hash);
+      /(?:login|sync)=([^&#]+)/.test(window.location.hash);
     const needsAsyncBoot = !existing && (hasHashToken || hasLegacyLocalData());
     return { existing, needsAsyncBoot };
   });
 
   const [session, setSession] = useState<UserSession | null>(() => initialAuth.existing);
   const [authBooting, setAuthBooting] = useState<boolean>(() => initialAuth.needsAsyncBoot);
+  const [initialAuthError, setInitialAuthError] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'error'>('idle');
   const sessionRef = useRef<UserSession | null>(session);
@@ -311,7 +313,31 @@ export function App() {
   const entriesDirtyRef = useRef(false);
   const entriesSaveTimerRef = useRef<number | null>(null);
   const skipNextCloudPushRef = useRef(false);
+  const hasMountedSyncEffectRef = useRef(false);
   const lastCloudPullMsRef = useRef(0);
+  const lastLocalMutationAtRef = useRef<string>(
+    initialAuth.existing
+      ? (() => {
+          try {
+            return localStorage.getItem(getScopedStorageKey('sync-updated-at')) || '';
+          } catch {
+            return '';
+          }
+        })()
+      : '',
+  );
+  const markLocalMutation = useCallback((iso?: string) => {
+    const ts = iso || new Date().toISOString();
+    lastLocalMutationAtRef.current = ts;
+    if (sessionRef.current) {
+      try {
+        localStorage.setItem(getScopedStorageKey('sync-updated-at'), ts);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    return ts;
+  }, []);
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
   const customListsRef = useRef(customLists);
@@ -524,7 +550,7 @@ export function App() {
       try {
         const localSnap: CloudSyncSnapshot = {
           version: 2,
-          updatedAt: new Date().toISOString(),
+          updatedAt: lastLocalMutationAtRef.current || new Date(0).toISOString(),
           entries: entriesRef.current,
           customLists: customListsRef.current,
           topFourIds: topFourIdsRef.current,
@@ -532,7 +558,7 @@ export function App() {
           settings: settingsRef.current,
           profile: activeSession
             ? {
-                ...(activeSession.displayName ? { displayName: activeSession.displayName } : {}),
+                displayName: activeSession.displayName,
                 createdAt: activeSession.createdAt,
               }
             : undefined,
@@ -549,7 +575,7 @@ export function App() {
 
         if (sessionRef.current && finalSnap.profile?.displayName !== undefined) {
           const cloudName = finalSnap.profile.displayName.trim();
-          if (cloudName && cloudName !== sessionRef.current.displayName) {
+          if (cloudName !== sessionRef.current.displayName) {
             const updatedSess: UserSession = { ...sessionRef.current, displayName: cloudName };
             sessionRef.current = updatedSess;
             setSession(updatedSess);
@@ -558,6 +584,7 @@ export function App() {
         }
 
         skipNextCloudPushRef.current = true;
+        markLocalMutation(finalSnap.updatedAt);
         setEntries(finalSnap.entries);
         setCustomLists(finalSnap.customLists);
         setTopFourIds(finalSnap.topFourIds);
@@ -580,7 +607,7 @@ export function App() {
         throw err;
       }
     },
-    [],
+    [markLocalMutation],
   );
 
   const performCloudSyncRef = useRef(performCloudSync);
@@ -615,6 +642,7 @@ export function App() {
         saveSettings(nextSettings);
 
         skipNextCloudPushRef.current = true;
+        markLocalMutation(snap.updatedAt || new Date().toISOString());
         setEntries(cleaned);
         setCustomLists(snap.customLists ?? []);
         setTopFourIds(snap.topFourIds ?? []);
@@ -635,6 +663,13 @@ export function App() {
         };
         saveSettings(loadedSettings);
 
+        try {
+          lastLocalMutationAtRef.current =
+            localStorage.getItem(getScopedStorageKey('sync-updated-at')) || '';
+        } catch {
+          lastLocalMutationAtRef.current = '';
+        }
+
         skipNextCloudPushRef.current = true;
         setEntries(booted.entries);
         setCustomLists(loadedLists);
@@ -647,7 +682,7 @@ export function App() {
         });
       }
     },
-    [cancelPendingSaves],
+    [cancelPendingSaves, markLocalMutation],
   );
 
   const handleLogout = useCallback(
@@ -660,6 +695,8 @@ export function App() {
         clearUserScopedLocalData(prevUserId);
       }
       sessionRef.current = null;
+      lastLocalMutationAtRef.current = '';
+      hasMountedSyncEffectRef.current = false;
       setSession(null);
       setEntries([]);
       setCustomLists([]);
@@ -673,17 +710,20 @@ export function App() {
     [cancelPendingSaves],
   );
 
-  const handleUpdateDisplayName = useCallback((rawName: string) => {
-    const active = sessionRef.current;
-    if (!active) return;
-    const cleanName = rawName.trim().slice(0, 32);
-    const next: UserSession = { ...active, displayName: cleanName };
-    sessionRef.current = next;
-    setSession(next);
-    saveStoredSession(next);
-    setSettings((prev) => ({ ...prev, cloudSyncLastAt: prev.cloudSyncLastAt }));
-    void performCloudSyncRef.current(next.token, next.cloudUrl).catch(() => {});
-  }, []);
+  const handleUpdateDisplayName = useCallback(
+    (rawName: string) => {
+      const active = sessionRef.current;
+      if (!active) return;
+      const cleanName = rawName.trim().slice(0, 32);
+      const next: UserSession = { ...active, displayName: cleanName };
+      sessionRef.current = next;
+      setSession(next);
+      saveStoredSession(next);
+      markLocalMutation();
+      void performCloudSyncRef.current(next.token, next.cloudUrl).catch(() => {});
+    },
+    [markLocalMutation],
+  );
 
   const handleRotateToken = useCallback(
     async (nextSession: UserSession) => {
@@ -711,31 +751,53 @@ export function App() {
     let cancelled = false;
 
     const bootstrapAuth = async () => {
-      const hashMatch = window.location.hash.match(/(?:login|sync)=([A-Za-z0-9_-]{12,128})/);
+      const hashMatch = window.location.hash.match(/(?:login|sync)=([^&#]+)/);
       if (hashMatch) {
-        const rawCode = normalizeUserToken(decodeURIComponent(hashMatch[1]));
+        let decoded = hashMatch[1];
+        try {
+          decoded = decodeURIComponent(hashMatch[1]);
+        } catch {
+          // Keep raw segment if malformed percent-encoding
+        }
+        const rawCode = normalizeUserToken(decoded);
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        if (isValidUserToken(rawCode)) {
+        if (!isValidUserToken(rawCode)) {
+          const invalidMsg = 'Ungültiger KinoVault Login-Link (Token-Format ungültig).';
+          if (!cancelled) {
+            if (sessionRef.current) setToast({ message: invalidMsg });
+            else setInitialAuthError(invalidMsg);
+          }
+        } else {
           try {
             const targetUrl = sessionRef.current?.cloudUrl || DEFAULT_CLOUD_SYNC_URL;
             const check = await fetchCloudAccount(targetUrl, rawCode);
-            const uid = check.userId || (await computeUserId(rawCode));
-            const nextSess: UserSession = {
-              token: rawCode,
-              userId: uid,
-              displayName: check.profile?.displayName?.trim() || '',
-              createdAt: check.profile?.createdAt || new Date().toISOString(),
-              cloudUrl: targetUrl,
-            };
-            if (!cancelled) {
-              await activateAuthenticatedSession(nextSess, check.exists ? check : undefined);
-              setToast({ message: 'Mit KinoVault User-Token angemeldet & synchronisiert ✓' });
+            if (!check.exists) {
+              const notFoundMsg =
+                'Kein Account mit diesem Token gefunden. Prüfe den Link oder erstelle einen neuen Account.';
+              if (!cancelled) {
+                if (sessionRef.current) setToast({ message: notFoundMsg });
+                else setInitialAuthError(notFoundMsg);
+              }
+            } else {
+              const uid = check.userId || (await computeUserId(rawCode));
+              const nextSess: UserSession = {
+                token: rawCode,
+                userId: uid,
+                displayName: check.profile?.displayName?.trim() || '',
+                createdAt: check.profile?.createdAt || new Date().toISOString(),
+                cloudUrl: targetUrl,
+              };
+              if (!cancelled) {
+                setInitialAuthError(null);
+                await activateAuthenticatedSession(nextSess, check);
+                setToast({ message: 'Mit KinoVault User-Token angemeldet & synchronisiert ✓' });
+              }
             }
           } catch (err) {
+            const errMsg = err instanceof Error ? err.message : 'Token-Login fehlgeschlagen.';
             if (!cancelled) {
-              setToast({
-                message: err instanceof Error ? err.message : 'Token-Login fehlgeschlagen.',
-              });
+              if (sessionRef.current) setToast({ message: errMsg });
+              else setInitialAuthError(errMsg);
             }
           } finally {
             if (!cancelled) setAuthBooting(false);
@@ -808,34 +870,50 @@ export function App() {
     };
   }, [activateAuthenticatedSession]);
 
+  const syncableSettingsKey = useMemo(() => {
+    const { cloudSyncLastAt: _lastAt, ...rest } = settings;
+    return JSON.stringify(rest);
+  }, [settings]);
+
   // Debounced live Cloud-Sync push after local edits (always active when logged in)
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      hasMountedSyncEffectRef.current = false;
+      return;
+    }
+    if (!hasMountedSyncEffectRef.current) {
+      hasMountedSyncEffectRef.current = true;
+      return;
+    }
     if (skipNextCloudPushRef.current) {
       skipNextCloudPushRef.current = false;
       return;
     }
 
+    const mutationAt = markLocalMutation();
+
     const timer = setTimeout(() => {
       const code = session.token;
       const url = session.cloudUrl || DEFAULT_CLOUD_SYNC_URL;
+      const currentSettings = settingsRef.current;
       const snap: CloudSyncSnapshot = {
         version: 2,
-        updatedAt: new Date().toISOString(),
+        updatedAt: mutationAt,
         entries,
         customLists,
         topFourIds,
         deletedIds,
-        settings,
+        settings: currentSettings,
         profile: {
-          ...(session.displayName ? { displayName: session.displayName } : {}),
+          displayName: session.displayName,
           createdAt: session.createdAt,
         },
       };
       setCloudSyncStatus('syncing');
-      void pushCloudSnapshot(url, code, snap, settings.cloudSyncIncludeApiKeys)
-        .then(() => {
+      void pushCloudSnapshot(url, code, snap, currentSettings.cloudSyncIncludeApiKeys)
+        .then((pushed) => {
           setCloudSyncStatus('idle');
+          markLocalMutation(pushed.updatedAt || mutationAt);
           setSettings((prev) => ({ ...prev, cloudSyncLastAt: new Date().toISOString() }));
         })
         .catch(() => {
@@ -844,7 +922,7 @@ export function App() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [session, entries, customLists, topFourIds, deletedIds, settings]);
+  }, [session, entries, customLists, topFourIds, deletedIds, syncableSettingsKey, markLocalMutation]);
 
   const activeSeason = useMemo(() => resolveActiveSeason(settings), [settings]);
 
@@ -1499,7 +1577,13 @@ export function App() {
   }
 
   if (!session) {
-    return <WelcomeAuthScreen onAuthenticated={activateAuthenticatedSession} />;
+    return (
+      <WelcomeAuthScreen
+        initialError={initialAuthError}
+        initialMode={initialAuthError ? 'login' : 'create'}
+        onAuthenticated={activateAuthenticatedSession}
+      />
+    );
   }
 
   return (

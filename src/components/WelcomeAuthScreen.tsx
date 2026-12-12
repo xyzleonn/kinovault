@@ -26,27 +26,36 @@ import {
 } from '../services/accountService';
 
 interface WelcomeAuthScreenProps {
+  initialError?: string | null;
+  initialMode?: 'create' | 'login';
   onAuthenticated: (
     session: UserSession,
     initialCloudResult?: CloudAccountCheckResult,
   ) => Promise<void> | void;
 }
 
-export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
-  const [mode, setMode] = useState<'create' | 'login'>('create');
+export function WelcomeAuthScreen({
+  initialError = null,
+  initialMode = 'create',
+  onAuthenticated,
+}: WelcomeAuthScreenProps) {
+  const [mode, setMode] = useState<'create' | 'login'>(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [tokenInput, setTokenInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   // Recovery confirmation step after creating a new account
   const [createdSession, setCreatedSession] = useState<UserSession | null>(null);
+  const [cloudWarning, setCloudWarning] = useState<string | null>(null);
+  const [retryingCloud, setRetryingCloud] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
   const [downloadedFile, setDownloadedFile] = useState(false);
 
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setCloudWarning(null);
     setBusy(true);
 
     try {
@@ -54,23 +63,25 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
       const cloudUrl = DEFAULT_CLOUD_SYNC_URL;
       let token = generateSyncCode();
       let userId = await computeUserId(token);
+      let registrationWarning: string | null = null;
 
-      // Register in Cloudflare KV (retry once if extreme collision occurs, allow offline fallback)
+      // Register in Cloudflare KV (retry once if extreme collision occurs, surface warning if offline)
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await registerCloudAccount(cloudUrl, token, {
             displayName: cleanName || undefined,
           });
           userId = res.userId || userId;
+          registrationWarning = null;
           break;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : '';
+          const msg = err instanceof Error ? err.message : 'Verbindungsfehler';
           if (msg.includes('bereits vergeben') && attempt === 0) {
             token = generateSyncCode();
             userId = await computeUserId(token);
             continue;
           }
-          // Offline or temporary network issue: still let user create local session, will sync once online
+          registrationWarning = `Cloud-Registrierung fehlgeschlagen (${msg}). Dein Token funktioniert lokal und wird beim nächsten Sync in der Cloud gespeichert.`;
           break;
         }
       }
@@ -82,11 +93,31 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
         createdAt: new Date().toISOString(),
         cloudUrl,
       };
+      setCloudWarning(registrationWarning);
       setCreatedSession(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Account konnte nicht erstellt werden.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleRetryCloudRegistration = async () => {
+    if (!createdSession) return;
+    setRetryingCloud(true);
+    try {
+      const res = await registerCloudAccount(createdSession.cloudUrl, createdSession.token, {
+        displayName: createdSession.displayName || undefined,
+      });
+      if (res.userId && res.userId !== createdSession.userId) {
+        setCreatedSession({ ...createdSession, userId: res.userId });
+      }
+      setCloudWarning(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Verbindungsfehler';
+      setCloudWarning(`Cloud-Registrierung fehlgeschlagen (${msg}).`);
+    } finally {
+      setRetryingCloud(false);
     }
   };
 
@@ -190,6 +221,21 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
               Daten auf anderen Geräten.
             </span>
           </div>
+
+          {cloudWarning && (
+            <div className="auth-error" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <span>{cloudWarning}</span>
+              <button
+                type="button"
+                className="btn btn--sm"
+                disabled={retryingCloud}
+                onClick={() => void handleRetryCloudRegistration()}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {retryingCloud ? 'Registriere…' : 'Jetzt in Cloud registrieren'}
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

@@ -76,7 +76,7 @@ export async function pullCloudSnapshot(
   baseUrl: string,
   syncCode: string,
 ): Promise<{ exists: boolean; snapshot?: CloudSyncSnapshot }> {
-  const cleanCode = syncCode.trim();
+  const cleanCode = normalizeUserToken(syncCode);
   if (!cleanCode) {
     throw new Error('Kein Sync-Code angegeben.');
   }
@@ -103,7 +103,7 @@ export async function pushCloudSnapshot(
   snapshot: CloudSyncSnapshot,
   includeApiKeys = false,
 ): Promise<CloudSyncSnapshot> {
-  const cleanCode = syncCode.trim();
+  const cleanCode = normalizeUserToken(syncCode);
   if (!cleanCode) {
     throw new Error('Kein Sync-Code angegeben.');
   }

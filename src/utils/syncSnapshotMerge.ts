@@ -172,11 +172,19 @@ export function mergeCloudSnapshots(
       ? { ...(localSettings ?? {}), ...(remoteSettings ?? {}) }
       : { ...(remoteSettings ?? {}), ...(localSettings ?? {}) };
 
-  // 7. Merge profile (older createdAt wins, newer displayName wins)
-  const localName = local.profile?.displayName?.trim();
-  const remoteName = remote.profile?.displayName?.trim();
+  // 7. Merge profile (older createdAt wins, newer displayName wins — including explicit clear '')
+  const localName =
+    local.profile?.displayName !== undefined ? local.profile.displayName.trim() : undefined;
+  const remoteName =
+    remote.profile?.displayName !== undefined ? remote.profile.displayName.trim() : undefined;
   const mergedDisplayName =
-    remoteMs > localMs ? (remoteName || localName) : (localName || remoteName);
+    remoteMs > localMs
+      ? remoteName !== undefined
+        ? remoteName
+        : localName
+      : localName !== undefined
+        ? localName
+        : remoteName;
 
   const localCreated = parseTime(local.profile?.createdAt);
   const remoteCreated = parseTime(remote.profile?.createdAt);
@@ -188,9 +196,9 @@ export function mergeCloudSnapshots(
   }
 
   const mergedProfile: CloudSyncProfile | undefined =
-    mergedDisplayName || mergedCreatedAt
+    mergedDisplayName !== undefined || mergedCreatedAt
       ? {
-          ...(mergedDisplayName ? { displayName: mergedDisplayName } : {}),
+          ...(mergedDisplayName !== undefined ? { displayName: mergedDisplayName } : {}),
           ...(mergedCreatedAt ? { createdAt: mergedCreatedAt } : {}),
         }
       : undefined;

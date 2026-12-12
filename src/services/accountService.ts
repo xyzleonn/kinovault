@@ -152,7 +152,7 @@ export function migrateLegacyDataToUser(userId: string): void {
 export function migrateUserScopedData(fromUserId: string, toUserId: string): void {
   if (!fromUserId || !toUserId || fromUserId === toUserId) return;
   try {
-    const suffixes = ['entries', 'settings', 'deleted', 'lists', 'top4', 'sort'];
+    const suffixes = ['entries', 'settings', 'deleted', 'lists', 'top4', 'sort', 'sync-updated-at'];
     for (const suffix of suffixes) {
       const oldKey = `kinovault:u:${fromUserId}:${suffix}`;
       const newKey = `kinovault:u:${toUserId}:${suffix}`;

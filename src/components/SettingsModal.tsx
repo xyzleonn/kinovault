@@ -136,6 +136,13 @@ export function SettingsModal({
   ).kinovault;
 
   useEffect(() => {
+    if (!isOpen) return;
+    setTmdbKeyDraft(settings.tmdbApiKey);
+    setOmdbKeyDraft(settings.omdbApiKey);
+    setGeminiKeyDraft(settings.geminiApiKey);
+  }, [isOpen, settings.tmdbApiKey, settings.omdbApiKey, settings.geminiApiKey]);
+
+  useEffect(() => {
     if (!isOpen || !desktopBridge?.getBackupInfo) return;
     void desktopBridge.getBackupInfo().then((info) => setDesktopBackupInfo(info));
   }, [isOpen, desktopBridge]);
