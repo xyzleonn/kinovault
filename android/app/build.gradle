@@ -4,7 +4,8 @@ apply plugin: 'com.android.application'
 
 def pkgJson = new JsonSlurper().parseText(file('../../package.json').text)
 def pkgVersion = (pkgJson.version ?: '1.0.0').toString()
-def verParts = pkgVersion.split('\\.')
+def baseVersion = pkgVersion.split('-', 2)[0]
+def verParts = baseVersion.split('\\.')
 def computedVersionCode = (verParts[0].toInteger() * 10000) + ((verParts.length > 1 ? verParts[1].toInteger() : 0) * 100) + (verParts.length > 2 ? verParts[2].toInteger() : 0)
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH') ?: ''
 
