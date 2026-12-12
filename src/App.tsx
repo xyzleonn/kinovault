@@ -7,13 +7,14 @@ import {
   Calendar,
   Compass,
   Dices,
+  Globe,
+  Link2,
   Menu,
   RefreshCw,
   Search,
   Settings,
   Sparkles,
   Undo2,
-  User,
   X,
 } from 'lucide-react';
 import type {
@@ -1690,6 +1691,27 @@ export function App() {
     );
   }
 
+  // External sync identity (Letterboxd/AniList) — deliberately distinct from the
+  // KinoVault login identity shown in the account pill.
+  const connectedSyncService = settings.letterboxdUsername
+    ? 'Letterboxd'
+    : settings.anilistUsername
+      ? 'AniList'
+      : null;
+  const connectedSyncUser = settings.letterboxdUsername
+    ? `@${settings.letterboxdUsername}`
+    : settings.anilistUsername
+      ? `@${settings.anilistUsername}`
+      : null;
+  const accountDisplayName = session.displayName || formatShortToken(session.token);
+  const accountInitial = (accountDisplayName.trim().charAt(0) || '?').toUpperCase();
+  const cloudSyncStatusLabel =
+    cloudSyncStatus === 'syncing'
+      ? tx(settings.language, 'Cloud-Sync läuft', 'Cloud sync running')
+      : cloudSyncStatus === 'error'
+        ? tx(settings.language, 'Cloud-Sync-Fehler', 'Cloud sync error')
+        : tx(settings.language, 'Cloud-Sync aktiv', 'Cloud sync active');
+
   return (
     <div className="app-shell">
       <SeasonalOverlay season={activeSeason} particlesEnabled={settings.seasonalParticles} />
@@ -1822,39 +1844,63 @@ export function App() {
                 </>
               )}
             </button>
-            <button
-              type="button"
-              className="lb-pill"
-              onClick={() => setLetterboxdOpen(true)}
-              title="Letterboxd- oder AniList-Account verbinden bzw. importieren"
-            >
-              {settings.letterboxdUsername ? (
-                <>
-                  <span className="status-dot" aria-hidden="true" />
-                  <span className="lb-pill__text">@{settings.letterboxdUsername}</span>
-                </>
-              ) : settings.anilistUsername ? (
-                <>
-                  <span className="status-dot" aria-hidden="true" />
-                  <span className="lb-pill__text">AL: {settings.anilistUsername}</span>
-                </>
-              ) : (
-                <span className="lb-pill__text">Accounts Sync</span>
-              )}
-            </button>
-
-            {(settings.letterboxdUsername || settings.anilistUsername) && (
+            <div className="sync-cluster">
               <button
                 type="button"
-                className="btn btn--icon"
-                onClick={() => void handleQuickLetterboxdRefresh()}
-                disabled={quickSyncing}
-                aria-label="Verbundene Accounts jetzt neu synchronisieren"
-                title="Letterboxd / AniList jetzt neu synchronisieren"
+                className="sync-cluster__main"
+                onClick={() => setLetterboxdOpen(true)}
+                aria-label={
+                  connectedSyncUser
+                    ? tx(
+                        settings.language,
+                        `Externen Sync verwalten (${connectedSyncService} ${connectedSyncUser} verbunden)`,
+                        `Manage external sync (${connectedSyncService} ${connectedSyncUser} connected)`,
+                      )
+                    : tx(settings.language, 'Letterboxd-/AniList-Sync öffnen', 'Open Letterboxd/AniList sync')
+                }
+                title={tx(
+                  settings.language,
+                  'Letterboxd- oder AniList-Account verbinden bzw. importieren',
+                  'Connect or import a Letterboxd or AniList account',
+                )}
               >
-                <RefreshCw size={16} className={quickSyncing ? 'spin' : ''} />
+                <Link2 size={13} aria-hidden="true" />
+                {connectedSyncService ? (
+                  <>
+                    <span className="sync-cluster__service">{connectedSyncService}</span>
+                    <span className="sync-cluster__user">{connectedSyncUser}</span>
+                  </>
+                ) : (
+                  <span className="sync-cluster__service">
+                    {tx(settings.language, 'Accounts Sync', 'Accounts sync')}
+                  </span>
+                )}
               </button>
-            )}
+
+              {connectedSyncUser && (
+                <>
+                  <span className="sync-cluster__divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="sync-cluster__refresh"
+                    onClick={() => void handleQuickLetterboxdRefresh()}
+                    disabled={quickSyncing}
+                    aria-label={tx(
+                      settings.language,
+                      'Verbundene externe Accounts jetzt neu synchronisieren',
+                      'Re-sync connected external accounts now',
+                    )}
+                    title={tx(
+                      settings.language,
+                      'Letterboxd / AniList jetzt neu synchronisieren',
+                      'Re-sync Letterboxd / AniList now',
+                    )}
+                  >
+                    <RefreshCw size={14} className={quickSyncing ? 'spin' : ''} />
+                  </button>
+                </>
+              )}
+            </div>
 
             {updater.hasVisibleUpdate && updater.updateInfo && (
               <button
@@ -1872,12 +1918,21 @@ export function App() {
               type="button"
               className="btn btn--sm btn--pill account-pill"
               onClick={() => setAccountOpen(true)}
-              title={`Account: ${session.displayName || session.token} (Klicken zum Verwalten)`}
+              aria-label={tx(
+                settings.language,
+                `KinoVault-Konto ${accountDisplayName} verwalten. ${cloudSyncStatusLabel}`,
+                `Manage KinoVault account ${accountDisplayName}. ${cloudSyncStatusLabel}`,
+              )}
+              title={tx(
+                settings.language,
+                `KinoVault-Login: ${accountDisplayName} (Klicken zum Verwalten)`,
+                `KinoVault login: ${accountDisplayName} (click to manage)`,
+              )}
             >
-              <User size={13} />
-              <span className="account-pill__label">
-                {session.displayName || formatShortToken(session.token)}
+              <span className="account-pill__avatar" aria-hidden="true">
+                {accountInitial}
               </span>
+              <span className="account-pill__label">{accountDisplayName}</span>
               <span
                 className={`account-pill__dot ${
                   cloudSyncStatus === 'syncing'
@@ -1900,6 +1955,7 @@ export function App() {
               title={tx(settings.language, 'Auf Englisch wechseln', 'Switch to German')}
               style={{ fontWeight: 700, letterSpacing: '0.03em' }}
             >
+              <Globe size={13} aria-hidden="true" />
               {settings.language === 'en' ? 'EN' : 'DE'}
             </button>
 

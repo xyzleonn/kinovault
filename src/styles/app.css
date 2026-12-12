@@ -420,41 +420,89 @@ a {
   border-radius: var(--radius-pill);
 }
 
-.lb-pill {
+/* External sync cluster (Letterboxd/AniList): a function, not an identity.
+   Deliberately styled like the other topbar utility pills — the KinoVault
+   login identity lives in .account-pill (avatar initial + name + status dot). */
+.sync-cluster {
   display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.46rem 0.85rem;
+  align-items: stretch;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-  background: color-mix(in srgb, var(--accent) 11%, var(--bg-surface));
-  color: var(--text-primary);
-  font-size: 0.83rem;
+  background: var(--bg-surface);
+  overflow: hidden;
+  font-size: 0.8rem;
   font-weight: 600;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.lb-pill__text {
+.sync-cluster__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0.36rem 0.72rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .lb-pill:hover {
-    background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface));
-    border-color: var(--accent);
-  }
+.sync-cluster:has(.sync-cluster__refresh) .sync-cluster__main {
+  padding-right: 0.35rem;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
+.sync-cluster__main svg {
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  color: var(--text-secondary);
+}
+
+.sync-cluster__service {
+  white-space: nowrap;
+}
+
+.sync-cluster__user {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sync-cluster__divider {
+  width: 1px;
+  margin: 0.35rem 0;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.sync-cluster__refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: color 0.16s ease;
+}
+
+.sync-cluster__refresh:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sync-cluster:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+
+  .sync-cluster__refresh:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
 }
 
 /* ==================== Hero Spotlight ==================== */
@@ -6904,6 +6952,23 @@ button.histogram-col {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Login identity marker: initial avatar distinguishes the KinoVault account
+   from external sync usernames in .sync-cluster. */
+.account-pill__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .account-pill__dot {
