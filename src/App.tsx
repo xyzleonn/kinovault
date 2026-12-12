@@ -1851,15 +1851,7 @@ export function App() {
                 type="button"
                 className="sync-cluster__main"
                 onClick={() => setLetterboxdOpen(true)}
-                aria-label={
-                  connectedSyncUser
-                    ? tx(
-                        settings.language,
-                        `Externen Sync verwalten (${connectedSyncService} ${connectedSyncUser} verbunden)`,
-                        `Manage external sync (${connectedSyncService} ${connectedSyncUser} connected)`,
-                      )
-                    : tx(settings.language, 'Letterboxd-/AniList-Sync öffnen', 'Open Letterboxd/AniList sync')
-                }
+
                 title={tx(
                   settings.language,
                   'Letterboxd- oder AniList-Account verbinden bzw. importieren',
@@ -1920,20 +1912,14 @@ export function App() {
               type="button"
               className="btn btn--sm btn--pill account-pill"
               onClick={() => setAccountOpen(true)}
-              aria-label={tx(
-                settings.language,
-                `KinoVault-Konto ${accountDisplayName} verwalten. ${cloudSyncStatusLabel}`,
-                `Manage KinoVault account ${accountDisplayName}. ${cloudSyncStatusLabel}`,
-              )}
+
               title={tx(
                 settings.language,
-                `KinoVault-Login: ${accountDisplayName} (Klicken zum Verwalten)`,
-                `KinoVault login: ${accountDisplayName} (click to manage)`,
+                `KinoVault-Login: ${accountDisplayName} · ${cloudSyncStatusLabel} (Klicken zum Verwalten)`,
+                `KinoVault login: ${accountDisplayName} · ${cloudSyncStatusLabel} (click to manage)`,
               )}
             >
-              <span className="account-pill__avatar" aria-hidden="true">
-                {accountInitial}
-              </span>
+              <span className="account-pill__avatar" data-initial={accountInitial} aria-hidden="true" />
               <span className="account-pill__label">{accountDisplayName}</span>
               <span
                 className={`account-pill__dot ${
