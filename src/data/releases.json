@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.3",
+      "date": "2026-12-13",
+      "title": "KinoVault v1.6.3 — Sync-Fix & Ultrawide-Scaling",
+      "summary": "Cloud-Sync stürzt bei großen Bibliotheken nicht mehr mit 503 ab, das Layout skaliert durchgehend bis Ultrawide (3440 px) statt zu pegeln, und das Zahnrad in der Topbar wird bei offener Sidebar nicht mehr abgeschnitten.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Cloud-Sync: HTTP-503-Fehler (Cloudflare 1102) bei ~400 Titeln behoben — Worker reicht Snapshots roh durch, Merge indexiert statt quadratisch, automatische Retries bei transienten 5xx."
+        },
+        {
+          "type": "improvement",
+          "text": "Fluides Scaling bis Ultrawide: Karten, Titel, Abstände und Content-Breite (bis 3200px) wachsen über die ganze Fensterbreite bis 3440px; unverändert unter 1440px."
+        },
+        {
+          "type": "fix",
+          "text": "Topbar: Zahnrad wird bei offener Sidebar nicht mehr abgeschnitten — Nav-Tabs schrumpfen/scrollen statt zu überlaufen, Umbruch bei ≤1600px."
+        }
+      ]
+    },
+    {
       "version": "1.6.2",
       "date": "2026-12-13",
       "title": "KinoVault v1.6.2 — Dynamisches Scaling & Sticky-Topbar-Fix",
