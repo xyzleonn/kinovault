@@ -963,12 +963,19 @@ export function App() {
     saveSettings(settings);
     document.documentElement.lang = settings.language === 'en' ? 'en' : 'de';
     const meta = document.querySelector('meta[name="color-scheme"]');
+    const themeColors = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
     if (settings.theme === 'dark' || settings.theme === 'light') {
       document.documentElement.dataset.theme = settings.theme;
       if (meta) meta.setAttribute('content', settings.theme);
+      themeColors.forEach((themeColor) => {
+        themeColor.content = settings.theme === 'light' ? '#f5f4ef' : '#090b10';
+      });
     } else {
       delete document.documentElement.dataset.theme;
       if (meta) meta.setAttribute('content', 'dark light');
+      themeColors.forEach((themeColor) => {
+        themeColor.content = themeColor.media.includes('light') ? '#f5f4ef' : '#090b10';
+      });
     }
     if (activeSeason !== 'none') {
       document.documentElement.dataset.season = activeSeason;

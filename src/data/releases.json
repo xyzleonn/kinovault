@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.0-beta.1.4",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0-beta.1.4 — Native Mobile Platform Details",
+      "summary": "Viewport, Safe Areas, Touch-Interaktion, Overscroll, Eingabefelder und Reduced Motion wurden für echte Smartphone- und PWA-Nutzung optimiert.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Mobile App-Shell, Bottom Navigation, Toasts und Sheets berücksichtigen dynamische Viewport-Höhen und Safe-Area-Insets."
+        },
+        {
+          "type": "improvement",
+          "text": "Touch-Feedback, 44px-Touch-Ziele, 16px-Eingabefelder, gated Hover-Zustände und Reduced Motion verbessern die native Bedienung."
+        },
+        {
+          "type": "fix",
+          "text": "Electron-Packaging nutzt jetzt @electron/packager; unsichere Packaging- und Archive-Abhängigkeiten wurden entfernt bzw. aktualisiert."
+        }
+      ]
+    },
+    {
       "version": "1.5.2",
       "date": "2026-12-12",
       "title": "KinoVault v1.5.2 — Guide-Karten im Mobile-Grid & einzeilige Badges",

@@ -128,6 +128,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
 button,
 input,
 select,
@@ -140,9 +145,21 @@ button {
   cursor: pointer;
 }
 
+button,
+[role='button'],
+.chip,
+.nav-tab,
+.mobile-bottom-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
 a {
   color: inherit;
   text-decoration: none;
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -252,9 +269,11 @@ a {
   white-space: nowrap;
 }
 
-.nav-tab:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .nav-tab:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+  }
 }
 
 .nav-tab[aria-current='page'] {
@@ -314,14 +333,6 @@ a {
   }
 }
 
-button,
-a,
-.chip,
-.nav-tab,
-.mobile-bottom-btn {
-  touch-action: manipulation;
-}
-
 .tab-loading-skeleton {
   display: grid;
   gap: 1.15rem;
@@ -351,9 +362,11 @@ a,
   white-space: nowrap;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--bg-hover);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
 }
 
 .btn:disabled {
@@ -367,10 +380,12 @@ a,
   border-color: transparent;
 }
 
-.btn--primary:hover:not(:disabled) {
-  filter: brightness(1.07);
-  background: var(--accent);
-  border-color: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .btn--primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+    background: var(--accent);
+    border-color: transparent;
+  }
 }
 
 .btn--ghost {
@@ -383,8 +398,10 @@ a,
   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
-.btn--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .btn--danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+  }
 }
 
 .btn--icon {
@@ -422,9 +439,11 @@ a,
   white-space: nowrap;
 }
 
-.lb-pill:hover {
-  background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface));
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .lb-pill:hover {
+    background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface));
+    border-color: var(--accent);
+  }
 }
 
 .status-dot {
@@ -617,9 +636,11 @@ a,
   transition: all 0.15s ease;
 }
 
-.chip:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .chip[aria-pressed='true'] {
@@ -737,11 +758,13 @@ a,
   contain-intrinsic-size: auto 480px;
 }
 
-.media-card:has(.card-primary-trigger:hover),
-.media-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .media-card:has(.card-primary-trigger:hover),
+  .media-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  }
 }
 
 .media-card:has(.card-primary-trigger:focus-visible) {
@@ -919,9 +942,11 @@ a,
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
-.card-fab:hover {
-  background: rgba(24, 30, 44, 0.96);
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .card-fab:hover {
+    background: rgba(24, 30, 44, 0.96);
+    transform: scale(1.04);
+  }
 }
 
 .card-fab--active {
@@ -930,9 +955,11 @@ a,
   border-color: transparent;
 }
 
-.card-fab--active:hover {
-  background: var(--accent);
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .card-fab--active:hover {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
 }
 
 .media-card__body {
@@ -1079,9 +1106,11 @@ a,
   color: var(--accent);
 }
 
-.ep-plus-btn:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) and (pointer: fine) {
+  .ep-plus-btn:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 
 /* ==================== Release Calendar ==================== */
@@ -1119,9 +1148,11 @@ a,
   transition: border-color 0.16s ease, transform 0.16s ease;
 }
 
-.calendar-item:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-item:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
 }
 
 .calendar-poster {
@@ -1318,8 +1349,10 @@ dialog[open]:where(:not([data-closing])) {
   justify-content: center;
 }
 
-.detail-close-floating:hover {
-  background: rgba(255, 255, 255, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .detail-close-floating:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 
 .detail-hero__content {
@@ -1415,9 +1448,11 @@ dialog[open]:where(:not([data-closing])) {
   transition: border-color 0.15s ease, transform 0.12s ease;
 }
 
-.provider-pill-link:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .provider-pill-link:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
 }
 
 .provider-pill-link--owned {
@@ -1600,9 +1635,11 @@ dialog[open]:where(:not([data-closing])) {
   transition: border-color 0.15s ease, transform 0.12s ease;
 }
 
-a.rating-tile:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  a.rating-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
 }
 
 .rating-tile__header {
@@ -1868,8 +1905,10 @@ a.rating-tile:hover {
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.segmented-btn:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .segmented-btn:hover {
+    color: var(--text-primary);
+  }
 }
 
 .segmented-btn[aria-pressed='true'] {
@@ -1982,8 +2021,10 @@ a.rating-tile:hover {
   transition: background-color 0.15s ease;
 }
 
-.sort-dir-btn:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .sort-dir-btn:hover {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
 }
 
 .filter-toggle-btn--active {
@@ -2030,9 +2071,11 @@ a.rating-tile:hover {
   transition: all 0.15s ease;
 }
 
-.status-pill:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .status-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .status-pill[aria-pressed='true'] {
@@ -2695,12 +2738,14 @@ a.rating-tile:hover {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.rolly-fab:hover {
-  transform: translateY(-3px) scale(1.05);
-  border-color: var(--accent);
-  box-shadow:
-    0 14px 34px color-mix(in srgb, var(--accent) 26%, rgba(0, 0, 0, 0.55)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .rolly-fab:hover {
+    transform: translateY(-3px) scale(1.05);
+    border-color: var(--accent);
+    box-shadow:
+      0 14px 34px color-mix(in srgb, var(--accent) 26%, rgba(0, 0, 0, 0.55)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
 }
 
 .rolly-fab--open {
@@ -2729,10 +2774,16 @@ a.rating-tile:hover {
   transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-.rolly-fab:hover .rolly-tooltip,
 .rolly-fab:focus-visible .rolly-tooltip {
   opacity: 1;
   transform: translateY(-50%) translateX(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rolly-fab:hover .rolly-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(-2px);
+  }
 }
 
 .rolly-svg {
@@ -2887,9 +2938,11 @@ a.rating-tile:hover {
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
-.rolly-prompt-chip:hover {
-  border-color: var(--accent);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .rolly-prompt-chip:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
 }
 
 .rolly-results {
@@ -3209,8 +3262,10 @@ a.rating-tile:hover {
   white-space: nowrap;
 }
 
-.segmented-btn:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .segmented-btn:hover {
+    color: var(--text-primary);
+  }
 }
 
 .segmented-btn[aria-pressed='true'] {
@@ -3269,9 +3324,11 @@ a.rating-tile:hover {
   color: var(--text-muted);
 }
 
-.command-search__clear:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .command-search__clear:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
 }
 
 .command-actions,
@@ -3326,8 +3383,10 @@ a.rating-tile:hover {
   white-space: nowrap;
 }
 
-.sort-dir-btn:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .sort-dir-btn:hover {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
 }
 
 .filter-toggle-btn {
@@ -3389,9 +3448,11 @@ a.rating-tile:hover {
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.status-pill:hover {
-  background: var(--bg-surface);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .status-pill:hover {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
 }
 
 .status-pill[aria-pressed='true'] {
@@ -3565,9 +3626,11 @@ a.rating-tile:hover {
   transition: background-color 0.14s ease;
 }
 
-.active-filter-chip:hover {
-  background: color-mix(in srgb, var(--danger) 18%, var(--bg-surface));
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .active-filter-chip:hover {
+    background: color-mix(in srgb, var(--danger) 18%, var(--bg-surface));
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  }
 }
 
 .enriching-pill {
@@ -3783,9 +3846,11 @@ a.rating-tile:hover {
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.ep-reset-btn:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .ep-reset-btn:hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
 }
 
 .watchtime-box {
@@ -3917,9 +3982,11 @@ a.rating-tile:hover {
   transition: all 0.15s ease;
 }
 
-.watchtime-pace-pill:hover {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--border-subtle));
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .watchtime-pace-pill:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border-subtle));
+    color: var(--text-primary);
+  }
 }
 
 .watchtime-pace-pill--active {
@@ -3965,9 +4032,11 @@ a.rating-tile:hover {
   background: color-mix(in srgb, var(--accent) 11%, var(--bg-elevated));
 }
 
-.provider-pill-link--free:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+@media (hover: hover) and (pointer: fine) {
+  .provider-pill-link--free:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+  }
 }
 
 .provider-chip--free {
@@ -4019,9 +4088,11 @@ a.rating-tile:hover {
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.sync-tab-btn:hover {
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-hover) 65%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .sync-tab-btn:hover {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--bg-hover) 65%, transparent);
+  }
 }
 
 .sync-tab-btn[aria-selected='true'] {
@@ -4124,8 +4195,10 @@ button.histogram-col {
   background: linear-gradient(180deg, var(--tv-color), color-mix(in srgb, var(--tv-color) 55%, #0c4a6e));
 }
 
-button.histogram-col:hover .histogram-fill {
-  filter: brightness(1.18);
+@media (hover: hover) and (pointer: fine) {
+  button.histogram-col:hover .histogram-fill {
+    filter: brightness(1.18);
+  }
 }
 
 .histogram-label {
@@ -4352,10 +4425,12 @@ button.histogram-col:hover .histogram-fill {
   transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
 }
 
-.top4-slot--empty:hover {
-  border-color: var(--gold);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--gold) 8%, var(--bg-elevated));
+@media (hover: hover) and (pointer: fine) {
+  .top4-slot--empty:hover {
+    border-color: var(--gold);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--gold) 8%, var(--bg-elevated));
+  }
 }
 
 .top4-slot__trigger {
@@ -4421,13 +4496,18 @@ button.histogram-col:hover .histogram-fill {
   transition: opacity 0.15s ease, background 0.15s ease;
 }
 
-.top4-slot:hover .top4-slot__remove,
 .top4-slot__remove:focus-visible {
   opacity: 1;
 }
 
-.top4-slot__remove:hover {
-  background: var(--danger);
+@media (hover: hover) and (pointer: fine) {
+  .top4-slot:hover .top4-slot__remove {
+    opacity: 1;
+  }
+
+  .top4-slot__remove:hover {
+    background: var(--danger);
+  }
 }
 
 .top4-picker-list {
@@ -4452,8 +4532,10 @@ button.histogram-col:hover .histogram-fill {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.top4-picker-row:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .top4-picker-row:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .top4-picker-row--active {
@@ -4520,9 +4602,11 @@ button.histogram-col:hover .histogram-fill {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.rank-move-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .rank-move-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
 }
 
 /* ==================== Filmabend-Turnier (1-vs-1 KO-Bracket) ==================== */
@@ -4567,10 +4651,12 @@ button.histogram-col:hover .histogram-fill {
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.duel-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .duel-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26);
+    transform: translateY(-2px);
+  }
 }
 
 .duel-card__media {
@@ -5108,9 +5194,11 @@ button.histogram-col:hover .histogram-fill {
   cursor: pointer;
 }
 
-.watchorder-step__title:hover {
-  color: var(--accent);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .watchorder-step__title:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
 }
 
 .watchorder-step__meta {
@@ -5172,10 +5260,12 @@ button.histogram-col:hover .histogram-fill {
   transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
 }
 
-.guide-card:hover {
-  border-color: var(--accent);
-  background: var(--bg-elevated);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .guide-card:hover {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+    transform: translateY(-2px);
+  }
 }
 
 .guide-card__badge {
@@ -5256,6 +5346,11 @@ button.histogram-col:hover .histogram-fill {
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   :root {
     --media-grid-forced-columns: 2;
   }
@@ -5278,9 +5373,9 @@ button.histogram-col:hover .histogram-fill {
 
   .topbar-actions .btn--icon,
   .topbar-actions .season-toggle-pill {
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     padding: 0;
     justify-content: center;
     flex-shrink: 0;
@@ -5441,6 +5536,8 @@ button.histogram-col:hover .histogram-fill {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
     padding-bottom: 0.25rem;
     scrollbar-width: none;
   }
@@ -5463,6 +5560,8 @@ button.histogram-col:hover .histogram-fill {
   .segmented-control {
     width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
   }
 
   .command-search {
@@ -5627,10 +5726,25 @@ button.histogram-col:hover .histogram-fill {
     font-size: 16px;
   }
 
-  .btn:not(.btn--sm):not(.btn--icon),
+  .btn,
   .mobile-bottom-btn {
     min-height: 44px;
     touch-action: manipulation;
+  }
+
+  button,
+  [role='button'] {
+    min-height: 44px;
+  }
+
+  .command-search__clear {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chip,
+  .segmented-btn {
+    min-height: 44px;
   }
 
   /* ==================== True iOS Bottom Sheet Dialogs ==================== */
@@ -5820,6 +5934,30 @@ button.histogram-col:hover .histogram-fill {
   }
 }
 
+@media (max-width: 768px) {
+  /* Native horizontal scrolling keeps vertical page scrolling available while
+     preventing a list at its edge from moving the page behind it. */
+  .discover-jump-bar {
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
+  }
+
+  .main-content {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ==================== Expandable Discover Categories & Infinite Scroll ==================== */
 
 .discover-jump-bar {
@@ -5854,10 +5992,12 @@ button.histogram-col:hover .histogram-fill {
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 
-.discover-jump-pill:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .discover-jump-pill:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
+    transform: translateY(-1px);
+  }
 }
 
 .discover-section {
@@ -5892,8 +6032,10 @@ button.histogram-col:hover .histogram-fill {
   background: var(--bg-surface);
 }
 
-.discover-toggle-btn:hover {
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .discover-toggle-btn:hover {
+    border-color: var(--accent);
+  }
 }
 
 .discover-subbar {
@@ -5937,10 +6079,12 @@ button.histogram-col:hover .histogram-fill {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
-.discover-expand-cta:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 24%, var(--bg-surface));
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .discover-expand-cta:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 24%, var(--bg-surface));
+    transform: translateY(-1px);
+  }
 }
 
 .discover-sentinel {
@@ -5995,9 +6139,11 @@ button.histogram-col:hover .histogram-fill {
   font-weight: 600;
 }
 
-.discover-back-btn:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+@media (hover: hover) and (pointer: fine) {
+  .discover-back-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+  }
 }
 
 .discover-focus-title {
@@ -6037,8 +6183,10 @@ button.histogram-col:hover .histogram-fill {
   color: var(--text-primary);
 }
 
-.discover-top-btn:hover {
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .discover-top-btn:hover {
+    border-color: var(--accent);
+  }
 }
 
 .discover-section--focused {
@@ -6119,9 +6267,11 @@ button.histogram-col:hover .histogram-fill {
   font-weight: 600;
 }
 
-.update-topbar-pill:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface));
+@media (hover: hover) and (pointer: fine) {
+  .update-topbar-pill:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface));
+  }
 }
 
 .btn--has-update {
@@ -6739,8 +6889,10 @@ button.histogram-col:hover .histogram-fill {
   color: #fca5a5;
 }
 
-.btn--danger:hover {
-  background: rgba(239, 68, 68, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .btn--danger:hover {
+    background: rgba(239, 68, 68, 0.28);
+  }
 }
 
 /* Onboarding Wizard & Discover Preferences Banner */
@@ -6844,9 +6996,11 @@ button.histogram-col:hover .histogram-fill {
     background-color 180ms ease;
 }
 
-.onboarding-type-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.22);
+@media (hover: hover) and (pointer: fine) {
+  .onboarding-type-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
 }
 
 .onboarding-type-card:active {
@@ -6925,9 +7079,11 @@ button.histogram-col:hover .histogram-fill {
     border-color 160ms ease;
 }
 
-.onboarding-fav-tile:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.22);
+@media (hover: hover) and (pointer: fine) {
+  .onboarding-fav-tile:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
 }
 
 .onboarding-fav-tile:active {
@@ -6951,8 +7107,10 @@ button.histogram-col:hover .histogram-fill {
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.onboarding-fav-tile:hover .onboarding-fav-poster img {
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .onboarding-fav-tile:hover .onboarding-fav-poster img {
+    transform: scale(1.04);
+  }
 }
 
 .onboarding-fav-poster img,

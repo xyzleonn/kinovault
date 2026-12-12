@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.4] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile-Plattformdetails:** Dynamische Viewport-Höhen, Safe Areas, Touch-Feedback, Overscroll-Verhalten und mobile Eingabefelder wurden für iPhone-, Android- und PWA-Nutzung verbessert.
+- **Barrierefreiheit & Sicherheit:** Hover-Zustände sind auf präzise Pointer begrenzt, Reduced Motion wird respektiert, Zoom bleibt aktiviert und veraltete Packaging-Abhängigkeiten wurden ersetzt.
+
+### 🇬🇧 English
+- **Mobile platform details:** Dynamic viewport heights, safe areas, touch feedback, overscroll behavior and mobile form fields are improved for iPhone, Android and PWA use.
+- **Accessibility & security:** Hover states are limited to precise pointers, reduced motion is respected, zoom remains enabled and outdated packaging dependencies were replaced.
+
+---
+
 ## [1.5.2] — 2026-12-12
 
 ### 🇩🇪 Deutsch

@@ -1,7 +1,7 @@
 {
   "name": "kinovault-watchlist",
   "private": true,
-  "version": "1.5.2",
+  "version": "1.6.0-beta.1.4",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
   "homepage": "https://app.kinovault.workers.dev",
@@ -44,15 +44,18 @@
   "devDependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/cli": "^9.1.1",
+    "@electron/packager": "^20.3.1",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "@vitejs/plugin-react": "^4.5.0",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
-    "electron-packager": "^17.1.2",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "wrangler": "^4.172.1"
+  },
+  "overrides": {
+    "tar": "^8.1.8"
   },
   "build": {
     "appId": "com.kinovault.desktop",
