@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.4.1",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.4.1 — Account-Modal, Cloud-Sync & Token-Login Fixes",
+      "summary": "Behebt Darstellungs- und Sync-Probleme beim User-Token-Login, dem Account-Dialog sowie der geräteübergreifenden Einstellungs-Synchronisation.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Account-Dialog auf nativen Top-Layer (<dialog>) umgestellt — öffnet jetzt sauber über die Header-Pill sowie Einstellungen → „Account & Token verwalten“ und schließt per Escape oder Backdrop."
+        },
+        {
+          "type": "fix",
+          "text": "Endlose Cloud-Sync-Schleife nach Einstellungsänderungen behoben und lokale Mutations-Zeitstempel korrigiert, damit neuere Cloud-Einstellungen, Top 4 und Anzeigenamen erhalten bleiben."
+        },
+        {
+          "type": "fix",
+          "text": "Fehlerbehandlung für #login=-Links, Cloud-Registrierungs-Retry im Welcome-Screen sowie Live-Aktualisierung der API-Key-Felder in den Einstellungen verbessert."
+        }
+      ]
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-10",
       "title": "KinoVault v1.4.0 — Passwortloses User-Token-Login & User-Scoped Storage",
