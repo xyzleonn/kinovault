@@ -85,8 +85,10 @@
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
   --content-max-width: 1420px;
-  --media-grid-min-card: clamp(160px, 13.5vw, 195px);
-  --media-grid-gap: clamp(0.8rem, 1.1vw, 1.15rem);
+  /* Fluid up to very wide windows: the 195px cap made every token pegged
+     above ~1445px viewport, so resizing there showed no scaling at all. */
+  --media-grid-min-card: clamp(160px, 13.5vw, 260px);
+  --media-grid-gap: clamp(0.8rem, 1.1vw, 1.5rem);
   /* 0 = auto-fill, > 0 = columns forced by a mobile media query */
   --media-grid-forced-columns: 0;
 }
@@ -204,7 +206,7 @@ a {
 .topbar-inner {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.75rem);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -322,7 +324,7 @@ a {
   min-width: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 1.5rem clamp(0.9rem, 2vw, 1.25rem) 4rem;
+  padding: 1.5rem clamp(0.9rem, 2vw, 1.75rem) 4rem;
   flex: 1;
 }
 
@@ -587,7 +589,7 @@ a {
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.6vw, 3rem);
+  font-size: clamp(1.85rem, 3.6vw, 3.75rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.08;
