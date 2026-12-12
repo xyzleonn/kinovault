@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.5.0",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.5.0 — Geführtes Onboarding, Interessen-Filter & Beliebtheits-Ranking",
+      "summary": "Neues mehrstufiges Onboarding für neue Accounts (Sprachwahl, optionaler Letterboxd/AniList-Sync, Interessen-Auswahl & dynamische Favoriten-Suche) sowie optimiertes Beliebtheits-Ranking und flüssige Animationen.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Neues 3-Schritte-Onboarding (für neue Accounts): Optionaler Letterboxd-/AniList-Import, Multi-Select für Filme/Serien/Anime sowie erste Favoriten-Auswahl mit Live-Empfehlungen passend zu den ausgewählten Titeln (inkl. „Onboarding überspringen“; bestehende Accounts überspringen es automatisch)."
+        },
+        {
+          "type": "feature",
+          "text": "Präferenzen in Entdecken & Einstellungen: Nicht gewählte Kategorien werden auf der Entdecken-Seite sauber ausgeblendet und lassen sich jederzeit unter Einstellungen → Präferenzen wieder aktivieren."
+        },
+        {
+          "type": "fix",
+          "text": "Beliebtheits- & Relevanz-Ranking für /api/similar (statt alphabetischer Reihenfolge), ruckelfreie Composite-Animationen sowie geprüfte Mobile-/Tablet-/Desktop-Zugänglichkeit."
+        }
+      ]
+    },
+    {
       "version": "1.4.3",
       "date": "2026-12-12",
       "title": "KinoVault v1.4.3 — Smarter „Für dich“-Empfehlungen & DE/EN Sprach-Toggle",

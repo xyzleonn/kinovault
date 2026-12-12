@@ -1185,7 +1185,7 @@ async function fetchResearchedSimilarTitles(params: {
                 const memRes = await fetch(
                   `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=${encodeURIComponent(
                     `Category:${cat.name}`,
-                  )}&cmlimit=35&cmtype=page&format=json`,
+                  )}&cmlimit=100&cmtype=page&format=json`,
                   { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) },
                 );
                 if (!memRes.ok) return;
@@ -1210,15 +1210,15 @@ async function fetchResearchedSimilarTitles(params: {
     // Ignore Wikipedia network failure
   }
 
-  // 4. Hydrate top scored candidates via JustWatch GraphQL & apply strict tone-clash filter
+  // 4. Hydrate top scored candidates via JustWatch GraphQL, apply tone-clash filter, then rank by relevance + popularity
   const topCandidates = Array.from(candidateScores.values())
     .sort((a, b) => b.score - a.score)
-    .slice(0, 14);
+    .slice(0, 20);
 
-  const hydrated: (ServerDiscoverItem & { slug: string; matchReason?: string })[] = [];
+  const hydrated: (ServerDiscoverItem & { slug: string; matchReason?: string; _rankScore: number })[] = [];
   const seenJwIds = new Set<string>();
 
-  for (let i = 0; i < topCandidates.length && hydrated.length < limit; i += 5) {
+  for (let i = 0; i < topCandidates.length && hydrated.length < Math.max(limit * 2, 16); i += 5) {
     const batch = topCandidates.slice(i, i + 5);
     const results = await Promise.all(
       batch.map(async (cand) => {
@@ -1256,12 +1256,13 @@ async function fetchResearchedSimilarTitles(params: {
         const meaningfulRefGenres = refGenres
           .map((g) => g.toLowerCase())
           .filter((g) => !g.includes('produziert in'));
+        let genreOverlapCount = 0;
         if (meaningfulRefGenres.length > 0 && match.genres.length > 0) {
           const matchGenresLower = match.genres.map((g) => g.toLowerCase());
-          const hasGenreOverlap = meaningfulRefGenres.some((rg) =>
+          genreOverlapCount = meaningfulRefGenres.filter((rg) =>
             matchGenresLower.some((mg) => mg === rg || mg.includes(rg) || rg.includes(mg)),
-          );
-          if (!hasGenreOverlap) return null;
+          ).length;
+          if (genreOverlapCount === 0) return null;
         }
         // Format-sanity guard: don't recommend documentaries or anime/animation for live-action scripted titles unless ref has them
         if (
@@ -1270,11 +1271,15 @@ async function fetchResearchedSimilarTitles(params: {
         ) {
           return null;
         }
+        const votesBoost = match.imdbVotes ? Math.log10(Math.max(match.imdbVotes, 10)) * 3 : 0;
+        const ratingBoost = match.imdbScore || match.tmdbScore || 6.2;
+        const rankScore = cand.score * 6 + genreOverlapCount * 5 + votesBoost + ratingBoost;
         const reasonParts = Array.from(cand.reasons).filter(Boolean).slice(0, 3);
         return {
           ...match,
           slug: params.slug || '',
           matchReason: reasonParts.length > 0 ? reasonParts.join(' · ') : `Ähnlich wie ${refDisplayTitle}`,
+          _rankScore: rankScore,
         };
       }),
     );
@@ -1286,12 +1291,17 @@ async function fetchResearchedSimilarTitles(params: {
     }
   }
 
+  const rankedItems = hydrated
+    .sort((a, b) => b._rankScore - a._rankScore)
+    .slice(0, limit)
+    .map(({ _rankScore: _omit, ...rest }) => rest);
+
   const output = {
     referenceTitle: refDisplayTitle,
     referenceSlug: params.slug || '',
     referenceOverview: refItem?.overview,
     referenceGenres: refGenres,
-    items: hydrated.slice(0, limit),
+    items: rankedItems,
   };
 
   if (output.items.length > 0) {

@@ -33,6 +33,7 @@ interface WelcomeAuthScreenProps {
   onAuthenticated: (
     session: UserSession,
     initialCloudResult?: CloudAccountCheckResult,
+    isNewAccount?: boolean,
   ) => Promise<void> | void;
 }
 
@@ -169,7 +170,7 @@ export function WelcomeAuthScreen({
         createdAt: result.profile?.createdAt || new Date().toISOString(),
         cloudUrl,
       };
-      await onAuthenticated(session, result);
+      await onAuthenticated(session, result, false);
     } catch (err) {
       setError(
         err instanceof Error
@@ -259,7 +260,7 @@ export function WelcomeAuthScreen({
           <button
             type="button"
             className="btn btn--primary auth-submit-btn"
-            onClick={() => void onAuthenticated(createdSession)}
+            onClick={() => void onAuthenticated(createdSession, undefined, true)}
           >
             Ich habe mein Token gesichert — App öffnen <ArrowRight size={16} />
           </button>

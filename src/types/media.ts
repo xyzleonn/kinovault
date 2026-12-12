@@ -155,6 +155,8 @@ export interface AppSettings {
   preferredRatingSource: RatingSource;
   region: WatchRegion;
   language: AppLanguage;
+  enabledMediaTypes: MediaType[];
+  onboardingCompleted?: boolean;
   mySubscriptions: string[];
   theme: 'dark' | 'light' | 'system';
   seasonalThemeEnabled: boolean;

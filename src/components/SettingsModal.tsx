@@ -22,6 +22,7 @@ import {
 import type {
   AppSettings,
   CustomList,
+  MediaType,
   RatingSource,
   SeasonalThemeId,
   WatchlistEntry,
@@ -217,6 +218,56 @@ export function SettingsModal({
       </div>
 
       <div className="dialog-body">
+        {/* Content Preferences (Movies, Series, Anime) */}
+        <div className="panel-box">
+          <h2>{tx(settings.language, 'Präferenzen — Entdecken-Kategorien', 'Preferences — Explore Categories')}</h2>
+          <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            {tx(
+              settings.language,
+              'Wähle aus, welche Kategorien auf der Entdecken-Seite angezeigt und empfohlen werden sollen.',
+              'Choose which categories are shown and recommended on the Explore page.',
+            )}
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            {(
+              [
+                { id: 'movie', label: tx(settings.language, 'Filme', 'Movies') },
+                { id: 'tv', label: tx(settings.language, 'Serien', 'Series') },
+                { id: 'anime', label: 'Anime' },
+              ] as const
+            ).map(({ id, label }) => {
+              const current: MediaType[] =
+                settings.enabledMediaTypes?.length
+                  ? settings.enabledMediaTypes
+                  : ['movie', 'tv', 'anime'];
+              const active = current.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (active) {
+                      if (current.length <= 1) return; // Keep at least 1 category active
+                      onUpdateSettings({
+                        enabledMediaTypes: current.filter((t) => t !== id),
+                      });
+                    } else {
+                      onUpdateSettings({
+                        enabledMediaTypes: [...current, id],
+                      });
+                    }
+                  }}
+                >
+                  {label}
+                  {active && <Check size={13} />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Streaming Subscriptions */}
         <div className="panel-box">
           <h2>{tx(settings.language, 'Deine Streaming-Abos', 'Your Streaming Subscriptions')}</h2>

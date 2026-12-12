@@ -49,6 +49,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preferredRatingSource: 'auto',
   region: 'DE',
   language: 'de',
+  enabledMediaTypes: ['movie', 'tv', 'anime'],
+  onboardingCompleted: true,
   mySubscriptions: ['netflix', 'crunchyroll', 'prime', 'disney'],
   theme: 'dark',
   seasonalThemeEnabled: true,
@@ -290,6 +292,12 @@ export function loadSettings(): AppSettings {
     const raw = localStorage.getItem(getScopedStorageKey('settings'));
     if (!raw) return DEFAULT_SETTINGS;
     const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as AppSettings;
+    if (!Array.isArray(merged.enabledMediaTypes) || merged.enabledMediaTypes.length === 0) {
+      merged.enabledMediaTypes = ['movie', 'tv', 'anime'];
+    }
+    if (merged.onboardingCompleted === undefined) {
+      merged.onboardingCompleted = true;
+    }
     if (
       typeof merged.cloudSyncUrl === 'string' &&
       merged.cloudSyncUrl.includes('kinovault.leon54.workers.dev')

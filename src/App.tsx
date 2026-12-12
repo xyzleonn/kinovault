@@ -130,6 +130,9 @@ const UpdateModal = lazy(() =>
 const AccountModal = lazy(() =>
   import('./components/AccountModal').then((m) => ({ default: m.AccountModal })),
 );
+const OnboardingWizard = lazy(() =>
+  import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
+);
 const RollyMascot = lazy(() =>
   import('./components/RollyMascot').then((m) => ({ default: m.RollyMascot })),
 );
@@ -615,7 +618,11 @@ export function App() {
   performCloudSyncRef.current = performCloudSync;
 
   const activateAuthenticatedSession = useCallback(
-    async (nextSession: UserSession, cloudResult?: CloudAccountCheckResult) => {
+    async (
+      nextSession: UserSession,
+      cloudResult?: CloudAccountCheckResult,
+      isNewAccount = false,
+    ) => {
       cancelPendingSaves();
       activateSessionStorage(nextSession);
       saveStoredSession(nextSession);
@@ -625,11 +632,19 @@ export function App() {
       setSession(nextSession);
       canWriteBackupRef.current = true;
 
+      let preferredLang: 'de' | 'en' = 'de';
+      try {
+        if (localStorage.getItem('kinovault-language') === 'en') preferredLang = 'en';
+      } catch {
+        // Ignore storage errors
+      }
+
       if (cloudResult?.exists && cloudResult.snapshot) {
         const snap = cloudResult.snapshot;
         const nextSettings: AppSettings = {
           ...DEFAULT_SETTINGS,
           ...(snap.settings ?? {}),
+          onboardingCompleted: true,
           cloudSyncEnabled: true,
           cloudSyncCode: nextSession.token,
           cloudSyncUrl: nextSession.cloudUrl,
@@ -644,6 +659,11 @@ export function App() {
 
         skipNextCloudPushRef.current = true;
         markLocalMutation(snap.updatedAt || new Date().toISOString());
+        entriesRef.current = cleaned;
+        customListsRef.current = snap.customLists ?? [];
+        topFourIdsRef.current = snap.topFourIds ?? [];
+        deletedIdsRef.current = snap.deletedIds ?? {};
+        settingsRef.current = nextSettings;
         setEntries(cleaned);
         setCustomLists(snap.customLists ?? []);
         setTopFourIds(snap.topFourIds ?? []);
@@ -656,22 +676,34 @@ export function App() {
         const loadedLists = loadCustomLists();
         const loadedTop4 = loadTopFourIds();
         const loadedDeleted = loadDeletedIds();
+        const baseSettings = loadSettings();
         const loadedSettings: AppSettings = {
-          ...loadSettings(),
+          ...baseSettings,
+          language: isNewAccount ? preferredLang : baseSettings.language,
+          onboardingCompleted: isNewAccount ? false : true,
           cloudSyncEnabled: true,
           cloudSyncCode: nextSession.token,
           cloudSyncUrl: nextSession.cloudUrl,
         };
         saveSettings(loadedSettings);
 
-        try {
-          lastLocalMutationAtRef.current =
-            localStorage.getItem(getScopedStorageKey('sync-updated-at')) || '';
-        } catch {
-          lastLocalMutationAtRef.current = '';
+        if (isNewAccount) {
+          markLocalMutation();
+        } else {
+          try {
+            lastLocalMutationAtRef.current =
+              localStorage.getItem(getScopedStorageKey('sync-updated-at')) || '';
+          } catch {
+            lastLocalMutationAtRef.current = '';
+          }
         }
 
         skipNextCloudPushRef.current = true;
+        entriesRef.current = booted.entries;
+        customListsRef.current = loadedLists;
+        topFourIdsRef.current = loadedTop4;
+        deletedIdsRef.current = loadedDeleted;
+        settingsRef.current = loadedSettings;
         setEntries(booted.entries);
         setCustomLists(loadedLists);
         setTopFourIds(loadedTop4);
@@ -1588,6 +1620,35 @@ export function App() {
     );
   }
 
+  if (settings.onboardingCompleted === false) {
+    return (
+      <Suspense fallback={null}>
+        <OnboardingWizard
+          settings={settings}
+          entries={entries}
+          liveDiscoverPool={liveDiscoverPool}
+          onUpdateSettings={updateSettings}
+          onSyncComplete={handleSyncComplete}
+          onAddFavorites={(favItems) => {
+            for (const item of favItems) {
+              upsertEntry(item, {
+                favorite: true,
+                watchStatus: 'watched',
+                userRating: 5,
+              });
+            }
+          }}
+          onFinish={(selectedTypes) => {
+            updateSettings({
+              enabledMediaTypes: selectedTypes.length > 0 ? selectedTypes : ['movie', 'tv', 'anime'],
+              onboardingCompleted: true,
+            });
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="app-shell">
       <SeasonalOverlay season={activeSeason} particlesEnabled={settings.seasonalParticles} />
@@ -1907,6 +1968,7 @@ export function App() {
             onQuickAdd={handleQuickAdd}
             onToggleWatched={handleToggleWatched}
             onIncrementEpisode={handleIncrementEpisode}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         ) : (
           <Suspense fallback={<TabLoadingSkeleton />}>

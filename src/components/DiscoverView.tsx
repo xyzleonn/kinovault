@@ -16,7 +16,7 @@ import { useDiscoverFeed, type DiscoverPageCursor } from '../hooks/useDiscoverFe
 import { ExpandableDiscoverSection } from './ExpandableDiscoverSection';
 import { MediaCard } from './MediaCard';
 import { GuidesBrowserSection } from './GuidesBrowserSection';
-import { formatCountdown, formatGermanDate, MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { formatCountdown, formatGermanDate, getMediaTypeLabel, MEDIA_TYPE_LABELS } from '../utils/formatters';
 import { RATING_SOURCE_OPTIONS, resolveCardRating } from '../utils/ratingsHelper';
 import { createEntryMatcher, dedupeMediaList } from '../utils/dedupe';
 
@@ -37,6 +37,7 @@ interface DiscoverViewProps {
   onQuickAdd: (item: MediaItem) => void;
   onToggleWatched: (item: MediaItem) => void;
   onIncrementEpisode: (entryId: string) => void;
+  onOpenSettings?: () => void;
 }
 
 type MoviesTvSubFilter = 'all' | 'movie' | 'tv';
@@ -59,7 +60,20 @@ export function DiscoverView({
   onQuickAdd,
   onToggleWatched,
   onIncrementEpisode,
+  onOpenSettings,
 }: DiscoverViewProps) {
+  const enabledTypes = useMemo(
+    () =>
+      settings.enabledMediaTypes && settings.enabledMediaTypes.length > 0
+        ? settings.enabledMediaTypes
+        : (['movie', 'tv', 'anime'] as const),
+    [settings.enabledMediaTypes],
+  );
+  const enabledTypeSet = useMemo(() => new Set(enabledTypes), [enabledTypes]);
+  const showMovies = enabledTypeSet.has('movie');
+  const showTv = enabledTypeSet.has('tv');
+  const showMoviesTv = showMovies || showTv;
+  const showAnime = enabledTypeSet.has('anime');
   const [hideWatched, setHideWatched] = useState(true);
   const [moviesTvFilter, setMoviesTvFilter] = useState<MoviesTvSubFilter>('all');
   const [focusedCategory, setFocusedCategory] = useState<FocusedDiscoverCategory>(null);
@@ -90,6 +104,7 @@ export function DiscoverView({
   const likedSeedEntries = useMemo(() => {
     const candidates = entries
       .filter((e) => {
+        if (!enabledTypeSet.has(e.mediaType)) return false;
         if (e.userRating !== undefined && e.userRating < 3.5) return false;
         return e.favorite || (e.userRating ?? 0) >= 4 || e.watchStatus === 'watched' || e.watchStatus === 'watching';
       })
@@ -120,7 +135,7 @@ export function DiscoverView({
       }
     }
     return picked;
-  }, [entries]);
+  }, [entries, enabledTypeSet]);
 
   const likedSeedKey = useMemo(
     () =>
@@ -211,8 +226,15 @@ export function DiscoverView({
         ...liveTmdbTrending,
         ...liveTmdbUpcoming,
         ...liveAnimeTrending,
-      ]),
-    [researchedForYouItems, liveJustWatchDiscover, liveTmdbTrending, liveTmdbUpcoming, liveAnimeTrending],
+      ]).filter((item) => enabledTypeSet.has(item.mediaType)),
+    [
+      researchedForYouItems,
+      liveJustWatchDiscover,
+      liveTmdbTrending,
+      liveTmdbUpcoming,
+      liveAnimeTrending,
+      enabledTypeSet,
+    ],
   );
 
   const scoreForYouBatch = useCallback(
@@ -247,10 +269,11 @@ export function DiscoverView({
 
   const filterForYouItem = useCallback(
     (item: MediaItem) => {
+      if (!enabledTypeSet.has(item.mediaType)) return false;
       if (!hideWatched) return true;
       return findEntry(item)?.watchStatus !== 'watched';
     },
-    [hideWatched, findEntry],
+    [hideWatched, findEntry, enabledTypeSet],
   );
 
   const fetchForYouPage = useCallback(
@@ -334,7 +357,7 @@ export function DiscoverView({
 
   const forYouFeed = useDiscoverFeed({
     seedItems: forYouSeed,
-    resetKey: `foryou|${settings.region}|${Boolean(settings.tmdbApiKey.trim())}`,
+    resetKey: `foryou|${settings.region}|${enabledTypes.join(',')}|${Boolean(settings.tmdbApiKey.trim())}`,
     initialFetchPage: 1,
     hasMoreInitial: true,
     maxAutoBatches: 12,
@@ -344,6 +367,9 @@ export function DiscoverView({
   });
 
   // ==================== 2. Movies & TV Feed ====================
+  const effectiveMoviesTvFilter: MoviesTvSubFilter =
+    showMovies && !showTv ? 'movie' : !showMovies && showTv ? 'tv' : moviesTvFilter;
+
   const moviesTvSeed = useMemo(() => {
     const combined = dedupeMediaList([
       ...liveTmdbUpcoming,
@@ -351,26 +377,26 @@ export function DiscoverView({
       ...liveJustWatchDiscover,
       ...CURATED_CATALOG,
       ...ROLLY_VIBE_CATALOG,
-    ]).filter((m) => m.mediaType !== 'anime');
-    if (moviesTvFilter === 'all') return combined;
-    return combined.filter((m) => m.mediaType === moviesTvFilter);
-  }, [liveTmdbUpcoming, liveTmdbTrending, liveJustWatchDiscover, moviesTvFilter]);
+    ]).filter((m) => m.mediaType !== 'anime' && enabledTypeSet.has(m.mediaType));
+    if (effectiveMoviesTvFilter === 'all') return combined;
+    return combined.filter((m) => m.mediaType === effectiveMoviesTvFilter);
+  }, [liveTmdbUpcoming, liveTmdbTrending, liveJustWatchDiscover, effectiveMoviesTvFilter, enabledTypeSet]);
 
   const filterMoviesTvItem = useCallback(
     (item: MediaItem) => {
-      if (item.mediaType === 'anime') return false;
-      if (moviesTvFilter === 'all') return true;
-      return item.mediaType === moviesTvFilter;
+      if (item.mediaType === 'anime' || !enabledTypeSet.has(item.mediaType)) return false;
+      if (effectiveMoviesTvFilter === 'all') return true;
+      return item.mediaType === effectiveMoviesTvFilter;
     },
-    [moviesTvFilter],
+    [effectiveMoviesTvFilter, enabledTypeSet],
   );
 
   const fetchMoviesTvPage = useCallback(
     async ({ page, cursor }: DiscoverPageCursor) => {
       const kind =
-        moviesTvFilter === 'movie'
+        effectiveMoviesTvFilter === 'movie'
           ? 'movies'
-          : moviesTvFilter === 'tv'
+          : effectiveMoviesTvFilter === 'tv'
             ? 'tv'
             : 'movies_tv';
 
@@ -556,7 +582,11 @@ export function DiscoverView({
   }, [resetSignal, exitCategoryFocus]);
 
   // Hero Spotlight uses #1 personalized pick
-  const hero = forYouFeed.visibleEntries[0]?.item ?? forYouSeed[0] ?? CURATED_CATALOG[0];
+  const hero =
+    forYouFeed.visibleEntries[0]?.item ??
+    forYouSeed[0] ??
+    CURATED_CATALOG.find((c) => enabledTypeSet.has(c.mediaType)) ??
+    CURATED_CATALOG[0];
   const heroEntry = findEntry(hero);
   const heroRating = resolveCardRating(hero, heroEntry, settings.preferredRatingSource);
   const heroCountdown = formatCountdown(hero.nextEpisode?.airingAt || hero.releaseDate);
@@ -604,27 +634,28 @@ export function DiscoverView({
     </button>
   );
 
-  const moviesTvSubBar = (
-    <div className="guides-filter-pills" role="group" aria-label={tx(lang, 'Filme oder Serien filtern', 'Filter movies or series')}>
-      {(
-        [
-          ['all', tx(lang, 'Alle', 'All')],
-          ['movie', tx(lang, 'Filme', 'Movies')],
-          ['tv', tx(lang, 'Serien', 'Series')],
-        ] as const
-      ).map(([key, label]) => (
-        <button
-          key={key}
-          type="button"
-          className="chip"
-          aria-pressed={moviesTvFilter === key}
-          onClick={() => setMoviesTvFilter(key)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+  const moviesTvSubBar =
+    showMovies && showTv ? (
+      <div className="guides-filter-pills" role="group" aria-label={tx(lang, 'Filme oder Serien filtern', 'Filter movies or series')}>
+        {(
+          [
+            ['all', tx(lang, 'Alle', 'All')],
+            ['movie', tx(lang, 'Filme', 'Movies')],
+            ['tv', tx(lang, 'Serien', 'Series')],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className="chip"
+            aria-pressed={moviesTvFilter === key}
+            onClick={() => setMoviesTvFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    ) : null;
 
   const renderForYouSection = (focusedMode: boolean) => (
     <ExpandableDiscoverSection
@@ -936,31 +967,41 @@ export function DiscoverView({
       </div>
 
       {/* Category Quick-Jump Navigation */}
-      <nav className="discover-jump-bar" aria-label="Kategorien schnell anspringen">
+      <nav className="discover-jump-bar" aria-label={tx(lang, 'Kategorien schnell anspringen', 'Quick jump categories')}>
         <button
           type="button"
           className="discover-jump-pill"
           onClick={() => jumpToSection('discover-for-you')}
         >
           <Sparkles size={14} color="var(--accent)" />
-          <span>Für dich</span>
+          <span>{tx(lang, 'Für dich', 'For You')}</span>
         </button>
-        <button
-          type="button"
-          className="discover-jump-pill"
-          onClick={() => jumpToSection('discover-movies-tv')}
-        >
-          <Flame size={14} color="var(--movie-color)" />
-          <span>Filme &amp; Serien</span>
-        </button>
-        <button
-          type="button"
-          className="discover-jump-pill"
-          onClick={() => jumpToSection('discover-anime')}
-        >
-          <Tv size={14} color="var(--anime-color)" />
-          <span>Anime-Season</span>
-        </button>
+        {showMoviesTv && (
+          <button
+            type="button"
+            className="discover-jump-pill"
+            onClick={() => jumpToSection('discover-movies-tv')}
+          >
+            <Flame size={14} color="var(--movie-color)" />
+            <span>
+              {showMovies && showTv
+                ? tx(lang, 'Filme & Serien', 'Movies & Series')
+                : showMovies
+                  ? tx(lang, 'Filme', 'Movies')
+                  : tx(lang, 'Serien', 'Series')}
+            </span>
+          </button>
+        )}
+        {showAnime && (
+          <button
+            type="button"
+            className="discover-jump-pill"
+            onClick={() => jumpToSection('discover-anime')}
+          >
+            <Tv size={14} color="var(--anime-color)" />
+            <span>{tx(lang, 'Anime-Season', 'Anime Season')}</span>
+          </button>
+        )}
         <button
           type="button"
           className="discover-jump-pill"
@@ -971,14 +1012,35 @@ export function DiscoverView({
         </button>
       </nav>
 
+      {enabledTypes.length < 3 && (
+        <div className="discover-pref-banner">
+          <span>
+            {tx(
+              lang,
+              `Aktive Entdecken-Kategorien: ${enabledTypes.map((t) => getMediaTypeLabel(t, lang)).join(', ')}. Du kannst Filme, Serien & Anime jederzeit in Einstellungen → Präferenzen ändern.`,
+              `Active Explore categories: ${enabledTypes.map((t) => getMediaTypeLabel(t, lang)).join(', ')}. You can change Movies, Series & Anime anytime in Settings → Preferences.`,
+            )}
+          </span>
+          {onOpenSettings && (
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={onOpenSettings}
+            >
+              {tx(lang, 'Präferenzen ändern', 'Change preferences')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 1. Personalized For You Section */}
       {renderForYouSection(false)}
 
       {/* 2. Movies & Series Section */}
-      {renderMoviesTvSection(false)}
+      {showMoviesTv && renderMoviesTvSection(false)}
 
       {/* 3. Live Seasonal Anime Section */}
-      {renderAnimeSection(false)}
+      {showAnime && renderAnimeSection(false)}
 
       {/* 4. Curated Watch-Order & Anime Filler Guides */}
       <GuidesBrowserSection
