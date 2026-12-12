@@ -3892,7 +3892,9 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1400px) {
+  /* Single-row topbar needs ~1400px (brand + nav + actions); below that
+     (e.g. browser sidebar open) wrap instead of overflowing the viewport. */
   .topbar-inner {
     flex-wrap: wrap;
   }
@@ -3901,6 +3903,24 @@ dialog[open]:where(:not([data-closing])) {
     width: 100%;
     overflow-x: auto;
     justify-content: flex-start;
+  }
+  section.discover-section {
+    scroll-margin-top: 124px;
+  }
+  main .discover-focus-bar {
+    top: 122px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sync-cluster__user {
+    display: none;
+  }
+  .account-pill {
+    max-width: 96px;
+  }
+  .brand-sub {
+    display: none;
   }
 }
 
