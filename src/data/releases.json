@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.4.2",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.4.2 — Rolly AI Recherche-Engine ohne Halluzinationen",
+      "summary": "Rolly AI recherchiert bei Fragen wie „Ähnlich wie Kindsköpfe“ jetzt echte Film- und Seriendaten (Handlung, Subgenres, Themen, Regie & Studio), statt auf zufällige Genre-Treffer zurückzufallen.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Echte Live-Recherche für Filme & Serien (/api/similar): Kombiniert JustWatch-Handlung & Genres mit Wikipedia-Themen-, Subgenre- und Regie-Kategorien sowie optionalen TMDB-Empfehlungen."
+        },
+        {
+          "type": "fix",
+          "text": "Strenger Tone-Clash- & Format-Schutz: Verhindert, dass bei leichten Komödien (z. B. Kindsköpfe) plötzlich Thriller, Crime oder Dokus vorgeschlagen werden."
+        },
+        {
+          "type": "fix",
+          "text": "Kein blinder Genre-Fallback mehr: Wenn zu einem Titel keine verifizierten Treffer gefunden werden, meldet Rolly das ehrlich statt zufällige Katalog-Titel zu raten."
+        }
+      ]
+    },
+    {
       "version": "1.4.1",
       "date": "2026-12-12",
       "title": "KinoVault v1.4.1 — Account-Modal, Cloud-Sync & Token-Login Fixes",

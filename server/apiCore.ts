@@ -1053,7 +1053,7 @@ async function fetchResearchedSimilarTitles(params: {
   const limit = Math.min(Math.max(params.limit ?? 10, 1), 12);
   const country = (params.country || 'DE').toUpperCase();
   const language = country === 'DE' ? 'de' : 'en';
-  const cacheKey = `research:${params.mediaType ?? 'any'}:${country}:${params.title.toLowerCase()}:${params.slug ?? ''}:${limit}`;
+  const cacheKey = `research:${params.mediaType ?? 'any'}:${country}:${params.tmdbKey?.trim() ? 'tmdb1' : 'tmdb0'}:${params.title.toLowerCase()}:${params.slug ?? ''}:${limit}`;
   const cached = similarCache.get(cacheKey);
   if (cached) return cached as unknown as ReturnType<typeof fetchResearchedSimilarTitles>;
 
