@@ -3166,23 +3166,6 @@ a.rating-tile:hover {
   margin-bottom: 0.35rem;
 }
 
-@media (max-width: 900px) {
-  .filter-grid,
-  .pick-settings-grid,
-  .triple-picks-grid {
-    grid-template-columns: 1fr;
-  }
-  .pick-winner-card {
-    grid-template-columns: 1fr;
-  }
-  .pick-winner-card__poster {
-    max-width: 170px;
-  }
-  .season-toggle-label {
-    display: none;
-  }
-}
-
 /* ==================== Studio Filter & Sort Command Bar ==================== */
 
 .filter-shell {
@@ -3604,34 +3587,6 @@ a.rating-tile:hover {
   color: var(--text-primary);
 }
 
-@media (max-width: 900px) {
-  .filter-grid {
-    grid-template-columns: 1fr;
-  }
-  .command-bar {
-    padding: 0.65rem;
-  }
-  .segmented-control {
-    width: 100%;
-    overflow-x: auto;
-  }
-  .segmented-btn {
-    flex: 1;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 1320px) {
-  .topbar-inner {
-    gap: 0.65rem;
-    padding: 0.68rem 1rem;
-  }
-  .nav-tab {
-    padding: 0.42rem 0.72rem;
-    font-size: 0.83rem;
-  }
-}
-
 @media (max-width: 1080px) {
   .topbar-inner {
     flex-wrap: wrap;
@@ -3644,7 +3599,22 @@ a.rating-tile:hover {
   }
 }
 
+/* Narrow-tablet layout: shared filter/pick/detail fallback. */
 @media (max-width: 900px) {
+  .filter-grid,
+  .pick-settings-grid,
+  .triple-picks-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pick-winner-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pick-winner-card__poster {
+    max-width: 170px;
+  }
+
   .detail-grid {
     grid-template-columns: 1fr;
   }
@@ -3658,8 +3628,28 @@ a.rating-tile:hover {
   .form-row-2 {
     grid-template-columns: 1fr;
   }
+
+  .command-bar {
+    padding: 0.65rem;
+  }
+
+  .segmented-control {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .segmented-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .season-toggle-label {
+    display: none;
+  }
 }
 
+/* Narrow viewport fallback for non-touch windows; touch phones use the
+   touch-first block below, which intentionally has denser spacing. */
 @media (max-width: 560px) {
   .media-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5260,7 +5250,7 @@ button.histogram-col:hover .histogram-fill {
   color: var(--text-muted);
 }
 
-/* ==================== iPhone PWA & Mobile Bottom Navigation ==================== */
+/* ==================== Touch-first Mobile App Shell ==================== */
 .mobile-bottom-nav,
 .detail-mobile-bar,
 .rolly-backdrop,
@@ -5281,6 +5271,7 @@ button.histogram-col:hover .histogram-fill {
 }
 
 /* Mobile app layout: require a touch-first device, not just a narrow desktop window. */
+/* Mobile shell, content, grids, bottom navigation and dialogs. */
 @media (max-width: 768px) and (hover: none) and (pointer: coarse) {
   :root {
     --media-grid-forced-columns: 2;
@@ -6459,6 +6450,9 @@ button.histogram-col:hover .histogram-fill {
   gap: 0.5rem;
 }
 
+/* Late-defined Discover and updater components need their mobile overrides
+   after their base rules; keeping this block separate preserves cascade
+   ownership without duplicating the mobile shell rules above. */
 @media (max-width: 768px) and (hover: none) and (pointer: coarse) {
   .discover-focus-bar {
     top: calc(8px + env(safe-area-inset-top));
@@ -6742,6 +6736,8 @@ button.histogram-col:hover .histogram-fill {
   background: #f59e0b;
 }
 
+/* Desktop/tablet topbar density; this intentionally remains independent from
+   the touch-first mobile shell above. */
 @media (max-width: 1360px) {
   .topbar-inner {
     gap: 0.6rem;
@@ -6763,6 +6759,7 @@ button.histogram-col:hover .histogram-fill {
   }
 }
 
+/* Narrow viewport account-label fallback, including narrow desktop windows. */
 @media (max-width: 760px) {
   .account-pill {
     max-width: 112px;
@@ -7230,6 +7227,7 @@ button.histogram-col:hover .histogram-fill {
   outline-offset: 2px;
 }
 
+/* Small auth/onboarding viewport fallback. */
 @media (max-width: 560px) {
   .auth-welcome-shell {
     align-items: flex-start;
