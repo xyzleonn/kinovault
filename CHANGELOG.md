@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.3] — 2026-12-13
+
+### 🇩🇪 Deutsch
+- **Cloud-Sync repariert:** Der Sync ist bei großen Bibliotheken (~400 Titel) nicht mehr mit HTTP 503 (Cloudflare-Fehler 1102) abgestürzt. Der Worker reicht Snapshots jetzt roh durch statt sie zu parsen/serialisieren, der Merge läuft indexiert statt quadratisch, und Pull/Push/Account-Prüfung wiederholen transiente 5xx-Fehler automatisch.
+- **Skalierung bis Ultrawide:** Alle fluiden Layout-Werte skalieren jetzt durchgehend bis 3440 px statt bei ~1445–2000 px zu pegeln — Karten, Hero-/Section-Titel, Abstände und die Content-Breite wachsen mit (bis max. 3200 px). Unterhalb von 1440 px unverändert.
+- **Topbar bei offener Sidebar:** Das Zahnrad wird nicht mehr rechts abgeschnitten. Die Nav-Tabs schrumpfen/scrollen bei Platzmangel statt zu überlaufen, die Topbar bricht bei ≤1600 px auf zwei Reihen um.
+
+### 🇬🇧 English
+- **Cloud sync repaired:** Sync no longer fails with HTTP 503 (Cloudflare error 1102) on large libraries (~400 titles). The worker now passes snapshots through raw instead of parsing/re-serializing them, merging is indexed instead of quadratic, and pull/push/account checks automatically retry transient 5xx errors.
+- **Scaling up to ultrawide:** All fluid layout values now scale continuously up to 3440px instead of pegging at ~1445–2000px — cards, hero/section titles, spacing and content width grow along (content up to 3200px). Unchanged below 1440px.
+- **Top bar with sidebar open:** The settings gear is no longer clipped on the right. Nav tabs shrink/scroll when space is tight instead of overflowing, and the top bar wraps to two rows at ≤1600px.
+
+---
+
 ## [1.6.2] — 2026-12-13
 
 ### 🇩🇪 Deutsch
