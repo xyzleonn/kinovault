@@ -171,7 +171,11 @@ tied to an action, switch = takes effect instantly; zero native checkboxes left;
 dead duplicate select CSS removed; Electron app menu now follows `settings.language`
 via `kinovault:set-menu-language` IPC — menu template was already German, the English
 menu in older screenshots was Electron's default from an old build),
-(5) desktop QA. Do not add new native `<select>` elements — use the planned component.
+(5) desktop QA — DONE 2026-12-12 (Lighthouse 1.0 all categories in both themes;
+topbar buttons must NOT carry custom `aria-label`s that rephrase the visible text —
+axe `label-content-name-mismatch`; avatar initial is CSS `attr()` content, not text.
+Remaining: Electron menu runtime check, German-only tray menu). Do not add new native
+`<select>` elements — use the planned component.
 
 ## Working conventions
 

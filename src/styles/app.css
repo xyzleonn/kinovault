@@ -242,7 +242,7 @@ a {
 .brand-sub {
   display: block;
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -7106,6 +7106,11 @@ button.histogram-col {
   font-weight: 800;
   line-height: 1;
   flex-shrink: 0;
+}
+
+/* Initial as CSS content: decorative, stays out of text/accName matching */
+.account-pill__avatar::before {
+  content: attr(data-initial);
 }
 
 .account-pill__dot {
