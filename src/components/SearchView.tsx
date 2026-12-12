@@ -132,7 +132,7 @@ export function SearchView({
 
       {!query.trim() && (
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.55rem' }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.55rem' }}>
             Schnellsuche ausprobieren:
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>

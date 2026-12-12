@@ -42,7 +42,16 @@ function buildCorsHeaders(request: Request): Record<string, string> {
 }
 
 function jsonWithCors(request: Request, payload: unknown, status = 200): Response {
-  return new Response(JSON.stringify(payload), {
+  return textWithCors(request, JSON.stringify(payload), status);
+}
+
+/**
+ * Sends a pre-serialized JSON body without re-serializing it. On the free plan
+ * (10 ms CPU) re-stringifying a multi-MB snapshot makes Cloudflare kill the
+ * request with a 503 (error 1102), so large payloads are passed through raw.
+ */
+function textWithCors(request: Request, body: string, status = 200): Response {
+  return new Response(body, {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
@@ -104,11 +113,13 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
   const kvKey = await hashSyncKey(syncKey);
 
   if (request.method === 'GET') {
-    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
-    if (!existing) {
+    // Pass the stored JSON through untouched: parsing + re-stringifying a
+    // multi-MB snapshot exceeds the free-plan CPU budget (503 / error 1102).
+    const raw = (await env.KINOVAULT_SYNC.get(kvKey, 'text')) as string | null;
+    if (!raw) {
       return jsonWithCors(request, { exists: false });
     }
-    return jsonWithCors(request, { exists: true, snapshot: existing });
+    return textWithCors(request, `{"exists":true,"snapshot":${raw}}`);
   }
 
   if (request.method === 'PUT') {
@@ -139,8 +150,9 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
       includeApiKeys: Boolean(body.includeApiKeys),
     });
 
-    await env.KINOVAULT_SYNC.put(kvKey, JSON.stringify(merged));
-    return jsonWithCors(request, { ok: true, snapshot: merged });
+    const mergedText = JSON.stringify(merged);
+    await env.KINOVAULT_SYNC.put(kvKey, mergedText);
+    return textWithCors(request, `{"ok":true,"snapshot":${mergedText}}`);
   }
 
   return jsonWithCors(request, { error: 'Methode nicht erlaubt.' }, 405);
@@ -164,23 +176,29 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
   const userId = await derivePublicUserId(token);
 
   if (pathname === '/api/account' && request.method === 'GET') {
-    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
-    if (!existing) {
+    const raw = (await env.KINOVAULT_SYNC.get(kvKey, 'text')) as string | null;
+    if (!raw) {
       return jsonWithCors(request, { exists: false, userId });
     }
-    return jsonWithCors(request, {
-      exists: true,
+    // Parse only for the small meta fields; embed the snapshot raw so the
+    // multi-MB payload is not re-serialized (free-plan CPU budget, see above).
+    const existing = JSON.parse(raw) as CloudSyncSnapshot;
+    const meta = {
+      exists: true as const,
       userId,
       profile: existing.profile ?? {},
       itemCount: Array.isArray(existing.entries) ? existing.entries.length : 0,
       listCount: Array.isArray(existing.customLists) ? existing.customLists.length : 0,
       updatedAt: existing.updatedAt,
-      snapshot: existing,
-    });
+    };
+    return textWithCors(
+      request,
+      `${JSON.stringify(meta).slice(0, -1)},"snapshot":${raw}}`,
+    );
   }
 
   if (pathname === '/api/account/register' && request.method === 'POST') {
-    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
+    const existing = await env.KINOVAULT_SYNC.get(kvKey, 'text');
     if (existing) {
       return jsonWithCors(
         request,
@@ -237,13 +255,12 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
       { includeApiKeys: Boolean(body.includeApiKeys) },
     );
 
-    await env.KINOVAULT_SYNC.put(kvKey, JSON.stringify(initialSnapshot));
-    return jsonWithCors(request, {
-      ok: true,
-      userId,
-      profile: initialSnapshot.profile ?? { createdAt: now },
-      snapshot: initialSnapshot,
-    });
+    const initialText = JSON.stringify(initialSnapshot);
+    await env.KINOVAULT_SYNC.put(kvKey, initialText);
+    return textWithCors(
+      request,
+      `{"ok":true,"userId":${JSON.stringify(userId)},"profile":${JSON.stringify(initialSnapshot.profile ?? { createdAt: now })},"snapshot":${initialText}}`,
+    );
   }
 
   if (pathname === '/api/account/rotate' && request.method === 'POST') {
@@ -274,7 +291,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
       );
     }
 
-    const collision = await env.KINOVAULT_SYNC.get(newKvKey, 'json');
+    const collision = await env.KINOVAULT_SYNC.get(newKvKey, 'text');
     if (collision) {
       return jsonWithCors(
         request,
@@ -289,15 +306,14 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
       updatedAt: new Date().toISOString(),
     };
 
-    await env.KINOVAULT_SYNC.put(newKvKey, JSON.stringify(rotatedSnapshot));
+    const rotatedText = JSON.stringify(rotatedSnapshot);
+    await env.KINOVAULT_SYNC.put(newKvKey, rotatedText);
     await env.KINOVAULT_SYNC.delete(kvKey);
 
-    return jsonWithCors(request, {
-      ok: true,
-      userId: newUserId,
-      profile: rotatedSnapshot.profile ?? {},
-      snapshot: rotatedSnapshot,
-    });
+    return textWithCors(
+      request,
+      `{"ok":true,"userId":${JSON.stringify(newUserId)},"profile":${JSON.stringify(rotatedSnapshot.profile ?? {})},"snapshot":${rotatedText}}`,
+    );
   }
 
   if (pathname === '/api/account' && request.method === 'DELETE') {

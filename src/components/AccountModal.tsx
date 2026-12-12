@@ -16,6 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { AppCheckbox } from './AppCheckbox';
 import {
   buildPairingUrl,
   DEFAULT_CLOUD_SYNC_URL,
@@ -405,10 +406,10 @@ export function AccountModal({
 
             <div className="account-logout-row">
               <label className="account-checkbox-label">
-                <input
-                  type="checkbox"
+                <AppCheckbox
                   checked={wipeOnLogout}
-                  onChange={(e) => setWipeOnLogout(e.target.checked)}
+                  onChange={(v) => setWipeOnLogout(v)}
+                  ariaLabel="Lokale Daten dieses Accounts auf diesem Gerät entfernen"
                 />
                 Lokale Daten dieses Accounts auf diesem Gerät entfernen
               </label>

@@ -102,7 +102,7 @@ export function getSeriesBaseTitleKeys(item: Pick<MediaItem, 'title' | 'original
 /**
  * Generates exact external-ID keys for fast matching.
  */
-function getExternalIdKeys(item: MediaItem): string[] {
+export function getExternalIdKeys(item: MediaItem): string[] {
   const keys: string[] = [];
   const ns = item.mediaType === 'movie' ? 'movie' : 'series';
   if (item.tmdbId) keys.push(`tmdb:${ns}:${item.tmdbId}`);
@@ -453,6 +453,72 @@ export function dedupeMediaList(items: MediaItem[]): MediaItem[] {
 /**
  * Deduplicates a user's WatchlistEntry library losslessly and reports how many duplicates were merged.
  */
+/**
+ * Title keys under which an item can be found as a duplicate candidate:
+ * raw normalized titles (all media types) plus series base keys (non-movies).
+ * Mirrors the indexing in `createEntryMatcher`.
+ */
+export function getDuplicateTitleKeys(item: MediaItem): string[] {
+  const keys = new Set<string>();
+  for (const rawTitle of [item.title, item.originalTitle]) {
+    const alnum = normalizeTitleAlnum(rawTitle);
+    if (alnum.length >= 2) keys.add(alnum);
+  }
+  if (item.mediaType !== 'movie') {
+    for (const baseKey of getSeriesBaseTitleKeys(item)) {
+      keys.add(baseKey);
+    }
+  }
+  return Array.from(keys);
+}
+
+/**
+ * Collects, in list order, the indexes of entries that could match `item`
+ * (by id, external id, or title key). Callers must verify candidates with
+ * `isSameMediaItem` — keys only narrow the search, they don't prove a match.
+ */
+export function collectDuplicateCandidateIndexes(
+  item: MediaItem,
+  byId: Map<string, number>,
+  byExternalId: Map<string, number>,
+  byTitleKey: Map<string, number[]>,
+): number[] {
+  const candidates = new Set<number>();
+  const idIdx = byId.get(item.id);
+  if (idIdx !== undefined) candidates.add(idIdx);
+  for (const extKey of getExternalIdKeys(item)) {
+    const extIdx = byExternalId.get(extKey);
+    if (extIdx !== undefined) candidates.add(extIdx);
+  }
+  for (const titleKey of getDuplicateTitleKeys(item)) {
+    const bucket = byTitleKey.get(titleKey);
+    if (bucket) for (const idx of bucket) candidates.add(idx);
+  }
+  return Array.from(candidates).sort((a, b) => a - b);
+}
+
+/** Registers `entry` (at `idx`) in the duplicate-lookup indexes. */
+export function registerDuplicateIndex(
+  entry: MediaItem,
+  idx: number,
+  byId: Map<string, number>,
+  byExternalId: Map<string, number>,
+  byTitleKey: Map<string, number[]>,
+): void {
+  if (!byId.has(entry.id)) byId.set(entry.id, idx);
+  for (const extKey of getExternalIdKeys(entry)) {
+    if (!byExternalId.has(extKey)) byExternalId.set(extKey, idx);
+  }
+  for (const titleKey of getDuplicateTitleKeys(entry)) {
+    const bucket = byTitleKey.get(titleKey);
+    if (bucket) {
+      if (!bucket.includes(idx)) bucket.push(idx);
+    } else {
+      byTitleKey.set(titleKey, [idx]);
+    }
+  }
+}
+
 export function dedupeWatchlistEntries(entries: WatchlistEntry[]): {
   entries: WatchlistEntry[];
   removedCount: number;
@@ -460,12 +526,22 @@ export function dedupeWatchlistEntries(entries: WatchlistEntry[]): {
   const result: WatchlistEntry[] = [];
   let removedCount = 0;
 
+  // Indexed lookup instead of an O(n²) findIndex + isSameMediaItem scan per
+  // entry: with ~400 entries the scan blew the Worker free-plan CPU budget
+  // (503 / error 1102) during cloud sync merges.
+  const byId = new Map<string, number>();
+  const byExternalId = new Map<string, number>();
+  const byTitleKey = new Map<string, number[]>();
+
   for (const entry of entries) {
-    const existingIdx = result.findIndex((existing) => isSameMediaItem(existing, entry));
-    if (existingIdx >= 0) {
+    const candidates = collectDuplicateCandidateIndexes(entry, byId, byExternalId, byTitleKey);
+    const existingIdx = candidates.find((idx) => isSameMediaItem(result[idx], entry));
+    if (existingIdx !== undefined) {
       result[existingIdx] = mergeWatchlistEntries(result[existingIdx], entry);
+      registerDuplicateIndex(result[existingIdx], existingIdx, byId, byExternalId, byTitleKey);
       removedCount++;
     } else {
+      registerDuplicateIndex(entry, result.length, byId, byExternalId, byTitleKey);
       result.push(entry);
     }
   }

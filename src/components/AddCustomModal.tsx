@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { AppLanguage, MediaItem, MediaType, WatchStatus } from '../types/media';
+import { AppSelect } from './AppSelect';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { makeProvider, SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
 import { extractYoutubeId } from '../utils/formatters';
@@ -104,31 +105,35 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
           <div className="form-row-2">
             <div className="field">
               <label htmlFor="custom-type">{tx(language, 'Kategorie', 'Category')}</label>
-              <select
+              <AppSelect
                 id="custom-type"
-                className="select"
+                fullWidth
+                ariaLabel={tx(language, 'Kategorie', 'Category')}
                 value={mediaType}
-                onChange={(e) => setMediaType(e.target.value as MediaType)}
-              >
-                <option value="movie">{tx(language, 'Film', 'Movie')}</option>
-                <option value="tv">{tx(language, 'Serie', 'Series')}</option>
-                <option value="anime">Anime</option>
-              </select>
+                onChange={(v) => setMediaType(v as MediaType)}
+                options={[
+                  { value: 'movie', label: tx(language, 'Film', 'Movie') },
+                  { value: 'tv', label: tx(language, 'Serie', 'Series') },
+                  { value: 'anime', label: 'Anime' },
+                ]}
+              />
             </div>
 
             <div className="field">
               <label htmlFor="custom-status">Status</label>
-              <select
+              <AppSelect
                 id="custom-status"
-                className="select"
+                fullWidth
+                ariaLabel="Status"
                 value={status}
-                onChange={(e) => setStatus(e.target.value as WatchStatus)}
-              >
-                <option value="watchlist">Watchlist</option>
-                <option value="watching">{tx(language, 'Schaue ich', 'Watching')}</option>
-                <option value="watched">{tx(language, 'Gesehen', 'Watched')}</option>
-                <option value="on_hold">{tx(language, 'Pausiert', 'On Hold')}</option>
-              </select>
+                onChange={(v) => setStatus(v as WatchStatus)}
+                options={[
+                  { value: 'watchlist', label: 'Watchlist' },
+                  { value: 'watching', label: tx(language, 'Schaue ich', 'Watching') },
+                  { value: 'watched', label: tx(language, 'Gesehen', 'Watched') },
+                  { value: 'on_hold', label: tx(language, 'Pausiert', 'On Hold') },
+                ]}
+              />
             </div>
           </div>
 
@@ -159,20 +164,18 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
           <div className="form-row-2">
             <div className="field">
               <label htmlFor="custom-provider">Streaming-Anbieter</label>
-              <select
+              <AppSelect
                 id="custom-provider"
-                className="select"
+                fullWidth
+                ariaLabel={tx(language, 'Streaming-Anbieter', 'Streaming provider')}
                 value={providerId}
-                onChange={(e) => setProviderId(e.target.value)}
-              >
-                <option value="">Noch offen</option>
-                {SUBSCRIPTION_OPTIONS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-                <option value="kino">Im Kino</option>
-              </select>
+                onChange={(v) => setProviderId(v)}
+                options={[
+                  { value: '', label: tx(language, 'Noch offen', 'Not decided') },
+                  ...SUBSCRIPTION_OPTIONS.map((p) => ({ value: p.id, label: p.name })),
+                  { value: 'kino', label: tx(language, 'Im Kino', 'In cinemas') },
+                ]}
+              />
             </div>
 
             <div className="field">

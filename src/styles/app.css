@@ -24,7 +24,7 @@
   --border-subtle-light: rgba(16, 21, 33, 0.09);
   --border-strong-light: rgba(16, 21, 33, 0.18);
 
-  --accent-light: #009e3c;
+  --accent-light: #006b27;
   --accent-dark: #00e054;
   --accent-ink-light: #ffffff;
   --accent-ink-dark: #041b0c;
@@ -79,11 +79,14 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
+  --control-height: 38px;
+  --control-h-sm: 34px;
+  --control-radius: var(--radius-sm);
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
   --content-max-width: 1420px;
-  --media-grid-min-card: 195px;
-  --media-grid-gap: 1.15rem;
+  --media-grid-min-card: clamp(160px, 13.5vw, 195px);
+  --media-grid-gap: clamp(0.8rem, 1.1vw, 1.15rem);
   /* 0 = auto-fill, > 0 = columns forced by a mobile media query */
   --media-grid-forced-columns: 0;
 }
@@ -131,6 +134,19 @@ body {
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Safety net: nothing may widen the page beyond the viewport (e.g. when a
+   browser sidebar shrinks the effective width). `clip` (unlike `hidden`)
+   creates no scroll container, so position: sticky keeps working. */
+body {
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  body {
+    overflow-x: clip;
+  }
 }
 
 button,
@@ -188,7 +204,7 @@ a {
 .topbar-inner {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -239,7 +255,7 @@ a {
 .brand-sub {
   display: block;
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -306,7 +322,7 @@ a {
   min-width: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 1.5rem clamp(0.9rem, 2vw, 1.25rem) 4rem;
   flex: 1;
 }
 
@@ -412,6 +428,7 @@ a {
 }
 
 .btn--sm {
+  min-height: var(--control-h-sm);
   padding: 0.36rem 0.72rem;
   font-size: 0.8rem;
 }
@@ -420,41 +437,90 @@ a {
   border-radius: var(--radius-pill);
 }
 
-.lb-pill {
+/* External sync cluster (Letterboxd/AniList): a function, not an identity.
+   Deliberately styled like the other topbar utility pills — the KinoVault
+   login identity lives in .account-pill (avatar initial + name + status dot). */
+.sync-cluster {
   display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.46rem 0.85rem;
+  align-items: stretch;
+  min-height: var(--control-h-sm);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-  background: color-mix(in srgb, var(--accent) 11%, var(--bg-surface));
-  color: var(--text-primary);
-  font-size: 0.83rem;
+  background: var(--bg-surface);
+  overflow: hidden;
+  font-size: 0.8rem;
   font-weight: 600;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.lb-pill__text {
+.sync-cluster__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0.36rem 0.72rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .lb-pill:hover {
-    background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface));
-    border-color: var(--accent);
-  }
+.sync-cluster:has(.sync-cluster__refresh) .sync-cluster__main {
+  padding-right: 0.35rem;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
+.sync-cluster__main svg {
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  color: var(--text-secondary);
+}
+
+.sync-cluster__service {
+  white-space: nowrap;
+}
+
+.sync-cluster__user {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sync-cluster__divider {
+  width: 1px;
+  margin: 0.35rem 0;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.sync-cluster__refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: color 0.16s ease;
+}
+
+.sync-cluster__refresh:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sync-cluster:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+
+  .sync-cluster__refresh:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
 }
 
 /* ==================== Hero Spotlight ==================== */
@@ -497,7 +563,7 @@ a {
 .hero-body {
   position: relative;
   z-index: 2;
-  padding: 2.25rem 2.25rem 2rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.25rem) 2rem;
   width: 100%;
   min-width: 0;
   max-width: 720px;
@@ -626,10 +692,15 @@ a {
   gap: 0.45rem;
 }
 
+/* Pressed-state patterns (documented, Phase 4):
+   .chip[aria-pressed]  = filter toggles (multi/single choice in bars & dialogs)
+   .segmented-btn       = mode switch inside a segmented control (command bar)
+   .nav-tab[aria-current] = main navigation only */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  min-height: var(--control-h-sm);
   padding: 0.38rem 0.78rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
@@ -658,11 +729,186 @@ a {
 .textarea {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--control-radius);
+  min-height: var(--control-height);
   padding: 0.5rem 0.8rem;
   font-size: 0.88rem;
   color: var(--text-primary);
   transition: border-color 0.15s ease;
+}
+
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* AppSelect (custom dropdown replacing native <select> popups) */
+.app-select {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.app-select--full {
+  display: flex;
+  width: 100%;
+}
+
+.app-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+  touch-action: manipulation;
+}
+
+.app-select--full .app-select__trigger {
+  width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-select__trigger:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+}
+
+.app-select__trigger:focus-visible {
+  border-color: var(--accent);
+}
+
+.app-select__trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-select--plain .app-select__trigger {
+  background: transparent;
+  border: none;
+  padding: 0.48rem 0.55rem 0.48rem 0.72rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+.app-select__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-select__chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.app-select__popup {
+  position: fixed;
+  z-index: 120;
+  display: block;
+  max-width: calc(100vw - 1rem);
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.3rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.app-select__option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.app-select__option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-select__option--active {
+  background: var(--bg-hover);
+}
+
+.app-select__option--selected {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* AppCheckbox (dialog form options) */
+.app-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--accent-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-checkbox--checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.app-checkbox:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Settings rows: label left, switch right (immediate settings) */
+.setting-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.84rem;
+}
+
+.toggle-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .app-select__option {
+    min-height: 44px;
+  }
 }
 
 .input:focus,
@@ -1538,6 +1784,38 @@ dialog[open]:where(:not([data-closing])) {
   gap: 0.75rem;
 }
 
+/* Input + action-button rows (sync/API-key forms): must never overflow the panel */
+.form-grid > * {
+  min-width: 0;
+}
+
+.input-action-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.input-action-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.input-action-row .btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 560px) {
+  .input-action-row {
+    flex-direction: column;
+  }
+
+  .input-action-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -2013,20 +2291,6 @@ dialog[open]:where(:not([data-closing])) {
   background: var(--bg-elevated);
 }
 
-.sort-combo__select {
-  border: none;
-  background: transparent;
-  padding: 0.48rem 0.72rem;
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.sort-combo__select:focus {
-  outline: none;
-}
-
 .sort-dir-btn {
   display: inline-flex;
   align-items: center;
@@ -2109,29 +2373,6 @@ dialog[open]:where(:not([data-closing])) {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   opacity: 0.75;
-}
-
-.source-select-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.source-select {
-  border: none;
-  background: transparent;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.source-select:focus {
-  outline: none;
 }
 
 /* Smooth CSS Grid Collapsible Filter Drawer */
@@ -2322,7 +2563,8 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-.topbar,
+/* NOTE: .topbar must stay position: sticky (base rule above) — do not add it
+   to this stacking rule or the sticky header breaks. */
 .main-content {
   position: relative;
   z-index: 1;
@@ -3326,19 +3568,20 @@ dialog[open]:where(:not([data-closing])) {
 
 .command-search__input {
   width: 100%;
-  padding: 0.48rem 2.1rem 0.48rem 2.3rem;
-  border-radius: 10px;
-  font-size: 0.86rem;
+  min-height: var(--control-height);
+  padding: 0.48rem 2.6rem 0.48rem 2.3rem;
+  border-radius: var(--control-radius);
+  font-size: 0.88rem;
 }
 
 .command-search__clear {
   position: absolute;
-  right: 0.45rem;
+  right: 0.3rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -3372,20 +3615,6 @@ dialog[open]:where(:not([data-closing])) {
 
 .sort-combo:focus-within {
   border-color: var(--accent);
-}
-
-.sort-combo__select {
-  border: none;
-  background: transparent;
-  padding: 0.46rem 0.65rem 0.46rem 0.75rem;
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.sort-combo__select:focus {
-  outline: none;
 }
 
 .sort-dir-btn {
@@ -3488,7 +3717,6 @@ dialog[open]:where(:not([data-closing])) {
   opacity: 0.72;
 }
 
-.source-picker,
 .source-select-wrap {
   display: inline-flex;
   align-items: center;
@@ -3502,25 +3730,8 @@ dialog[open]:where(:not([data-closing])) {
   transition: border-color 0.15s ease;
 }
 
-.source-picker:focus-within,
 .source-select-wrap:focus-within {
   border-color: var(--accent);
-}
-
-.source-picker__select,
-.source-select {
-  border: none;
-  background: transparent;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-  padding: 0;
-}
-
-.source-picker__select:focus,
-.source-select:focus {
-  outline: none;
 }
 
 /* Smooth CSS Grid Expandable Drawer */
@@ -3695,7 +3906,9 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1400px) {
+  /* Single-row topbar needs ~1400px (brand + nav + actions); below that
+     (e.g. browser sidebar open) wrap instead of overflowing the viewport. */
   .topbar-inner {
     flex-wrap: wrap;
   }
@@ -3704,6 +3917,36 @@ dialog[open]:where(:not([data-closing])) {
     width: 100%;
     overflow-x: auto;
     justify-content: flex-start;
+  }
+  section.discover-section {
+    scroll-margin-top: 124px;
+  }
+  main .discover-focus-bar {
+    top: 122px;
+  }
+}
+
+@media (max-width: 1500px) {
+  .season-toggle-label {
+    display: none;
+  }
+  .account-pill {
+    max-width: 110px;
+  }
+  .sync-cluster__user {
+    max-width: 70px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sync-cluster__user {
+    display: none;
+  }
+  .account-pill {
+    max-width: 96px;
+  }
+  .brand-sub {
+    display: none;
   }
 }
 
@@ -4042,7 +4285,7 @@ dialog[open]:where(:not([data-closing])) {
   gap: 0.28rem;
   font-family: var(--font-mono);
   font-size: 0.69rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   margin-top: 0.15rem;
 }
 
@@ -5347,7 +5590,7 @@ button.histogram-col {
 
 .guide-card__sub {
   font-size: 0.76rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* ==================== iPhone PWA & Mobile Bottom Navigation ==================== */
@@ -5917,6 +6160,16 @@ button.histogram-col {
   .command-search__clear {
     width: 44px;
     height: 44px;
+  }
+
+  /* Compact form controls keep their visual size; the surrounding label/row
+     provides the touch area on mobile. */
+  .app-checkbox {
+    min-height: 19px;
+  }
+
+  .toggle-switch {
+    min-height: 28px;
   }
 
   .chip,
@@ -6860,6 +7113,16 @@ button.histogram-col {
   margin-top: 2px;
 }
 
+/* Topbar icon buttons: same pill geometry as the other topbar pills */
+.topbar-actions .btn--icon {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  justify-content: center;
+}
+
 /* Topbar Account Pill */
 .account-pill {
   display: inline-flex;
@@ -6872,6 +7135,28 @@ button.histogram-col {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Login identity marker: initial avatar distinguishes the KinoVault account
+   from external sync usernames in .sync-cluster. */
+.account-pill__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* Initial as CSS content: decorative, stays out of text/accName matching */
+.account-pill__avatar::before {
+  content: attr(data-initial);
 }
 
 .account-pill__dot {
