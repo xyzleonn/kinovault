@@ -166,7 +166,11 @@ popup), (3) checkbox/switch/input controls — DONE 2026-12-12 (`AppCheckbox` fo
 options, `AppSwitch` for immediate settings in SettingsModal; rule: checkbox = option
 tied to an action, switch = takes effect instantly; zero native checkboxes left;
 `--control-height`/`--control-radius` tokens on `.input` + command search; clear button
-32px desktop), (4) button/pill height scale + duplicate CSS cleanup,
+32px desktop), (4) button/pill height scale + duplicate CSS cleanup — DONE 2026-12-12
+(`--control-h-sm: 34px` on `.btn--sm`/`.sync-cluster`/`.chip`/topbar icon buttons;
+dead duplicate select CSS removed; Electron app menu now follows `settings.language`
+via `kinovault:set-menu-language` IPC — menu template was already German, the English
+menu in older screenshots was Electron's default from an old build),
 (5) desktop QA. Do not add new native `<select>` elements — use the planned component.
 
 ## Working conventions
