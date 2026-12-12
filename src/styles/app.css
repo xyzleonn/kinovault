@@ -84,7 +84,9 @@
   --control-radius: var(--radius-sm);
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
-  --content-max-width: 1420px;
+  /* Fixed 1420px kept ultrawide windows static: grow with the viewport
+     above ~1614px (88vw), capped at 1760px; unchanged at <=1440px. */
+  --content-max-width: clamp(1420px, 88vw, 1760px);
   /* Fluid up to very wide windows: the 195px cap made every token pegged
      above ~1445px viewport, so resizing there showed no scaling at all. */
   --media-grid-min-card: clamp(160px, 13.5vw, 260px);
@@ -970,7 +972,8 @@ a {
 
 .section-title {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  /* Fluid above 1440px (1.5vw reaches 1.35rem there); unchanged below. */
+  font-size: clamp(1.35rem, 1.5vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
