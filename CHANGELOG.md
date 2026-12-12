@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.5.2] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Guide-Karten auf kleinen Bildschirmen:** Die Watch-Order-/Filler-Guides folgen jetzt dem 2-spaltigen Mobile-Grid, statt unter ~480px auf eine volle Breite zu kollabieren. Die Vorschau zeigt zwei vollständige Reihen anhand der tatsächlich gerenderten Spaltenzahl.
+- **Einzeilige Badges bei 320px:** Guide-Badges umbrechen nicht mehr zweizeilig. Unter ~400px zeigt das Badge die Kurzform („Watch-Order“ / „Film Order“), bei noch kleineren Karten greift eine Ellipsis-Kürzung.
+
+### 🇬🇧 English
+- **Guide cards on small screens:** Watch-order and filler guides now follow the 2-column mobile grid instead of collapsing to a single full-width column below ~480px. The preview shows two complete rows based on the columns actually rendered.
+- **Single-line badges at 320px:** Guide badges no longer wrap onto two lines. Below ~400px the badge uses its short label (“Watch-Order” / “Film Order”), with ellipsis truncation as a fallback for even narrower cards.
+
+---
+
 ## [1.5.1] — 2026-12-12
 
 ### 🇩🇪 Deutsch

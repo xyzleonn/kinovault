@@ -1,8 +1,7 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Filter, ListOrdered, Search, Sparkles, X } from 'lucide-react';
 import type { MediaItem, WatchlistEntry } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
-import { useCompactCount } from '../hooks/useDiscoverFeed';
 import { CURATED_FILLER_GUIDES, computeFillerSavings, type FillerGuide } from '../data/fillerGuides';
 import { CURATED_WATCH_ORDERS, type WatchOrderGuide } from '../data/watchOrderGuides';
 import { FillerGuidePanel } from './FillerGuidePanel';
@@ -19,8 +18,24 @@ interface GuidesBrowserSectionProps {
 type GuideFilter = 'all' | 'anime_order' | 'movie_order' | 'filler';
 
 type GuideEntry =
-  | { kind: 'order'; id: string; title: string; badge: string; sub: string; order: WatchOrderGuide }
-  | { kind: 'filler'; id: string; title: string; badge: string; sub: string; filler: FillerGuide };
+  | {
+      kind: 'order';
+      id: string;
+      title: string;
+      badge: string;
+      badgeShort: string;
+      sub: string;
+      order: WatchOrderGuide;
+    }
+  | {
+      kind: 'filler';
+      id: string;
+      title: string;
+      badge: string;
+      badgeShort: string;
+      sub: string;
+      filler: FillerGuide;
+    };
 
 export function GuidesBrowserSection({
   id = 'discover-guides',
@@ -34,7 +49,30 @@ export function GuidesBrowserSection({
   const [guidesExpanded, setGuidesExpanded] = useState(false);
   const [selected, setSelected] = useState<GuideEntry | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
-  const { isMobile } = useCompactCount();
+  const gridRef = useRef<HTMLDivElement>(null);
+  // Real column count of .guides-grid (minmax(220px, 1fr)); the media-grid
+  // estimate from useCompactCount uses a different min card width and can
+  // be off by one column, which would reintroduce a ragged preview row.
+  const [guideColumns, setGuideColumns] = useState(6);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const recompute = () => {
+      const tracks = getComputedStyle(grid).gridTemplateColumns;
+      if (!tracks || tracks === 'none') return;
+      const count = tracks.trim().split(/\s+/).filter(Boolean).length;
+      if (count > 0) setGuideColumns((prev) => (prev === count ? prev : count));
+    };
+    recompute();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recompute) : null;
+    observer?.observe(grid);
+    window.addEventListener('resize', recompute);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', recompute);
+    };
+  }, []);
   const titleId = useId();
   const { dialogRef, requestClose } = useDialogModal(Boolean(selected), () => setSelected(null));
 
@@ -44,6 +82,9 @@ export function GuidesBrowserSection({
       id: `order-${g.id}`,
       title: g.franchise,
       badge: g.category === 'anime' ? 'Anime Watch-Order' : 'Film/Serien Order',
+      // Kürzeres Label für schmale Karten (2-spaltiges Mobile-Grid, ~320px),
+      // sonst bricht das Badge zweizeilig um.
+      badgeShort: g.category === 'anime' ? 'Watch-Order' : 'Film Order',
       sub: `${g.variants[0]?.steps.length ?? 0} Einträge · ${g.variants.length > 1 ? `${g.variants.length} Modi` : 'Standard'}`,
       order: g,
     }));
@@ -55,6 +96,7 @@ export function GuidesBrowserSection({
         id: `filler-${f.id}`,
         title: f.title,
         badge: 'Filler-Guide',
+        badgeShort: 'Filler-Guide',
         sub: `${f.totalEpisodes} Folgen · ${s.fillerPercent}% Filler (~${s.hoursSavedTotal} Std.)`,
         filler: f,
       };
@@ -82,7 +124,11 @@ export function GuidesBrowserSection({
     });
   }, [allItems, filter, query]);
 
-  const previewLimit = isMobile ? 6 : 8;
+  // Fill complete rows (2 preview rows, like the compact discover feeds):
+  // a fixed limit such as 8 leaves a ragged, half-empty row at 6 columns.
+  // Narrow grids keep at least 6 cards, still a whole number of rows.
+  const previewLimit =
+    guideColumns <= 2 ? Math.max(6, guideColumns * 2) : guideColumns * 2;
   const isSearching = query.trim().length > 0;
   const visibleGuides =
     guidesExpanded || isSearching ? filtered : filtered.slice(0, previewLimit);
@@ -165,7 +211,7 @@ export function GuidesBrowserSection({
         </div>
       </div>
 
-      <div className="guides-grid">
+      <div className="guides-grid" ref={gridRef}>
         {visibleGuides.map((entry) => (
           <button
             key={entry.id}
@@ -175,7 +221,12 @@ export function GuidesBrowserSection({
           >
             <span className={`guide-card__badge guide-card__badge--${entry.kind}`}>
               {entry.kind === 'order' ? <ListOrdered size={12} /> : <Filter size={12} />}
-              {entry.badge}
+              <span className="guide-card__badge-label guide-card__badge-label--full">
+                {entry.badge}
+              </span>
+              <span className="guide-card__badge-label guide-card__badge-label--short">
+                {entry.badgeShort}
+              </span>
             </span>
             <strong className="guide-card__title">{entry.title}</strong>
             <span className="guide-card__sub">{entry.sub}</span>

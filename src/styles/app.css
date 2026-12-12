@@ -5182,11 +5182,41 @@ button.histogram-col:hover .histogram-fill {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
+  /* Badge bleibt immer einzeilig; der Text kürzt notfalls per Ellipsis,
+     statt dass die Pill zweizeilig umbricht (z. B. bei 320px Viewport). */
+  white-space: nowrap;
+}
+
+.guide-card__badge svg {
+  flex-shrink: 0;
+}
+
+.guide-card__badge-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guide-card__badge-label--short {
+  display: none;
+}
+
+/* Unter ~400px ist die 2-spaltige Mobile-Karte zu schmal für das volle
+   Label („Anime Watch-Order“); dort zeigt das Badge die Kurzform. */
+@media (max-width: 400px) {
+  .guide-card__badge-label--full {
+    display: none;
+  }
+
+  .guide-card__badge-label--short {
+    display: inline;
+  }
 }
 
 .guide-card__badge--order {
@@ -5353,6 +5383,32 @@ button.histogram-col:hover .histogram-fill {
   .media-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
+  }
+
+  /* Guide cards follow the forced 2-column mobile grid instead of
+     collapsing to a single full-width column below ~480px (minmax 220px). */
+  .guides-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .guide-card {
+    min-width: 0;
+    padding: 0.75rem 0.8rem;
+  }
+
+  .guide-card__badge {
+    max-width: 100%;
+    font-size: 0.62rem;
+    padding: 0.16rem 0.45rem;
+  }
+
+  .guide-card__title {
+    font-size: 0.88rem;
+  }
+
+  .guide-card__sub {
+    font-size: 0.72rem;
   }
 
   .media-card__body {

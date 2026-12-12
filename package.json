@@ -1,7 +1,7 @@
 {
   "name": "kinovault-watchlist",
   "private": true,
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
   "homepage": "https://app.kinovault.workers.dev",

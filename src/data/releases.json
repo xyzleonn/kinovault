@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.5.2",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.5.2 — Guide-Karten im Mobile-Grid & einzeilige Badges",
+      "summary": "Watch-Order- und Filler-Guides folgen jetzt dem 2-spaltigen Mobile-Grid mit vollständigen Kartenreihen. Guide-Badges bleiben bei 320px Viewport einzeilig (Kurzlabel „Watch-Order“).",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Guide-Karten auf kleinen Bildschirmen: Das 2-spaltige Mobile-Grid gilt jetzt auch für Watch-Order-/Filler-Guides, statt unter ~480px auf eine Spalte zu kollabieren. Die Vorschau zeigt zwei vollständige Reihen anhand der tatsächlich gerenderten Spaltenzahl."
+        },
+        {
+          "type": "fix",
+          "text": "Einzeilige Guide-Badges: Bei ~320px Viewport umbrechen Badges nicht mehr zweizeilig. Unter ~400px erscheint die Kurzform („Watch-Order“ / „Film Order“), mit Ellipsis-Kürzung als Fallback für noch schmälere Karten."
+        }
+      ]
+    },
+    {
       "version": "1.5.1",
       "date": "2026-12-12",
       "title": "KinoVault v1.5.1 — Vollständige Empfehlungs-Reihen & saubere Grid-Pagination",
