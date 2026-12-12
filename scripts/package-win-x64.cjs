@@ -1,4 +1,4 @@
-const packager = require('electron-packager');
+const { packager } = require('@electron/packager');
 const path = require('path');
 
 packager({
@@ -18,8 +18,7 @@ packager({
     /\/release/,
     /\/node_modules\/electron/,
     /\/node_modules\/electron-builder/,
-    /\/node_modules\/electron-packager/,
-    /\/node_modules\/@electron/,
+        /\/node_modules\/@electron/,
     /\/node_modules\/.tmp/,
     /\/\.git/,
     /\/README\.md/,

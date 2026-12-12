@@ -3,6 +3,49 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.4] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile-Plattformdetails:** Dynamische Viewport-Höhen, Safe Areas, Touch-Feedback, Overscroll-Verhalten und mobile Eingabefelder wurden für iPhone-, Android- und PWA-Nutzung verbessert.
+- **Barrierefreiheit & Sicherheit:** Hover-Zustände sind auf präzise Pointer begrenzt, Reduced Motion wird respektiert, Zoom bleibt aktiviert und veraltete Packaging-Abhängigkeiten wurden ersetzt.
+
+### 🇬🇧 English
+- **Mobile platform details:** Dynamic viewport heights, safe areas, touch feedback, overscroll behavior and mobile form fields are improved for iPhone, Android and PWA use.
+- **Accessibility & security:** Hover states are limited to precise pointers, reduced motion is respected, zoom remains enabled and outdated packaging dependencies were replaced.
+## [1.6.0-beta.1.3] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile Content-Raster:** Hauptinhalt, Hero, Discover-Sections und Media-Grids bleiben auf kleinen Viewports innerhalb der verfügbaren Breite.
+- **Robuste Karten und Controls:** Lange Titel, Badges und Filter-Controls sprengen das Zwei-Spalten-Grid nicht mehr; bewusste horizontale Listen bleiben touch-scrollbar.
+
+### 🇬🇧 English
+- **Mobile content grid:** Main content, hero, discovery sections and media grids stay within the available width on small viewports.
+- **Robust cards and controls:** Long titles, badges and filter controls no longer break the two-column grid; intentional horizontal lists remain touch-scrollable.
+
+---
+
+## [1.6.0-beta.1.2] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Korrekte Beta-Release-Metadaten:** `/version.json`, Update-Hinweise und In-App-Changelog zeigen jetzt die aktuelle Beta-Version und ihre tatsächlichen Highlights.
+
+### 🇬🇧 English
+- **Correct beta release metadata:** `/version.json`, update notices and the in-app changelog now show the current beta version and its actual highlights.
+
+---
+
+## [1.6.0-beta.1.1] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile Topbar:** Kompakte KinoVault-Topbar mit Branding und einem zentralen Funktionsmenü.
+- **Cloud-Sync-Migration:** Veraltete Worker-URLs werden automatisch auf den aktuellen Sync-Endpunkt migriert.
+
+### 🇬🇧 English
+- **Mobile top bar:** Compact KinoVault top bar with branding and a central function menu.
+- **Cloud sync migration:** Legacy Worker URLs are automatically migrated to the current sync endpoint.
+
+---
+
 ## [1.5.2] — 2026-12-12
 
 ### 🇩🇪 Deutsch
