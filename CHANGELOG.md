@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] — 2026-12-13
+
+### 🇩🇪 Deutsch
+- **Dynamisches Scaling & schmale Fenster:** Die Seite passt sich jetzt stufenlos an die verfügbare Breite an (fluide Grid-Token, `clamp()`-Abstände) — mit geöffneter Browser-Sidebar läuft nichts mehr über den Rand. Die Topbar bricht früher auf zwei Reihen um (≤1400px) statt überzustehen.
+- **Sticky Topbar repariert:** Die Topbar klebt beim Scrollen wieder oben (eine spätere CSS-Regel hatte `position: sticky` überschrieben) und ein `overflow-x: clip`-Schutz verhindert horizontales Überlaufen.
+
+### 🇬🇧 English
+- **Dynamic scaling & narrow windows:** The layout now scales fluidly with the available width (fluid grid tokens, `clamp()` spacing) — with a browser sidebar open nothing overflows anymore. The top bar wraps earlier (≤1400px) instead of overflowing.
+- **Sticky top bar repaired:** The top bar sticks to the top again while scrolling (a later CSS rule had overridden `position: sticky`), and an `overflow-x: clip` guard prevents horizontal overflow.
+
+---
+
 ## [1.6.1] — 2026-12-12
 
 ### 🇩🇪 Deutsch

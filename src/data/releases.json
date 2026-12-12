@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.2",
+      "date": "2026-12-13",
+      "title": "KinoVault v1.6.2 — Dynamisches Scaling & Sticky-Topbar-Fix",
+      "summary": "Die Seite skaliert jetzt flüssig mit der Fensterbreite (auch mit geöffneter Browser-Sidebar), die Topbar bricht rechtzeitig um statt zu überlaufen, und sie klebt beim Scrollen wieder oben.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Fluide Layout-Tokens: Karten-Mindestbreite und Abstände skalieren per clamp() mit der Breite; Topbar bricht bei ≤1400px auf zwei Reihen um."
+        },
+        {
+          "type": "fix",
+          "text": "Sticky Topbar repariert (spätere CSS-Regel hatte position: sticky überschrieben) plus overflow-x: clip Schutz gegen horizontales Überlaufen."
+        }
+      ]
+    },
+    {
       "version": "1.6.1",
       "date": "2026-12-12",
       "title": "KinoVault v1.6.1 — Desktop-Konsistenz: Topbar, Dropdowns & Controls",
