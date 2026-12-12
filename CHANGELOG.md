@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobiler Layout-Umbau (Phasen 1–6):** Reduzierte Mobile-Topbar mit Funktionsmenü, korrigierte Content-Ausrichtung im 2-spaltigen Grid, konsolidierte Mobile-CSS-Struktur und native Plattformdetails (dynamische Viewport-Höhen, Safe Areas für Notch/Home-Indicator, Overscroll-Verhalten, 16px-Eingabefelder gegen iOS-Autozoom, gegated Hover-Zustände, Reduced Motion).
+- **Sync-Dialoge:** Die Buttons „Jetzt syncen“ bei Letterboxd- und AniList-Sync (sowie die API-Key-Zeilen in den Einstellungen) laufen auf schmalen Bildschirmen nicht mehr über den Rand — sie stapeln jetzt volle Breite unter das Eingabefeld.
+- **Barrierefreiheit:** Kontraste in Dark- und Light-Mode auf WCAG-AA-Niveau verbessert.
+
+### 🇬🇧 English
+- **Mobile layout overhaul (Phases 1–6):** Reduced mobile top bar with function menu, corrected content alignment in the 2-column grid, consolidated mobile CSS structure and native platform details (dynamic viewport heights, safe areas for notch/home indicator, overscroll behavior, 16px form fields against iOS auto-zoom, gated hover states, reduced motion).
+- **Sync dialogs:** The “Sync now” buttons for Letterboxd and AniList (and the API-key rows in settings) no longer overflow on narrow screens — they now stack full-width below the input field.
+- **Accessibility:** Contrast in dark and light mode improved to WCAG AA level.
+
+---
+
 ## [1.6.0-beta.1.5] — 2026-12-12
 
 ### 🇩🇪 Deutsch

@@ -181,7 +181,7 @@ export function LetterboxdModal({
               </p>
 
               <form onSubmit={handleLiveSync} className="form-grid">
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div className="input-action-row">
                   <input
                     type="text"
                     className="input"
@@ -294,7 +294,7 @@ export function LetterboxdModal({
             </p>
 
             <form onSubmit={handleAniListSync} className="form-grid">
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="input-action-row">
                 <input
                   type="text"
                   className="input"

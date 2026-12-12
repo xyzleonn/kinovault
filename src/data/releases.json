@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.0",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0 — Mobiler Layout-Umbau & native Plattformdetails",
+      "summary": "Der komplette Mobile-Umbau ist final: reduzierte Topbar mit Funktionsmenü, korrigierte Content-Ausrichtung, Safe Areas, dynamische Viewport-Höhen und verbesserte Touch-Interaktion — jetzt auch mit reparierten Sync-Buttons.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Mobiler Layout-Umbau: schlanke Topbar mit zentralem Funktionsmenü, saubere 2-spaltige Content-Ausrichtung und konsolidierte Mobile-Struktur."
+        },
+        {
+          "type": "improvement",
+          "text": "Native Plattformdetails: 100dvh, Safe-Area-Insets für Notch/Home-Indicator, Overscroll-Kontrolle, 16px-Eingabefelder, gegated Hover-Zustände und Reduced-Motion-Support."
+        },
+        {
+          "type": "fix",
+          "text": "Sync-Buttons: „Jetzt syncen“ (Letterboxd & AniList) und die API-Key-Buttons in den Einstellungen laufen auf dem iPhone nicht mehr über den Bildschirmrand."
+        }
+      ]
+    },
+    {
       "version": "1.6.0-beta.1.5",
       "date": "2026-12-12",
       "title": "KinoVault v1.6.0-beta.1.5 — Mobile-Layout Abnahme & Barrierefreiheit",

@@ -138,7 +138,14 @@ jobs:
           fi
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon; then
+              break
+            fi
+            echo "Gradle build attempt $attempt failed (possibly Maven Central rate limit); retrying in 30s..."
+            if [ "$attempt" = "3" ]; then exit 1; fi
+            sleep 30
+          done
 
       - name: Package & verify Android APK
         run: |

@@ -344,7 +344,7 @@ export function SettingsModal({
                 </a>{' '}
                 nutzt Rolly zusätzlich <strong>Gemini 4 Hydrogen</strong>.
               </p>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="input-action-row">
                 <input
                   type="password"
                   className="input"
@@ -526,7 +526,7 @@ export function SettingsModal({
             schaltest du zusätzlich tagesaktuelle JustWatch-Anbieter für Deutschland, offizielle Trailer
             und alle weltweiten Kinostarts frei.
           </p>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="input-action-row">
             <input
               type="password"
               className="input"
@@ -568,7 +568,7 @@ export function SettingsModal({
             (1.000 Abfragen/Tag) erhältst du zusätzlich tagesaktuelle IMDb-, RT-, Metacritic-, FSK- &amp;
             Award-Daten auch für brandneue Releases.
           </p>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="input-action-row">
             <input
               type="password"
               className="input"
