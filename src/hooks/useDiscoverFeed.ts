@@ -34,7 +34,17 @@ interface UseDiscoverFeedOptions {
 const COMPACT_ROWS = 2;
 
 function resolveCssLength(raw: string, fallback: number): number {
-  const match = raw.trim().match(/^(-?\d*\.?\d+)(px|rem|em)?$/);
+  const trimmed = raw.trim();
+  // Fluid values (clamp/min/max/vw): measure the resolved px via a probe element.
+  if (/clamp|min|max|vw|vh|%/.test(trimmed)) {
+    const probe = document.createElement('div');
+    probe.style.cssText = `position:absolute;visibility:hidden;width:${trimmed}`;
+    document.body.appendChild(probe);
+    const px = Number.parseFloat(getComputedStyle(probe).width);
+    probe.remove();
+    return Number.isFinite(px) && px > 0 ? px : fallback;
+  }
+  const match = trimmed.match(/^(-?\d*\.?\d+)(px|rem|em)?$/);
   if (!match) return fallback;
   const value = Number.parseFloat(match[1]);
   if (!Number.isFinite(value)) return fallback;

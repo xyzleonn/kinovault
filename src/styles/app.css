@@ -85,8 +85,8 @@
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
   --content-max-width: 1420px;
-  --media-grid-min-card: 195px;
-  --media-grid-gap: 1.15rem;
+  --media-grid-min-card: clamp(160px, 13.5vw, 195px);
+  --media-grid-gap: clamp(0.8rem, 1.1vw, 1.15rem);
   /* 0 = auto-fill, > 0 = columns forced by a mobile media query */
   --media-grid-forced-columns: 0;
 }
@@ -134,6 +134,19 @@ body {
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Safety net: nothing may widen the page beyond the viewport (e.g. when a
+   browser sidebar shrinks the effective width). `clip` (unlike `hidden`)
+   creates no scroll container, so position: sticky keeps working. */
+body {
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  body {
+    overflow-x: clip;
+  }
 }
 
 button,
@@ -191,7 +204,7 @@ a {
 .topbar-inner {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -309,7 +322,7 @@ a {
   min-width: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 1.5rem clamp(0.9rem, 2vw, 1.25rem) 4rem;
   flex: 1;
 }
 
@@ -550,7 +563,7 @@ a {
 .hero-body {
   position: relative;
   z-index: 2;
-  padding: 2.25rem 2.25rem 2rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.25rem) 2rem;
   width: 100%;
   min-width: 0;
   max-width: 720px;
@@ -2550,7 +2563,8 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-.topbar,
+/* NOTE: .topbar must stay position: sticky (base rule above) — do not add it
+   to this stacking rule or the sticky header breaks. */
 .main-content {
   position: relative;
   z-index: 1;
@@ -3909,6 +3923,18 @@ dialog[open]:where(:not([data-closing])) {
   }
   main .discover-focus-bar {
     top: 122px;
+  }
+}
+
+@media (max-width: 1500px) {
+  .season-toggle-label {
+    display: none;
+  }
+  .account-pill {
+    max-width: 110px;
+  }
+  .sync-cluster__user {
+    max-width: 70px;
   }
 }
 
