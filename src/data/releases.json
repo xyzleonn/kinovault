@@ -3,6 +3,78 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.2",
+      "date": "2026-12-13",
+      "title": "KinoVault v1.6.2 — Dynamisches Scaling & Sticky-Topbar-Fix",
+      "summary": "Die Seite skaliert jetzt flüssig mit der Fensterbreite (auch mit geöffneter Browser-Sidebar), die Topbar bricht rechtzeitig um statt zu überlaufen, und sie klebt beim Scrollen wieder oben.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Fluide Layout-Tokens: Karten-Mindestbreite und Abstände skalieren per clamp() mit der Breite; Topbar bricht bei ≤1400px auf zwei Reihen um."
+        },
+        {
+          "type": "fix",
+          "text": "Sticky Topbar repariert (spätere CSS-Regel hatte position: sticky überschrieben) plus overflow-x: clip Schutz gegen horizontales Überlaufen."
+        }
+      ]
+    },
+    {
+      "version": "1.6.1",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.1 — Desktop-Konsistenz: Topbar, Dropdowns & Controls",
+      "summary": "Sync und Login sind in der Topbar jetzt klar getrennt, alle Dropdowns laufen über die eigene AppSelect-Komponente, und Formular-Controls sind vereinheitlicht — Lighthouse 1,0 in beiden Themes.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Topbar: Sync als Funktions-Pill (Letterboxd/AniList + @username, Quick-Refresh integriert) versus KinoVault-Login mit Avatar-Initiale — keine zwei gleich aussehenden Usernames mehr."
+        },
+        {
+          "type": "improvement",
+          "text": "Eigene AppSelect-Dropdowns mit Tastaturbedienung ersetzen alle nativen OS-Selects; eigene Checkboxen in Dialogen und Switches für sofort wirksame Einstellungen."
+        },
+        {
+          "type": "fix",
+          "text": "Barrierefreiheit: Label-Name- und Kontrast-Fehler behoben (Lighthouse Accessibility 1,0 in Dark und Light), Electron-Menü folgt der App-Sprache."
+        }
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0 — Mobiler Layout-Umbau & native Plattformdetails",
+      "summary": "Der komplette Mobile-Umbau ist final: reduzierte Topbar mit Funktionsmenü, korrigierte Content-Ausrichtung, Safe Areas, dynamische Viewport-Höhen und verbesserte Touch-Interaktion — jetzt auch mit reparierten Sync-Buttons.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Mobiler Layout-Umbau: schlanke Topbar mit zentralem Funktionsmenü, saubere 2-spaltige Content-Ausrichtung und konsolidierte Mobile-Struktur."
+        },
+        {
+          "type": "improvement",
+          "text": "Native Plattformdetails: 100dvh, Safe-Area-Insets für Notch/Home-Indicator, Overscroll-Kontrolle, 16px-Eingabefelder, gegated Hover-Zustände und Reduced-Motion-Support."
+        },
+        {
+          "type": "fix",
+          "text": "Sync-Buttons: „Jetzt syncen“ (Letterboxd & AniList) und die API-Key-Buttons in den Einstellungen laufen auf dem iPhone nicht mehr über den Bildschirmrand."
+        }
+      ]
+    },
+    {
+      "version": "1.6.0-beta.1.5",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0-beta.1.5 — Mobile-Layout Abnahme & Barrierefreiheit",
+      "summary": "Finale Phase-6-Abnahme des Mobile-Umbaus: alle Hauptbereiche ohne horizontales Overflow, Kontraste in Dark und Light Mode auf WCAG-AA verbessert.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Keine horizontale Seiten-Scrollbar mehr auf allen Hauptansichten; Navigation, Dialoge, Sheets und Tastaturbedienung geprüft."
+        },
+        {
+          "type": "improvement",
+          "text": "Barrierefreiheit: Kontrastfehler in Dark- und Light-Mode behoben (Lighthouse Accessibility 1,0), gültige robots.txt ergänzt."
+        }
+      ]
+    },
+    {
       "version": "1.6.0-beta.1.4",
       "date": "2026-12-12",
       "title": "KinoVault v1.6.0-beta.1.4 — Native Mobile Platform Details",

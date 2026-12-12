@@ -34,6 +34,8 @@ import { testOmdbApiKey, testTmdbApiKey } from '../services/mediaApi';
 import { testGeminiApiKey } from '../services/aiCurator';
 import { exportBackupJson, parseBackupJson } from '../services/storage';
 import { DEFAULT_CLOUD_SYNC_URL } from '../services/cloudSyncService';
+import { AppSelect } from './AppSelect';
+import { AppSwitch } from './AppCheckbox';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import { SEASONAL_THEME_OPTIONS } from '../utils/seasons';
 import { formatGermanDate } from '../utils/formatters';
@@ -314,16 +316,11 @@ export function SettingsModal({
                 deaktiviert, werden Button und Tastenkürzel komplett ausgeschaltet.
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={settings.mascotEnabled}
-              aria-label="Rolly AI-Assistent aktivieren oder deaktivieren"
-              className={`toggle-switch ${settings.mascotEnabled ? 'toggle-switch--on' : ''}`}
-              onClick={() => onUpdateSettings({ mascotEnabled: !settings.mascotEnabled })}
-            >
-              <span className="toggle-switch__thumb" />
-            </button>
+            <AppSwitch
+              checked={settings.mascotEnabled}
+              onChange={(v) => onUpdateSettings({ mascotEnabled: v })}
+              ariaLabel="Rolly AI-Assistent aktivieren oder deaktivieren"
+            />
           </div>
 
           {settings.mascotEnabled && (
@@ -344,7 +341,7 @@ export function SettingsModal({
                 </a>{' '}
                 nutzt Rolly zusätzlich <strong>Gemini 4 Hydrogen</strong>.
               </p>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="input-action-row">
                 <input
                   type="password"
                   className="input"
@@ -383,19 +380,13 @@ export function SettingsModal({
             Wähle aus, welche Bewertungsquelle standardmäßig auf allen Karten angezeigt und zum Sortieren
             verwendet wird. Im Detail-Modal siehst du immer alle Quellen im Vergleich.
           </p>
-          <select
-            className="select"
-            style={{ width: '100%' }}
-            aria-label="Standard-Bewertungsquelle"
+          <AppSelect
+            fullWidth
+            ariaLabel="Standard-Bewertungsquelle"
             value={settings.preferredRatingSource}
-            onChange={(e) => onUpdateSettings({ preferredRatingSource: e.target.value as RatingSource })}
-          >
-            {RATING_SOURCE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onUpdateSettings({ preferredRatingSource: v as RatingSource })}
+            options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+          />
         </div>
 
         {/* Region, Language & Theme */}
@@ -404,18 +395,20 @@ export function SettingsModal({
           <div className="form-row-2">
             <div className="field">
               <label htmlFor="settings-region">{tx(settings.language, 'Streaming-Land', 'Streaming Region')}</label>
-              <select
+              <AppSelect
                 id="settings-region"
-                className="select"
+                fullWidth
+                ariaLabel={tx(settings.language, 'Streaming-Land', 'Streaming Region')}
                 value={settings.region}
-                onChange={(e) => onUpdateSettings({ region: e.target.value as WatchRegion })}
-              >
-                <option value="DE">Deutschland (DE)</option>
-                <option value="AT">Österreich (AT)</option>
-                <option value="CH">Schweiz (CH)</option>
-                <option value="US">USA (US)</option>
-                <option value="GB">Großbritannien (GB)</option>
-              </select>
+                onChange={(v) => onUpdateSettings({ region: v as WatchRegion })}
+                options={[
+                  { value: 'DE', label: 'Deutschland (DE)' },
+                  { value: 'AT', label: 'Österreich (AT)' },
+                  { value: 'CH', label: 'Schweiz (CH)' },
+                  { value: 'US', label: 'USA (US)' },
+                  { value: 'GB', label: 'Großbritannien (GB)' },
+                ]}
+              />
             </div>
 
             <div className="field">
@@ -476,34 +469,30 @@ export function SettingsModal({
           <div className="form-grid">
             <div className="field">
               <label htmlFor="settings-season">Saison-Theme</label>
-              <select
+              <AppSelect
                 id="settings-season"
-                className="select"
+                fullWidth
+                ariaLabel="Saison-Theme"
                 value={settings.seasonalThemeEnabled ? settings.seasonalTheme : 'off'}
-                onChange={(e) => {
-                  const val = e.target.value as SeasonalThemeId;
+                onChange={(v) => {
+                  const val = v as SeasonalThemeId;
                   onUpdateSettings({
                     seasonalTheme: val,
                     seasonalThemeEnabled: val !== 'off',
                   });
                 }}
-              >
-                {SEASONAL_THEME_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={SEASONAL_THEME_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+              />
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem' }}>
-              <input
-                type="checkbox"
+            <div className="setting-switch-row">
+              <span>Dezente Saison-Partikel (Schnee / Blüten / Blätter)</span>
+              <AppSwitch
                 checked={settings.seasonalParticles}
-                onChange={(e) => onUpdateSettings({ seasonalParticles: e.target.checked })}
+                onChange={(v) => onUpdateSettings({ seasonalParticles: v })}
+                ariaLabel="Dezente Saison-Partikel aktivieren oder deaktivieren"
               />
-              Dezente Saison-Partikel (Schnee / Blüten / Blätter)
-            </label>
+            </div>
           </div>
         </div>
 
@@ -526,7 +515,7 @@ export function SettingsModal({
             schaltest du zusätzlich tagesaktuelle JustWatch-Anbieter für Deutschland, offizielle Trailer
             und alle weltweiten Kinostarts frei.
           </p>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="input-action-row">
             <input
               type="password"
               className="input"
@@ -568,7 +557,7 @@ export function SettingsModal({
             (1.000 Abfragen/Tag) erhältst du zusätzlich tagesaktuelle IMDb-, RT-, Metacritic-, FSK- &amp;
             Award-Daten auch für brandneue Releases.
           </p>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="input-action-row">
             <input
               type="password"
               className="input"
@@ -669,14 +658,14 @@ export function SettingsModal({
             </div>
           </div>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.7rem' }}>
-            <input
-              type="checkbox"
+          <div className="setting-switch-row" style={{ marginTop: '0.7rem', fontSize: '0.8rem' }}>
+            <span>Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren</span>
+            <AppSwitch
               checked={settings.cloudSyncIncludeApiKeys}
-              onChange={(e) => onUpdateSettings({ cloudSyncIncludeApiKeys: e.target.checked })}
+              onChange={(v) => onUpdateSettings({ cloudSyncIncludeApiKeys: v })}
+              ariaLabel="Optionale API-Keys in die Cloud synchronisieren"
             />
-            Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren
-          </label>
+          </div>
 
           {cloudMsg && (
             <p style={{ margin: '0.6rem 0 0', fontSize: '0.82rem', color: 'var(--accent)' }}>{cloudMsg}</p>
@@ -689,32 +678,32 @@ export function SettingsModal({
             <Laptop size={15} /> macOS Desktop-Funktionen &amp; Auto-Backup
           </h2>
           <div className="form-grid">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem' }}>
-              <input
-                type="checkbox"
+            <div className="setting-switch-row">
+              <span>Menüleisten-Widget anzeigen (+1 Folge, Nächste Releases, Quick Roll)</span>
+              <AppSwitch
                 checked={settings.desktopTrayEnabled}
-                onChange={(e) => onUpdateSettings({ desktopTrayEnabled: e.target.checked })}
+                onChange={(v) => onUpdateSettings({ desktopTrayEnabled: v })}
+                ariaLabel="Menüleisten-Widget anzeigen"
               />
-              Menüleisten-Widget anzeigen (+1 Folge, Nächste Releases, Quick Roll)
-            </label>
+            </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem' }}>
-              <input
-                type="checkbox"
+            <div className="setting-switch-row">
+              <span>Native macOS-Benachrichtigungen für heutige Releases &amp; neue Folgen</span>
+              <AppSwitch
                 checked={settings.desktopNotificationsEnabled}
-                onChange={(e) => onUpdateSettings({ desktopNotificationsEnabled: e.target.checked })}
+                onChange={(v) => onUpdateSettings({ desktopNotificationsEnabled: v })}
+                ariaLabel="Native macOS-Benachrichtigungen aktivieren"
               />
-              Native macOS-Benachrichtigungen für heutige Releases &amp; neue Folgen
-            </label>
+            </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem' }}>
-              <input
-                type="checkbox"
+            <div className="setting-switch-row">
+              <span>Globales Rolly-Shortcut (⌥Space / ⌘⇧K) aus jeder App heraus</span>
+              <AppSwitch
                 checked={settings.globalRollyShortcutEnabled}
-                onChange={(e) => onUpdateSettings({ globalRollyShortcutEnabled: e.target.checked })}
+                onChange={(v) => onUpdateSettings({ globalRollyShortcutEnabled: v })}
+                ariaLabel="Globales Rolly-Shortcut aktivieren"
               />
-              Globales Rolly-Shortcut (⌥Space / ⌘⇧K) aus jeder App heraus
-            </label>
+            </div>
 
             {desktopBridge?.isDesktop && (
               <div
@@ -767,14 +756,14 @@ export function SettingsModal({
             </span>
           </div>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.84rem', marginBottom: '0.75rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={settings.autoCheckUpdates}
-              onChange={(e) => onUpdateSettings({ autoCheckUpdates: e.target.checked })}
-            />
+          <div className="setting-switch-row" style={{ marginBottom: '0.75rem' }}>
             <span>Automatisch beim App-Start nach neuen Versionen &amp; Fixes suchen</span>
-          </label>
+            <AppSwitch
+              checked={settings.autoCheckUpdates}
+              onChange={(v) => onUpdateSettings({ autoCheckUpdates: v })}
+              ariaLabel="Automatisch beim App-Start nach Updates suchen"
+            />
+          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
             {onCheckUpdates && (

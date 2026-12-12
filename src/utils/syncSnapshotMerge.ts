@@ -1,5 +1,10 @@
 import type { AppSettings, CustomList, WatchlistEntry } from '../types/media';
-import { dedupeWatchlistEntries, isSameMediaItem } from './dedupe';
+import {
+  collectDuplicateCandidateIndexes,
+  dedupeWatchlistEntries,
+  isSameMediaItem,
+  registerDuplicateIndex,
+} from './dedupe';
 
 export interface CloudSyncProfile {
   displayName?: string;
@@ -105,19 +110,28 @@ export function mergeCloudSnapshots(
   }
 
   // 2. Merge entries (match by exact id or media identity; newest updatedAt wins)
+  // Indexed lookup instead of O(n²) findIndex scans — the scans exceeded the
+  // Worker free-plan CPU budget on large libraries (503 / error 1102).
   const mergedList: WatchlistEntry[] = [];
+  const byIdIdx = new Map<string, number>();
+  const byExternalIdIdx = new Map<string, number>();
+  const byTitleKeyIdx = new Map<string, number[]>();
   const pushEntry = (incoming: WatchlistEntry) => {
     if (!incoming?.id || !incoming.title) return;
-    const exactIdx = mergedList.findIndex((e) => e.id === incoming.id);
-    if (exactIdx >= 0) {
+    const exactIdx = byIdIdx.get(incoming.id);
+    if (exactIdx !== undefined) {
       mergedList[exactIdx] = mergeTwoEntries(mergedList[exactIdx], incoming);
+      registerDuplicateIndex(mergedList[exactIdx], exactIdx, byIdIdx, byExternalIdIdx, byTitleKeyIdx);
       return;
     }
-    const mediaIdx = mergedList.findIndex((e) => isSameMediaItem(e, incoming));
-    if (mediaIdx >= 0) {
+    const candidates = collectDuplicateCandidateIndexes(incoming, byIdIdx, byExternalIdIdx, byTitleKeyIdx);
+    const mediaIdx = candidates.find((idx) => isSameMediaItem(mergedList[idx], incoming));
+    if (mediaIdx !== undefined) {
       mergedList[mediaIdx] = mergeTwoEntries(mergedList[mediaIdx], incoming);
+      registerDuplicateIndex(mergedList[mediaIdx], mediaIdx, byIdIdx, byExternalIdIdx, byTitleKeyIdx);
       return;
     }
+    registerDuplicateIndex(incoming, mergedList.length, byIdIdx, byExternalIdIdx, byTitleKeyIdx);
     mergedList.push(incoming);
   };
 

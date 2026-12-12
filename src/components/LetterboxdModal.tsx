@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { CheckCircle2, ExternalLink, RefreshCw, Tv, Upload, X } from 'lucide-react';
 import type { AppSettings, SyncSummary, WatchlistEntry } from '../types/media';
+import { AppCheckbox } from './AppCheckbox';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { importLetterboxdExportFile, syncLetterboxdLive } from '../services/letterboxdService';
 import { syncAniListLive } from '../services/anilistSyncService';
@@ -181,7 +182,7 @@ export function LetterboxdModal({
               </p>
 
               <form onSubmit={handleLiveSync} className="form-grid">
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div className="input-action-row">
                   <input
                     type="text"
                     className="input"
@@ -199,19 +200,19 @@ export function LetterboxdModal({
                 </div>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.83rem' }}>
-                  <input
-                    type="checkbox"
+                  <AppCheckbox
                     checked={settings.letterboxdAutoSync}
-                    onChange={(e) => onUpdateSettings({ letterboxdAutoSync: e.target.checked })}
+                    onChange={(v) => onUpdateSettings({ letterboxdAutoSync: v })}
+                    ariaLabel="Beim App-Start automatisch neu synchronisieren"
                   />
                   Beim App-Start automatisch neu synchronisieren
                 </label>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.83rem' }}>
-                  <input
-                    type="checkbox"
+                  <AppCheckbox
                     checked={settings.letterboxdImportReviews}
-                    onChange={(e) => onUpdateSettings({ letterboxdImportReviews: e.target.checked })}
+                    onChange={(v) => onUpdateSettings({ letterboxdImportReviews: v })}
+                    ariaLabel="Letterboxd-Reviews als persönliche Notizen mitimportieren"
                   />
                   Letterboxd-Reviews als persönliche Notizen mitimportieren
                 </label>
@@ -294,7 +295,7 @@ export function LetterboxdModal({
             </p>
 
             <form onSubmit={handleAniListSync} className="form-grid">
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="input-action-row">
                 <input
                   type="text"
                   className="input"
@@ -316,10 +317,10 @@ export function LetterboxdModal({
               </div>
 
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.83rem' }}>
-                <input
-                  type="checkbox"
+                <AppCheckbox
                   checked={settings.anilistAutoSync}
-                  onChange={(e) => onUpdateSettings({ anilistAutoSync: e.target.checked })}
+                  onChange={(v) => onUpdateSettings({ anilistAutoSync: v })}
+                  ariaLabel="AniList beim App-Start automatisch neu synchronisieren"
                 />
                 AniList beim App-Start automatisch neu synchronisieren
               </label>

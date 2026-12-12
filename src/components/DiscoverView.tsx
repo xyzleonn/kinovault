@@ -13,6 +13,7 @@ import {
 } from '../services/mediaApi';
 import { tx } from '../utils/i18n';
 import { useDiscoverFeed, type DiscoverPageCursor } from '../hooks/useDiscoverFeed';
+import { AppSelect } from './AppSelect';
 import { ExpandableDiscoverSection } from './ExpandableDiscoverSection';
 import { MediaCard } from './MediaCard';
 import { GuidesBrowserSection } from './GuidesBrowserSection';
@@ -605,18 +606,12 @@ export function DiscoverView({
           Aktualisiere Live-Feeds…
         </span>
       )}
-      <select
-        className="select"
-        aria-label="Bewertungsquelle auf Karten auswählen"
+      <AppSelect
+        ariaLabel="Bewertungsquelle auf Karten auswählen"
         value={settings.preferredRatingSource}
-        onChange={(e) => onChangeRatingSource(e.target.value as RatingSource)}
-      >
-        {RATING_SOURCE_OPTIONS.map((opt) => (
-          <option key={opt.id} value={opt.id}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        onChange={(v) => onChangeRatingSource(v as RatingSource)}
+        options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+      />
     </div>
   );
 

@@ -3,6 +3,58 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] — 2026-12-13
+
+### 🇩🇪 Deutsch
+- **Dynamisches Scaling & schmale Fenster:** Die Seite passt sich jetzt stufenlos an die verfügbare Breite an (fluide Grid-Token, `clamp()`-Abstände) — mit geöffneter Browser-Sidebar läuft nichts mehr über den Rand. Die Topbar bricht früher auf zwei Reihen um (≤1400px) statt überzustehen.
+- **Sticky Topbar repariert:** Die Topbar klebt beim Scrollen wieder oben (eine spätere CSS-Regel hatte `position: sticky` überschrieben) und ein `overflow-x: clip`-Schutz verhindert horizontales Überlaufen.
+
+### 🇬🇧 English
+- **Dynamic scaling & narrow windows:** The layout now scales fluidly with the available width (fluid grid tokens, `clamp()` spacing) — with a browser sidebar open nothing overflows anymore. The top bar wraps earlier (≤1400px) instead of overflowing.
+- **Sticky top bar repaired:** The top bar sticks to the top again while scrolling (a later CSS rule had overridden `position: sticky`), and an `overflow-x: clip` guard prevents horizontal overflow.
+
+---
+
+## [1.6.1] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Desktop-UI-Konsistenz:** Topbar zeigt Sync und Login jetzt klar getrennt (Sync-Funktions-Pill mit Service + `@username`, Quick-Refresh integriert; Account mit Avatar-Initiale). Alle Dropdowns durch die eigene `AppSelect`-Komponente ersetzt — keine OS-Select-Popups mehr, volle Tastaturbedienung.
+- **Formular-Controls:** Eigene Checkboxen in Dialogen, Schalter für sofort wirksame Einstellungen, einheitliche Höhen (34px Pills / 38px Felder), Pill-Design für den Einstellungen-Button.
+- **Barrierefreiheit & Feinschliff:** Label-/Kontrast-Fixes (Lighthouse 1,0 in beiden Themes), Electron-Menü folgt der App-Sprache (DE/EN).
+
+### 🇬🇧 English
+- **Desktop UI consistency:** The top bar now clearly separates sync and login (sync function pill with service + `@username`, quick-refresh integrated; account with avatar initial). All dropdowns replaced by the custom `AppSelect` component — no more OS select popups, full keyboard support.
+- **Form controls:** Custom checkboxes in dialogs, switches for instant settings, unified heights (34px pills / 38px fields), pill-shaped settings button.
+- **Accessibility & polish:** Label/contrast fixes (Lighthouse 1.0 in both themes), Electron menu follows the app language (DE/EN).
+
+---
+
+## [1.6.0] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobiler Layout-Umbau (Phasen 1–6):** Reduzierte Mobile-Topbar mit Funktionsmenü, korrigierte Content-Ausrichtung im 2-spaltigen Grid, konsolidierte Mobile-CSS-Struktur und native Plattformdetails (dynamische Viewport-Höhen, Safe Areas für Notch/Home-Indicator, Overscroll-Verhalten, 16px-Eingabefelder gegen iOS-Autozoom, gegated Hover-Zustände, Reduced Motion).
+- **Sync-Dialoge:** Die Buttons „Jetzt syncen“ bei Letterboxd- und AniList-Sync (sowie die API-Key-Zeilen in den Einstellungen) laufen auf schmalen Bildschirmen nicht mehr über den Rand — sie stapeln jetzt volle Breite unter das Eingabefeld.
+- **Barrierefreiheit:** Kontraste in Dark- und Light-Mode auf WCAG-AA-Niveau verbessert.
+
+### 🇬🇧 English
+- **Mobile layout overhaul (Phases 1–6):** Reduced mobile top bar with function menu, corrected content alignment in the 2-column grid, consolidated mobile CSS structure and native platform details (dynamic viewport heights, safe areas for notch/home indicator, overscroll behavior, 16px form fields against iOS auto-zoom, gated hover states, reduced motion).
+- **Sync dialogs:** The “Sync now” buttons for Letterboxd and AniList (and the API-key rows in settings) no longer overflow on narrow screens — they now stack full-width below the input field.
+- **Accessibility:** Contrast in dark and light mode improved to WCAG AA level.
+
+---
+
+## [1.6.0-beta.1.5] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile-Layout Abnahme (Phase 6):** Alle Hauptbereiche auf Overflow, Navigation, Dialoge und Tastaturbedienung geprüft; keine horizontale Seiten-Scrollbar.
+- **Barrierefreiheit:** Kontrast im Dark- und Light-Mode auf WCAG-AA-Niveau verbessert (Lighthouse Accessibility: 1,0), gültige `robots.txt` ergänzt.
+
+### 🇬🇧 English
+- **Mobile layout acceptance (Phase 6):** All main areas checked for overflow, navigation, dialogs and keyboard use; no horizontal page scrollbar.
+- **Accessibility:** Contrast in dark and light mode improved to WCAG AA level (Lighthouse Accessibility: 1.0), valid `robots.txt` added.
+
+---
+
 ## [1.6.0-beta.1.4] — 2026-12-12
 
 ### 🇩🇪 Deutsch
