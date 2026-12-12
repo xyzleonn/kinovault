@@ -3,6 +3,16 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.2] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Korrekte Beta-Release-Metadaten:** `/version.json`, Update-Hinweise und In-App-Changelog zeigen jetzt die aktuelle Beta-Version und ihre tatsächlichen Highlights.
+
+### 🇬🇧 English
+- **Correct beta release metadata:** `/version.json`, update notices and the in-app changelog now show the current beta version and its actual highlights.
+
+---
+
 ## [1.6.0-beta.1.1] — 2026-12-12
 
 ### 🇩🇪 Deutsch

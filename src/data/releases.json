@@ -3,6 +3,38 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.0-beta.1.2",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0-beta.1.2 — Korrekte Beta-Release-Metadaten",
+      "summary": "Die Browser-Beta zeigt jetzt die korrekte Versionsnummer, den passenden Release-Titel und die aktuellen Highlights.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Version-Manifest korrigiert: /version.json verwendet jetzt die aktuellen Beta-Release-Metadaten statt veralteter 1.5.2-Informationen."
+        },
+        {
+          "type": "fix",
+          "text": "In-App-Changelog und Update-Hinweise zeigen jetzt die Mobile-Topbar- und Cloud-Sync-Änderungen der Beta."
+        }
+      ]
+    },
+    {
+      "version": "1.6.0-beta.1.1",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.0-beta.1.1 — Mobile-Topbar & Cloud-Sync-Migration",
+      "summary": "Kompakte Mobile-Topbar mit zentralem Funktionsmenü und automatische Migration veralteter Worker-URLs.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Kompakte Mobile-Topbar mit Branding und zentralem Funktionsmenü."
+        },
+        {
+          "type": "fix",
+          "text": "Veraltete Worker-URLs werden automatisch auf den aktuellen Cloud-Sync-Endpunkt migriert."
+        }
+      ]
+    },
+    {
       "version": "1.5.2",
       "date": "2026-12-12",
       "title": "KinoVault v1.5.2 — Guide-Karten im Mobile-Grid & einzeilige Badges",
