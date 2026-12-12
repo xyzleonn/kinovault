@@ -2,6 +2,7 @@ import type { AppSettings, CustomList, MediaItem, MediaType, TasteProfile, Watch
 import { CURATED_CATALOG } from '../data/catalog';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
 import { pruneTombstones } from '../utils/syncSnapshotMerge';
+import { normalizeCloudUrl } from './cloudSyncService';
 
 const CLEANUP_MIGRATION_KEY = 'kinovault-cleaned-v1';
 
@@ -298,11 +299,9 @@ export function loadSettings(): AppSettings {
     if (merged.onboardingCompleted === undefined) {
       merged.onboardingCompleted = true;
     }
-    if (
-      typeof merged.cloudSyncUrl === 'string' &&
-      merged.cloudSyncUrl.includes('kinovault.leon54.workers.dev')
-    ) {
-      merged.cloudSyncUrl = 'https://app.kinovault.workers.dev';
+    const normalizedCloudSyncUrl = normalizeCloudUrl(merged.cloudSyncUrl);
+    if (merged.cloudSyncUrl !== normalizedCloudSyncUrl) {
+      merged.cloudSyncUrl = normalizedCloudSyncUrl;
       saveSettings(merged);
     }
     return merged;

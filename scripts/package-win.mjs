@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const packager = require('electron-packager');
+const { packager } = require('@electron/packager');
 
 (async () => {
   try {
@@ -23,8 +23,7 @@ const packager = require('electron-packager');
         /\/release/,
         /\/node_modules\/electron/,
         /\/node_modules\/electron-builder/,
-        /\/node_modules\/electron-packager/,
-        /\/node_modules\/@electron/,
+         /\/node_modules\/@electron/,
         /\/node_modules\/.tmp/,
         /\/\.git/,
         /\/README\.md/,

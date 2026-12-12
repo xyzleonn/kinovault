@@ -9,6 +9,11 @@ export { mergeCloudSnapshots, sanitizeSyncSettings, type CloudSyncProfile, type 
 
 export const DEFAULT_CLOUD_SYNC_URL = 'https://app.kinovault.workers.dev';
 
+const LEGACY_CLOUD_SYNC_URLS = new Set([
+  'https://kinovault-sync.workers.dev',
+  'https://kinovault.leon54.workers.dev',
+]);
+
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function generateSyncCode(): string {
@@ -52,6 +57,7 @@ export function formatShortToken(token: string): string {
 
 export function normalizeCloudUrl(url?: string): string {
   const clean = (url || DEFAULT_CLOUD_SYNC_URL).trim().replace(/\/+$/, '');
+  if (LEGACY_CLOUD_SYNC_URLS.has(clean)) return DEFAULT_CLOUD_SYNC_URL;
   return clean || DEFAULT_CLOUD_SYNC_URL;
 }
 
