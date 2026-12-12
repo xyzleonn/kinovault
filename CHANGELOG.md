@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Desktop-UI-Konsistenz:** Topbar zeigt Sync und Login jetzt klar getrennt (Sync-Funktions-Pill mit Service + `@username`, Quick-Refresh integriert; Account mit Avatar-Initiale). Alle Dropdowns durch die eigene `AppSelect`-Komponente ersetzt — keine OS-Select-Popups mehr, volle Tastaturbedienung.
+- **Formular-Controls:** Eigene Checkboxen in Dialogen, Schalter für sofort wirksame Einstellungen, einheitliche Höhen (34px Pills / 38px Felder), Pill-Design für den Einstellungen-Button.
+- **Barrierefreiheit & Feinschliff:** Label-/Kontrast-Fixes (Lighthouse 1,0 in beiden Themes), Electron-Menü folgt der App-Sprache (DE/EN).
+
+### 🇬🇧 English
+- **Desktop UI consistency:** The top bar now clearly separates sync and login (sync function pill with service + `@username`, quick-refresh integrated; account with avatar initial). All dropdowns replaced by the custom `AppSelect` component — no more OS select popups, full keyboard support.
+- **Form controls:** Custom checkboxes in dialogs, switches for instant settings, unified heights (34px pills / 38px fields), pill-shaped settings button.
+- **Accessibility & polish:** Label/contrast fixes (Lighthouse 1.0 in both themes), Electron menu follows the app language (DE/EN).
+
+---
+
 ## [1.6.0] — 2026-12-12
 
 ### 🇩🇪 Deutsch
