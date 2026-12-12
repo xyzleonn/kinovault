@@ -113,6 +113,9 @@ export function useDiscoverColumns(): { columns: number; isMobile: boolean } {
     recompute();
 
     window.addEventListener('resize', recompute);
+    // Split-view / browser-sidebar panes can change the visual viewport
+    // without a window resize; listen there too so columns keep following.
+    window.visualViewport?.addEventListener('resize', recompute);
 
     const main = document.querySelector<HTMLElement>('.main-content');
     let lastWidth = 0;
@@ -130,6 +133,7 @@ export function useDiscoverColumns(): { columns: number; isMobile: boolean } {
 
     return () => {
       window.removeEventListener('resize', recompute);
+      window.visualViewport?.removeEventListener('resize', recompute);
       observer?.disconnect();
     };
   }, []);
