@@ -78,6 +78,44 @@ function resolveSyncEndpoint(baseUrl: string): string {
   return resolveApiEndpoint(baseUrl, '/api/sync');
 }
 
+const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+/**
+ * Retries idempotent sync requests on transient failures. Cloudflare answers
+ * overloaded Workers with a plain-text 503 ("error code: 1102") that comes and
+ * goes between attempts, so a single try is not reliable enough for sync.
+ */
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 4): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (!TRANSIENT_STATUSES.has(res.status) || attempt === attempts - 1) {
+        return res;
+      }
+      lastError = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      if (attempt === attempts - 1) throw err;
+      lastError = err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+  }
+  throw lastError instanceof Error ? lastError : new Error('Cloud-Sync fehlgeschlagen.');
+}
+
+/** Extracts a readable error from a response, including plain-text edge errors (e.g. 503/1102). */
+async function responseErrorMessage(res: Response, fallback: string): Promise<string> {
+  const text = await res.text().catch(() => '');
+  try {
+    const err = JSON.parse(text) as { error?: string };
+    if (err.error) return err.error;
+  } catch {
+    // Plain-text body (Cloudflare edge error) — fall through to the raw snippet.
+  }
+  const snippet = text.replace(/\s+/g, ' ').trim().slice(0, 120);
+  return snippet ? `${fallback} (HTTP ${res.status}: ${snippet})` : `${fallback} (HTTP ${res.status}).`;
+}
+
 export async function pullCloudSnapshot(
   baseUrl: string,
   syncCode: string,
@@ -87,7 +125,7 @@ export async function pullCloudSnapshot(
     throw new Error('Kein Sync-Code angegeben.');
   }
 
-  const res = await fetch(resolveSyncEndpoint(baseUrl), {
+  const res = await fetchWithRetry(resolveSyncEndpoint(baseUrl), {
     method: 'GET',
     headers: {
       'X-KinoVault-Sync-Key': cleanCode,
@@ -96,8 +134,7 @@ export async function pullCloudSnapshot(
   });
 
   if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Cloud-Pull fehlgeschlagen (HTTP ${res.status}).`);
+    throw new Error(await responseErrorMessage(res, 'Cloud-Pull fehlgeschlagen'));
   }
 
   return (await res.json()) as { exists: boolean; snapshot?: CloudSyncSnapshot };
@@ -119,7 +156,7 @@ export async function pushCloudSnapshot(
     settings: sanitizeSyncSettings(snapshot.settings, includeApiKeys),
   };
 
-  const res = await fetch(resolveSyncEndpoint(baseUrl), {
+  const res = await fetchWithRetry(resolveSyncEndpoint(baseUrl), {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -130,8 +167,7 @@ export async function pushCloudSnapshot(
   });
 
   if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Cloud-Push fehlgeschlagen (HTTP ${res.status}).`);
+    throw new Error(await responseErrorMessage(res, 'Cloud-Push fehlgeschlagen'));
   }
 
   const data = (await res.json()) as { ok?: boolean; snapshot?: CloudSyncSnapshot };
@@ -157,7 +193,7 @@ export async function fetchCloudAccount(
     throw new Error('Ungültiges User-Token (mindestens 12 Zeichen erforderlich).');
   }
 
-  const res = await fetch(resolveApiEndpoint(baseUrl, '/api/account'), {
+  const res = await fetchWithRetry(resolveApiEndpoint(baseUrl, '/api/account'), {
     method: 'GET',
     headers: {
       'X-KinoVault-Token': cleanToken,
@@ -166,8 +202,7 @@ export async function fetchCloudAccount(
   });
 
   if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Account-Prüfung fehlgeschlagen (HTTP ${res.status}).`);
+    throw new Error(await responseErrorMessage(res, 'Account-Prüfung fehlgeschlagen'));
   }
 
   return (await res.json()) as CloudAccountCheckResult;
