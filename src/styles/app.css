@@ -79,6 +79,8 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
+  --control-height: 38px;
+  --control-radius: var(--radius-sm);
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
   --content-max-width: 1420px;
@@ -706,11 +708,24 @@ a {
 .textarea {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--control-radius);
+  min-height: var(--control-height);
   padding: 0.5rem 0.8rem;
   font-size: 0.88rem;
   color: var(--text-primary);
   transition: border-color 0.15s ease;
+}
+
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* AppSelect (custom dropdown replacing native <select> popups) */
@@ -826,6 +841,47 @@ a {
 .app-select__option--selected {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* AppCheckbox (dialog form options) */
+.app-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--accent-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-checkbox--checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.app-checkbox:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Settings rows: label left, switch right (immediate settings) */
+.setting-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.84rem;
+}
+
+.toggle-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 @media (pointer: coarse) {
@@ -3527,19 +3583,20 @@ dialog[open]:where(:not([data-closing])) {
 
 .command-search__input {
   width: 100%;
-  padding: 0.48rem 2.1rem 0.48rem 2.3rem;
-  border-radius: 10px;
-  font-size: 0.86rem;
+  min-height: var(--control-height);
+  padding: 0.48rem 2.6rem 0.48rem 2.3rem;
+  border-radius: var(--control-radius);
+  font-size: 0.88rem;
 }
 
 .command-search__clear {
   position: absolute;
-  right: 0.45rem;
+  right: 0.3rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -6118,6 +6175,16 @@ button.histogram-col {
   .command-search__clear {
     width: 44px;
     height: 44px;
+  }
+
+  /* Compact form controls keep their visual size; the surrounding label/row
+     provides the touch area on mobile. */
+  .app-checkbox {
+    min-height: 19px;
+  }
+
+  .toggle-switch {
+    min-height: 28px;
   }
 
   .chip,

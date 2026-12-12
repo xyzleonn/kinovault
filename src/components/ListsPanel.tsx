@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { Award, Check, ListPlus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { CustomList, MediaItem, WatchlistEntry } from '../types/media';
+import { AppCheckbox } from './AppCheckbox';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { MEDIA_TYPE_LABELS } from '../utils/formatters';
 
@@ -331,10 +332,10 @@ export function CustomListsStrip({
             </div>
 
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem' }}>
-              <input
-                type="checkbox"
+              <AppCheckbox
                 checked={ranked}
-                onChange={(e) => setRanked(e.target.checked)}
+                onChange={(v) => setRanked(v)}
+                ariaLabel="Gerankte Liste"
               />
               Gerankte Liste (1, 2, 3… mit Reihenfolge-Pfeilen)
             </label>

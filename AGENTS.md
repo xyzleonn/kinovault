@@ -162,8 +162,11 @@ status only; gear button now pill-shaped 34×34), (2) custom `AppSelect` listbox
 component — DONE 2026-12-12 (all 9 native selects replaced; popup renders in-place so
 it works inside `<dialog>` top layers; Escape swallowed in capture phase so dialogs
 don't cancel; focus must use `preventScroll` or the scroll-close handler kills the
-popup), (3) unify
-checkbox/switch/input controls, (4) button/pill height scale + duplicate CSS cleanup,
+popup), (3) checkbox/switch/input controls — DONE 2026-12-12 (`AppCheckbox` for dialog
+options, `AppSwitch` for immediate settings in SettingsModal; rule: checkbox = option
+tied to an action, switch = takes effect instantly; zero native checkboxes left;
+`--control-height`/`--control-radius` tokens on `.input` + command search; clear button
+32px desktop), (4) button/pill height scale + duplicate CSS cleanup,
 (5) desktop QA. Do not add new native `<select>` elements — use the planned component.
 
 ## Working conventions
