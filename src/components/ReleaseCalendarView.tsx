@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Bell, Calendar, Check, Clock, Play, Plus } from 'lucide-react';
-import type { MediaItem, MediaType, ReleaseEvent, WatchlistEntry } from '../types/media';
+import type { AppLanguage, MediaItem, MediaType, ReleaseEvent, WatchlistEntry } from '../types/media';
 import { CURATED_CATALOG } from '../data/catalog';
-import { formatCountdown, formatGermanDate, MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { formatCountdown, formatGermanDate, getMediaTypeLabel, MEDIA_TYPE_LABELS } from '../utils/formatters';
 import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../utils/dedupe';
+import { tx } from '../utils/i18n';
 
 interface ReleaseCalendarViewProps {
   entries: WatchlistEntry[];
+  language?: AppLanguage;
   liveAnimeAiring: ReleaseEvent[];
   liveAnimeUpcoming: MediaItem[];
   liveTmdbUpcoming: MediaItem[];
@@ -16,6 +18,7 @@ interface ReleaseCalendarViewProps {
 
 export function ReleaseCalendarView({
   entries,
+  language = 'de',
   liveAnimeAiring,
   liveAnimeUpcoming,
   liveTmdbUpcoming,
@@ -115,23 +118,26 @@ export function ReleaseCalendarView({
       else later.push(ev);
     }
     return [
-      { key: 'week', title: 'Diese Woche (nächste 7 Tage)', items: thisWeek },
-      { key: 'month', title: 'Diesen Monat', items: thisMonth },
-      { key: 'later', title: 'Demnächst & 2027', items: later },
+      { key: 'week', title: tx(language, 'Diese Woche (nächste 7 Tage)', 'This Week (Next 7 Days)'), items: thisWeek },
+      { key: 'month', title: tx(language, 'Diesen Monat', 'This Month'), items: thisMonth },
+      { key: 'later', title: tx(language, 'Demnächst & 2027', 'Upcoming & 2027'), items: later },
     ].filter((g) => g.items.length > 0);
-  }, [events]);
+  }, [events, language]);
 
   return (
-    <section aria-label="Release-Kalender">
+    <section aria-label={tx(language, 'Release-Kalender', 'Release Calendar')}>
       <div className="section-header" style={{ marginBottom: '1.25rem' }}>
         <div>
           <h1 className="section-title">
             <Calendar size={22} color="var(--accent)" />
-            Release-Kalender &amp; Episoden-Plan
+            {tx(language, 'Release-Kalender & Episoden-Plan', 'Release Calendar & Episode Schedule')}
           </h1>
           <p className="section-subtitle">
-            Wann deine Filme, Serien und neue Anime-Folgen erscheinen — inkl. Live-Countdowns &amp;
-            Trailer-Preview
+            {tx(
+              language,
+              'Wann deine Filme, Serien und neue Anime-Folgen erscheinen — inkl. Live-Countdowns & Trailer-Preview',
+              'When your movies, series and new anime episodes drop — with live countdowns & trailer previews',
+            )}
           </p>
         </div>
 
@@ -142,7 +148,7 @@ export function ReleaseCalendarView({
             aria-pressed={onlyMine}
             onClick={() => setOnlyMine((v) => !v)}
           >
-            <Bell size={13} /> Nur meine Watchlist
+            <Bell size={13} /> {tx(language, 'Nur meine Watchlist', 'My Watchlist Only')}
           </button>
 
           {(['all', 'movie', 'tv', 'anime'] as const).map((t) => (
@@ -153,7 +159,7 @@ export function ReleaseCalendarView({
               aria-pressed={typeFilter === t}
               onClick={() => setTypeFilter(t)}
             >
-              {t === 'all' ? 'Alle' : MEDIA_TYPE_LABELS[t]}
+              {t === 'all' ? tx(language, 'Alle', 'All') : getMediaTypeLabel(t, language)}
             </button>
           ))}
         </div>
@@ -161,10 +167,13 @@ export function ReleaseCalendarView({
 
       {grouped.length === 0 ? (
         <div className="empty-state">
-          <h3>Keine kommenden Releases für diesen Filter</h3>
+          <h3>{tx(language, 'Keine kommenden Releases für diesen Filter', 'No upcoming releases for this filter')}</h3>
           <p>
-            Schalte „Nur meine Watchlist“ aus, um alle kommenden Kinostarts, Serien und Live-Anime-Folgen
-            zu sehen.
+            {tx(
+              language,
+              'Schalte „Nur meine Watchlist“ aus, um alle kommenden Kinostarts, Serien und Live-Anime-Folgen zu sehen.',
+              'Turn off "My Watchlist Only" to see all upcoming movie releases, series and live anime episodes.',
+            )}
           </p>
           <button
             type="button"

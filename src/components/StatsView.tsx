@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Award, BarChart3, Clock, Download, Film, Globe, Sparkles, Star } from 'lucide-react';
 import type { AppSettings, WatchlistEntry } from '../types/media';
 import { computeLibraryStats, exportWrappedPng } from '../utils/statsEngine';
+import { tx } from '../utils/i18n';
 
 interface StatsViewProps {
   entries: WatchlistEntry[];
@@ -25,8 +26,10 @@ export function StatsView({ entries, topFourIds, settings, onFilterByRating }: S
     }
   };
 
+  const lang = settings.language;
+
   return (
-    <section aria-label="Statistiken und KinoVault Wrapped">
+    <section aria-label={tx(lang, 'Statistiken und KinoVault Wrapped', 'Statistics and KinoVault Wrapped')}>
       <div className="section-header" style={{ marginBottom: '1.25rem' }}>
         <div>
           <h1 className="section-title">
@@ -34,7 +37,11 @@ export function StatsView({ entries, topFourIds, settings, onFilterByRating }: S
             Stats &amp; KinoVault Wrapped
           </h1>
           <p className="section-subtitle">
-            Bewertungs-Verteilung, Watchtime, Top-Regisseure, Studios &amp; dein Jahresrückblick
+            {tx(
+              lang,
+              'Bewertungs-Verteilung, Watchtime, Top-Regisseure, Studios & dein Jahresrückblick',
+              'Rating distribution, watchtime, top directors, studios & your year in review',
+            )}
           </p>
         </div>
 

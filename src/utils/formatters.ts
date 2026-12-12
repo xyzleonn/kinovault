@@ -1,8 +1,14 @@
-import type { MediaType, WatchStatus } from '../types/media';
+import type { AppLanguage, MediaType, WatchStatus } from '../types/media';
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   movie: 'Film',
   tv: 'Serie',
+  anime: 'Anime',
+};
+
+export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
+  movie: 'Movie',
+  tv: 'Series',
   anime: 'Anime',
 };
 
@@ -13,6 +19,22 @@ export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
   on_hold: 'Pausiert',
   dropped: 'Abgebrochen',
 };
+
+export const WATCH_STATUS_LABELS_EN: Record<WatchStatus, string> = {
+  watchlist: 'Watchlist',
+  watching: 'Watching',
+  watched: 'Watched',
+  on_hold: 'On Hold',
+  dropped: 'Dropped',
+};
+
+export function getMediaTypeLabel(type: MediaType, lang?: AppLanguage): string {
+  return lang === 'en' ? MEDIA_TYPE_LABELS_EN[type] : MEDIA_TYPE_LABELS[type];
+}
+
+export function getWatchStatusLabel(status: WatchStatus, lang?: AppLanguage): string {
+  return lang === 'en' ? WATCH_STATUS_LABELS_EN[status] : WATCH_STATUS_LABELS[status];
+}
 
 export function formatGermanDate(isoDate?: string): string {
   if (!isoDate) return 'TBA';

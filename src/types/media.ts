@@ -135,6 +135,8 @@ export interface ReleaseEvent {
 
 export type WatchRegion = 'DE' | 'AT' | 'CH' | 'US' | 'GB';
 
+export type AppLanguage = 'de' | 'en';
+
 export type SeasonalThemeId = 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'halloween' | 'off';
 
 export type ResolvedSeason = Exclude<SeasonalThemeId, 'auto' | 'off'> | 'none';
@@ -152,6 +154,7 @@ export interface AppSettings {
   geminiApiKey: string;
   preferredRatingSource: RatingSource;
   region: WatchRegion;
+  language: AppLanguage;
   mySubscriptions: string[];
   theme: 'dark' | 'light' | 'system';
   seasonalThemeEnabled: boolean;

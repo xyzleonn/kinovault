@@ -1041,6 +1041,7 @@ async function fetchResearchedSimilarTitles(params: {
   slug?: string;
   mediaType?: 'movie' | 'tv';
   country?: string;
+  language?: 'de' | 'en';
   tmdbKey?: string;
   limit?: number;
 }): Promise<{
@@ -1052,8 +1053,8 @@ async function fetchResearchedSimilarTitles(params: {
 }> {
   const limit = Math.min(Math.max(params.limit ?? 10, 1), 12);
   const country = (params.country || 'DE').toUpperCase();
-  const language = country === 'DE' ? 'de' : 'en';
-  const cacheKey = `research:${params.mediaType ?? 'any'}:${country}:${params.tmdbKey?.trim() ? 'tmdb1' : 'tmdb0'}:${params.title.toLowerCase()}:${params.slug ?? ''}:${limit}`;
+  const language = params.language === 'en' ? 'en' : params.language === 'de' ? 'de' : country === 'DE' ? 'de' : 'en';
+  const cacheKey = `research:${params.mediaType ?? 'any'}:${country}:${language}:${params.tmdbKey?.trim() ? 'tmdb1' : 'tmdb0'}:${params.title.toLowerCase()}:${params.slug ?? ''}:${limit}`;
   const cached = similarCache.get(cacheKey);
   if (cached) return cached as unknown as ReturnType<typeof fetchResearchedSimilarTitles>;
 
@@ -3698,6 +3699,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       const titleParam = (url.searchParams.get('title') ?? '').trim();
       const mediaTypeParam = (url.searchParams.get('mediaType') ?? '').trim();
       const countryParam = (url.searchParams.get('country') ?? 'DE').trim().toUpperCase();
+      const langParam = (url.searchParams.get('lang') ?? '').trim().toLowerCase();
       const tmdbKeyParam = (url.searchParams.get('tmdbKey') ?? '').trim();
       const limit = Math.min(Math.max(Number.parseInt(url.searchParams.get('limit') ?? '10', 10) || 10, 1), 12);
 
@@ -3713,6 +3715,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
         slug: slugParam || undefined,
         mediaType,
         country: countryParam,
+        language: langParam === 'en' ? 'en' : langParam === 'de' ? 'de' : undefined,
         tmdbKey: tmdbKeyParam || undefined,
         limit,
       });

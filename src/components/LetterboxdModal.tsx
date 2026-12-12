@@ -5,6 +5,7 @@ import { useDialogModal } from '../hooks/useDialogModal';
 import { importLetterboxdExportFile, syncLetterboxdLive } from '../services/letterboxdService';
 import { syncAniListLive } from '../services/anilistSyncService';
 import { formatGermanDate } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 
 interface LetterboxdModalProps {
   isOpen: boolean;
@@ -104,6 +105,8 @@ export function LetterboxdModal({
     }
   };
 
+  const lang = settings.language;
+
   return (
     <dialog
       ref={dialogRef}
@@ -118,20 +121,20 @@ export function LetterboxdModal({
             <span className="brand-dot brand-dot--green" />
             <span className="brand-dot brand-dot--blue" />
           </span>
-          Account-Sync &amp; Import
+          {tx(lang, 'Account-Sync & Import', 'Account Sync & Import')}
         </h1>
         <button
           type="button"
           className="btn btn--icon btn--ghost"
           onClick={() => void requestClose()}
-          aria-label="Schließen"
+          aria-label={tx(lang, 'Schließen', 'Close')}
         >
           <X size={18} />
         </button>
       </div>
 
       {/* 2-Tab Switcher: Letterboxd | AniList */}
-      <div className="sync-tabs-bar" role="tablist" aria-label="Sync-Anbieter wählen">
+      <div className="sync-tabs-bar" role="tablist" aria-label={tx(lang, 'Sync-Anbieter wählen', 'Choose sync provider')}>
         <button
           type="button"
           role="tab"
@@ -148,7 +151,7 @@ export function LetterboxdModal({
             <span className="brand-dot brand-dot--green" />
             <span className="brand-dot brand-dot--blue" />
           </span>
-          Letterboxd (Filme)
+          {tx(lang, 'Letterboxd (Filme)', 'Letterboxd (Movies)')}
         </button>
         <button
           type="button"

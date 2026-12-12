@@ -24,6 +24,8 @@ import {
   downloadRecoveryTokenFile,
   type UserSession,
 } from '../services/accountService';
+import type { AppLanguage } from '../types/media';
+import { tx } from '../utils/i18n';
 
 interface WelcomeAuthScreenProps {
   initialError?: string | null;
@@ -39,6 +41,23 @@ export function WelcomeAuthScreen({
   initialMode = 'create',
   onAuthenticated,
 }: WelcomeAuthScreenProps) {
+  const [lang, setLang] = useState<AppLanguage>(() => {
+    try {
+      return localStorage.getItem('kinovault-language') === 'en' ? 'en' : 'de';
+    } catch {
+      return 'de';
+    }
+  });
+  const toggleLang = () => {
+    const next: AppLanguage = lang === 'en' ? 'de' : 'en';
+    setLang(next);
+    try {
+      localStorage.setItem('kinovault-language', next);
+      document.documentElement.lang = next;
+    } catch {
+      // Ignore storage errors
+    }
+  };
   const [mode, setMode] = useState<'create' | 'login'>(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [tokenInput, setTokenInput] = useState('');
@@ -252,21 +271,36 @@ export function WelcomeAuthScreen({
   return (
     <div className="auth-welcome-shell">
       <div className="auth-welcome-card">
-        <div className="auth-welcome-brand">
-          <span className="brand-dots" aria-hidden="true">
-            <span className="brand-dot brand-dot--orange" />
-            <span className="brand-dot brand-dot--green" />
-            <span className="brand-dot brand-dot--blue" />
-          </span>
-          <div>
-            <h1 className="auth-welcome-title">KinoVault</h1>
-            <p className="auth-welcome-sub">
-              Film · Serie · Anime — privat &amp; geräteübergreifend per User-Token
-            </p>
+        <div className="auth-welcome-brand" style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <span className="brand-dots" aria-hidden="true">
+              <span className="brand-dot brand-dot--orange" />
+              <span className="brand-dot brand-dot--green" />
+              <span className="brand-dot brand-dot--blue" />
+            </span>
+            <div>
+              <h1 className="auth-welcome-title">KinoVault</h1>
+              <p className="auth-welcome-sub">
+                {tx(
+                  lang,
+                  'Film · Serie · Anime — privat & geräteübergreifend per User-Token',
+                  'Movie · Series · Anime — private & cross-device via User Token',
+                )}
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            className="btn btn--sm btn--pill"
+            onClick={toggleLang}
+            aria-label={tx(lang, 'Sprache wechseln (Deutsch / Englisch)', 'Switch language (German / English)')}
+            style={{ fontWeight: 700, flexShrink: 0 }}
+          >
+            {lang === 'en' ? 'EN' : 'DE'}
+          </button>
         </div>
 
-        <div className="auth-mode-tabs" role="tablist" aria-label="Anmeldeoptionen">
+        <div className="auth-mode-tabs" role="tablist" aria-label={tx(lang, 'Anmeldeoptionen', 'Sign-in options')}>
           <button
             type="button"
             role="tab"
@@ -277,7 +311,7 @@ export function WelcomeAuthScreen({
               setError(null);
             }}
           >
-            <UserPlus size={15} /> Neuen Account erstellen
+            <UserPlus size={15} /> {tx(lang, 'Neuen Account erstellen', 'Create new account')}
           </button>
           <button
             type="button"
@@ -289,7 +323,7 @@ export function WelcomeAuthScreen({
               setError(null);
             }}
           >
-            <LogIn size={15} /> Mit Token anmelden
+            <LogIn size={15} /> {tx(lang, 'Mit Token anmelden', 'Sign in with token')}
           </button>
         </div>
 

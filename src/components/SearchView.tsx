@@ -4,6 +4,7 @@ import type { AppSettings, MediaItem, MediaType, WatchlistEntry } from '../types
 import { searchAllMedia } from '../services/mediaApi';
 import { MediaCard } from './MediaCard';
 import { createEntryMatcher } from '../utils/dedupe';
+import { tx } from '../utils/i18n';
 
 interface SearchViewProps {
   entries: WatchlistEntry[];
@@ -69,16 +70,22 @@ export function SearchView({
     };
   }, [query, typeFilter, settings]);
 
+  const lang = settings.language;
+
   return (
-    <section aria-label="Filme, Serien und Anime suchen">
+    <section aria-label={tx(lang, 'Filme, Serien und Anime suchen', 'Search movies, series and anime')}>
       <div className="section-header" style={{ marginBottom: '1rem' }}>
         <div>
           <h1 className="section-title">
             <Search size={22} color="var(--accent)" />
-            Suchen &amp; Hinzufügen
+            {tx(lang, 'Suchen & Hinzufügen', 'Search & Add')}
           </h1>
           <p className="section-subtitle">
-            Live-Suche über {settings.tmdbApiKey ? 'TMDB + JustWatch + AniList' : 'JustWatch Filme & Serien, IMDb, TVMaze & AniList'} — direkt mit Streaming-Infos &amp; Trailern
+            {tx(
+              lang,
+              `Live-Suche über ${settings.tmdbApiKey ? 'TMDB + JustWatch + AniList' : 'JustWatch Filme & Serien, IMDb, TVMaze & AniList'} — direkt mit Streaming-Infos & Trailern`,
+              `Live search via ${settings.tmdbApiKey ? 'TMDB + JustWatch + AniList' : 'JustWatch Movies & Series, IMDb, TVMaze & AniList'} — with streaming info & trailers`,
+            )}
           </p>
         </div>
 

@@ -33,13 +33,16 @@ import {
   downloadRecoveryTokenFile,
   type UserSession,
 } from '../services/accountService';
+import type { AppLanguage } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { renderQrSvgDataUrl } from '../utils/qrCode';
 import { formatGermanDate } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 
 interface AccountModalProps {
   isOpen: boolean;
   session: UserSession;
+  language?: AppLanguage;
   lastSyncedAt?: string;
   entryCount: number;
   onClose: () => void;
@@ -56,6 +59,7 @@ interface AccountModalProps {
 export function AccountModal({
   isOpen,
   session,
+  language = 'de',
   lastSyncedAt,
   entryCount,
   onClose,
@@ -241,13 +245,13 @@ export function AccountModal({
           style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}
         >
           <User size={18} />
-          Dein KinoVault-Account
+          {tx(language, 'Dein KinoVault-Account', 'Your KinoVault Account')}
         </h1>
         <button
           type="button"
           className="btn btn--icon btn--ghost"
           onClick={() => void requestClose()}
-          aria-label="Schließen"
+          aria-label={tx(language, 'Schließen', 'Close')}
         >
           <X size={18} />
         </button>
@@ -258,10 +262,10 @@ export function AccountModal({
           <div className="panel-box">
             <div className="account-profile-head">
               <div>
-                <h2>Profil &amp; Cloud-Status</h2>
+                <h2>{tx(language, 'Profil & Cloud-Status', 'Profile & Cloud Status')}</h2>
                 <div className="account-meta-row">
                   <span className="account-id-badge">ID: {session.userId}</span>
-                  <span>· {entryCount} Titel gespeichert</span>
+                  <span>· {entryCount} {tx(language, 'Titel gespeichert', 'titles saved')}</span>
                   {lastSyncedAt && <span>· Sync: {formatGermanDate(lastSyncedAt)}</span>}
                 </div>
               </div>
@@ -272,7 +276,7 @@ export function AccountModal({
                 onClick={() => void handleSync()}
               >
                 <RefreshCw size={13} className={syncBusy ? 'spin' : ''} />
-                {syncBusy ? 'Synct…' : 'Jetzt syncen'}
+                {syncBusy ? tx(language, 'Synct…', 'Syncing…') : tx(language, 'Jetzt syncen', 'Sync now')}
               </button>
             </div>
 

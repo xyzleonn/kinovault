@@ -18,6 +18,7 @@ import { MEDIA_TYPE_LABELS } from '../utils/formatters';
 import { getSortScore, resolveCardRating } from '../utils/ratingsHelper';
 import { extractLibraryGenres } from '../utils/filterSort';
 import { dedupeMediaList, findMatchingEntry } from '../utils/dedupe';
+import { tx } from '../utils/i18n';
 import { TournamentBracket } from './TournamentBracket';
 
 interface PickForMeViewProps {
@@ -476,23 +477,29 @@ export function PickForMeView({
     ? resolveCardRating(winner, winnerEntry, settings.preferredRatingSource)
     : null;
 
+  const lang = settings.language;
+
   return (
-    <section aria-label="Pick for Me Zufalls-Auswahl">
+    <section aria-label={tx(lang, 'Pick for Me Zufalls-Auswahl', 'Pick for Me Randomizer')}>
       <div className="section-header" style={{ marginBottom: '1.25rem' }}>
         <div>
           <h1 className="section-title">
             <Dices size={23} color="var(--accent)" />
-            Pick for Me — Filmrolle drehen
+            {tx(lang, 'Pick for Me — Filmrolle drehen', 'Pick for Me — Spin the Reel')}
           </h1>
           <p className="section-subtitle">
-            Stell deine Wünsche ein und lass die 35mm-Filmrolle entscheiden, was heute läuft!
+            {tx(
+              lang,
+              'Stell deine Wünsche ein und lass die 35mm-Filmrolle entscheiden, was heute läuft!',
+              'Set your preferences and let the 35mm reel decide what to watch tonight!',
+            )}
           </p>
         </div>
 
         <div className="pick-pool-badge">
           <Film size={15} color="var(--accent)" />
           <span>
-            <strong>{eligiblePool.length}</strong> passende Titel im Lostopf
+            <strong>{eligiblePool.length}</strong> {tx(lang, 'passende Titel im Lostopf', 'matching titles in pool')}
           </span>
         </div>
       </div>
@@ -502,13 +509,13 @@ export function PickForMeView({
         <div className="pick-settings-grid">
           {/* Pool & Mode */}
           <div className="filter-section">
-            <div className="filter-section__title">Quelle &amp; Modus</div>
+            <div className="filter-section__title">{tx(lang, 'Quelle & Modus', 'Source & Mode')}</div>
             <div className="filter-pills">
               {(
                 [
-                  { id: 'watchlist', label: 'Ungesehene Watchlist' },
-                  { id: 'all_library', label: 'Gesamte Liste' },
-                  { id: 'discover', label: 'Neue Entdeckungen' },
+                  { id: 'watchlist', label: tx(lang, 'Ungesehene Watchlist', 'Unwatched Watchlist') },
+                  { id: 'all_library', label: tx(lang, 'Gesamte Liste', 'Entire List') },
+                  { id: 'discover', label: tx(lang, 'Neue Entdeckungen', 'New Discoveries') },
                 ] as const
               ).map((src) => (
                 <button

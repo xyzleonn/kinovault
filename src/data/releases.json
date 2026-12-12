@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.4.3",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.4.3 — Smarter „Für dich“-Empfehlungen & DE/EN Sprach-Toggle",
+      "summary": "Der „Für dich“-Feed analysiert jetzt aktiv deine gesehenen & gelikten Titel (inkl. Rolly-Recherche) und KinoVault lässt sich per 1-Klick zwischen Deutsch und Englisch umschalten.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Optimierter „Für dich / For You“-Tab: Analysiert deine Top-Favoriten, Bewertungen (≥4★) & gesehenen Titel über alle Kategorien und recherchiert direkt passende Empfehlungen inkl. konkreter Begründung."
+        },
+        {
+          "type": "feature",
+          "text": "Deutsch / Englisch Sprach-Toggle (DE / EN): 1-Klick-Umschalter in der Topbar, im Welcome-Screen sowie in den Einstellungen — inkl. Übersetzung der Navigation, Entdecken-Sektionen, Watchlist, Pick for Me, Kalender, Stats, Suche und Modals."
+        }
+      ]
+    },
+    {
       "version": "1.4.2",
       "date": "2026-12-12",
       "title": "KinoVault v1.4.2 — Rolly AI Recherche-Engine ohne Halluzinationen",

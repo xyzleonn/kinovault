@@ -1,17 +1,19 @@
 import { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import type { MediaItem, MediaType, WatchStatus } from '../types/media';
+import type { AppLanguage, MediaItem, MediaType, WatchStatus } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { makeProvider, SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
 import { extractYoutubeId } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 
 interface AddCustomModalProps {
   isOpen: boolean;
+  language?: AppLanguage;
   onClose: () => void;
   onAddCustom: (item: MediaItem, status: WatchStatus) => void;
 }
 
-export function AddCustomModal({ isOpen, onClose, onAddCustom }: AddCustomModalProps) {
+export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }: AddCustomModalProps) {
   const titleId = useId();
   const { dialogRef, requestClose } = useDialogModal(isOpen, onClose);
 
@@ -101,15 +103,15 @@ export function AddCustomModal({ isOpen, onClose, onAddCustom }: AddCustomModalP
 
           <div className="form-row-2">
             <div className="field">
-              <label htmlFor="custom-type">Kategorie</label>
+              <label htmlFor="custom-type">{tx(language, 'Kategorie', 'Category')}</label>
               <select
                 id="custom-type"
                 className="select"
                 value={mediaType}
                 onChange={(e) => setMediaType(e.target.value as MediaType)}
               >
-                <option value="movie">Film</option>
-                <option value="tv">Serie</option>
+                <option value="movie">{tx(language, 'Film', 'Movie')}</option>
+                <option value="tv">{tx(language, 'Serie', 'Series')}</option>
                 <option value="anime">Anime</option>
               </select>
             </div>
@@ -123,16 +125,16 @@ export function AddCustomModal({ isOpen, onClose, onAddCustom }: AddCustomModalP
                 onChange={(e) => setStatus(e.target.value as WatchStatus)}
               >
                 <option value="watchlist">Watchlist</option>
-                <option value="watching">Schaue ich</option>
-                <option value="watched">Gesehen</option>
-                <option value="on_hold">Pausiert</option>
+                <option value="watching">{tx(language, 'Schaue ich', 'Watching')}</option>
+                <option value="watched">{tx(language, 'Gesehen', 'Watched')}</option>
+                <option value="on_hold">{tx(language, 'Pausiert', 'On Hold')}</option>
               </select>
             </div>
           </div>
 
           <div className="form-row-2">
             <div className="field">
-              <label htmlFor="custom-year">Jahr</label>
+              <label htmlFor="custom-year">{tx(language, 'Jahr', 'Year')}</label>
               <input
                 id="custom-year"
                 type="number"

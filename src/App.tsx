@@ -85,6 +85,7 @@ import {
   mergeMediaItems,
 } from './utils/dedupe';
 import { formatCountdown } from './utils/formatters';
+import { tx } from './utils/i18n';
 import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
 import { syncLetterboxdLive } from './services/letterboxdService';
@@ -928,6 +929,7 @@ export function App() {
 
   useEffect(() => {
     saveSettings(settings);
+    document.documentElement.lang = settings.language === 'en' ? 'en' : 'de';
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (settings.theme === 'dark' || settings.theme === 'light') {
       document.documentElement.dataset.theme = settings.theme;
@@ -1606,11 +1608,11 @@ export function App() {
             </span>
             <span>
               <span className="brand-title">KinoVault</span>
-              <span className="brand-sub">Film · Serie · Anime</span>
+              <span className="brand-sub">{tx(settings.language, 'Film · Serie · Anime', 'Movie · Series · Anime')}</span>
             </span>
           </button>
 
-          <nav className="nav-tabs" aria-label="Hauptnavigation">
+          <nav className="nav-tabs" aria-label={tx(settings.language, 'Hauptnavigation', 'Main navigation')}>
             <button
               type="button"
               className="nav-tab"
@@ -1621,7 +1623,7 @@ export function App() {
               }}
             >
               <Compass size={16} />
-              Entdecken
+              {tx(settings.language, 'Entdecken', 'Discover')}
             </button>
             <button
               type="button"
@@ -1632,7 +1634,7 @@ export function App() {
               onClick={() => setActiveTab('watchlist')}
             >
               <Bookmark size={16} />
-              Meine Liste
+              {tx(settings.language, 'Meine Liste', 'My List')}
               <span className="nav-badge">{entries.length}</span>
             </button>
             <button
@@ -1655,7 +1657,7 @@ export function App() {
               onClick={() => setActiveTab('calendar')}
             >
               <Calendar size={16} />
-              Kalender
+              {tx(settings.language, 'Kalender', 'Calendar')}
             </button>
             <button
               type="button"
@@ -1677,7 +1679,7 @@ export function App() {
               onClick={() => setActiveTab('search')}
             >
               <Search size={16} />
-              Suchen
+              {tx(settings.language, 'Suchen', 'Search')}
             </button>
           </nav>
 
@@ -1785,10 +1787,23 @@ export function App() {
 
             <button
               type="button"
+              className="btn btn--sm btn--pill"
+              onClick={() =>
+                updateSettings({ language: settings.language === 'en' ? 'de' : 'en' })
+              }
+              aria-label={tx(settings.language, 'Sprache wechseln (Deutsch / Englisch)', 'Switch language (German / English)')}
+              title={tx(settings.language, 'Auf Englisch wechseln', 'Switch to German')}
+              style={{ fontWeight: 700, letterSpacing: '0.03em' }}
+            >
+              {settings.language === 'en' ? 'EN' : 'DE'}
+            </button>
+
+            <button
+              type="button"
               className={`btn btn--icon ${updater.hasVisibleUpdate ? 'btn--has-update' : ''}`}
               onClick={() => setSettingsOpen(true)}
-              aria-label="Einstellungen, Abos & Backup öffnen"
-              title="Einstellungen & Streaming-Abos"
+              aria-label={tx(settings.language, 'Einstellungen, Abos & Backup öffnen', 'Open settings, subscriptions & backup')}
+              title={tx(settings.language, 'Einstellungen & Streaming-Abos', 'Settings & Streaming Subscriptions')}
             >
               <Settings size={17} />
             </button>
@@ -1934,6 +1949,7 @@ export function App() {
             {activeTab === 'calendar' && (
               <ReleaseCalendarView
                 entries={entries}
+                language={settings.language}
                 liveAnimeAiring={liveAnimeAiring}
                 liveAnimeUpcoming={liveAnimeUpcoming}
                 liveTmdbUpcoming={liveTmdbUpcoming}
@@ -2041,6 +2057,7 @@ export function App() {
           <AccountModal
             isOpen={accountOpen}
             session={session}
+            language={settings.language}
             lastSyncedAt={settings.cloudSyncLastAt}
             entryCount={entries.length}
             onClose={() => setAccountOpen(false)}
@@ -2082,6 +2099,7 @@ export function App() {
         {customAddOpen && (
           <AddCustomModal
             isOpen={customAddOpen}
+            language={settings.language}
             onClose={() => setCustomAddOpen(false)}
             onAddCustom={(item, status: WatchStatus) => {
               upsertEntry(item, { watchStatus: status });
@@ -2117,7 +2135,7 @@ export function App() {
           }}
         >
           <Compass size={19} />
-          <span>Entdecken</span>
+          <span>{tx(settings.language, 'Entdecken', 'Discover')}</span>
         </button>
         <button
           type="button"
@@ -2126,7 +2144,7 @@ export function App() {
           onClick={() => setActiveTab('watchlist')}
         >
           <Bookmark size={19} />
-          <span>Liste</span>
+          <span>{tx(settings.language, 'Liste', 'List')}</span>
           <span className="mobile-bottom-badge">{entries.length}</span>
         </button>
         <button
@@ -2154,7 +2172,7 @@ export function App() {
           onClick={() => setActiveTab('search')}
         >
           <Search size={19} />
-          <span>Suchen</span>
+          <span>{tx(settings.language, 'Suchen', 'Search')}</span>
         </button>
       </nav>
 

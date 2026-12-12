@@ -771,6 +771,7 @@ export async function askRollyAi(
           title: localRef?.originalTitle || resolvedRefTitle,
           mediaType: intent.mediaType === 'tv' ? 'tv' : intent.mediaType === 'movie' ? 'movie' : undefined,
           country: settings.region,
+          language: settings.language,
           tmdbKey: settings.tmdbApiKey,
         },
         12,

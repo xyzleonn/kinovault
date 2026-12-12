@@ -12,6 +12,7 @@ import type {
 import { MediaCard } from './MediaCard';
 import { WatchlistFilterBar } from './WatchlistFilterBar';
 import { CustomListsStrip, TopFourShowcase } from './ListsPanel';
+import { tx } from '../utils/i18n';
 import {
   applyWatchlistFiltersAndSort,
   DEFAULT_FILTER_STATE,
@@ -176,31 +177,33 @@ export function WatchlistView({
     return () => observer.disconnect();
   }, [hasMoreItems, filtered.length]);
 
+  const lang = settings.language;
+
   return (
-    <section aria-label="Meine Watchlist & Bibliothek">
+    <section aria-label={tx(lang, 'Meine Watchlist & Bibliothek', 'My Watchlist & Library')}>
       {/* Stats Strip */}
       <div className="stats-strip">
         <div className="stat-tile">
           <span className="stat-label">Watchlist</span>
           <span className="stat-value">
-            {profile.totalWatchlist} <span className="stat-sub">offen</span>
+            {profile.totalWatchlist} <span className="stat-sub">{tx(lang, 'offen', 'queued')}</span>
           </span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Schaue ich</span>
+          <span className="stat-label">{tx(lang, 'Schaue ich', 'Watching')}</span>
           <span className="stat-value">
-            {statusCounts.watching} <span className="stat-sub">aktiv</span>
+            {statusCounts.watching} <span className="stat-sub">{tx(lang, 'aktiv', 'active')}</span>
           </span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Gesehen</span>
+          <span className="stat-label">{tx(lang, 'Gesehen', 'Watched')}</span>
           <span className="stat-value">
             {profile.totalWatched}{' '}
-            <span className="stat-sub">~{profile.totalHoursEstimated} Std.</span>
+            <span className="stat-sub">~{profile.totalHoursEstimated} {tx(lang, 'Std.', 'hrs')}</span>
           </span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Ø Bewertung</span>
+          <span className="stat-label">{tx(lang, 'Ø Bewertung', 'Avg Rating')}</span>
           <span className="stat-value">
             {profile.averageRating > 0 ? profile.averageRating.toFixed(1) : '–'}
             <Star size={16} fill="var(--gold)" color="var(--gold)" />
@@ -211,7 +214,7 @@ export function WatchlistView({
           <span className="stat-value">
             {letterboxdCount}{' '}
             <span className="stat-sub">
-              {settings.letterboxdUsername ? `@${settings.letterboxdUsername}` : 'bereit'}
+              {settings.letterboxdUsername ? `@${settings.letterboxdUsername}` : tx(lang, 'bereit', 'ready')}
             </span>
           </span>
         </div>

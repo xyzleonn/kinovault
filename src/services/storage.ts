@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: '',
   preferredRatingSource: 'auto',
   region: 'DE',
+  language: 'de',
   mySubscriptions: ['netflix', 'crunchyroll', 'prime', 'disney'],
   theme: 'dark',
   seasonalThemeEnabled: true,
@@ -305,6 +306,7 @@ export function loadSettings(): AppSettings {
 export function saveSettings(settings: AppSettings): void {
   try {
     localStorage.setItem('kinovault-theme', settings.theme);
+    localStorage.setItem('kinovault-language', settings.language === 'en' ? 'en' : 'de');
     if (!activeStorageUserId) return;
     localStorage.setItem(getScopedStorageKey('settings'), JSON.stringify(settings));
   } catch {

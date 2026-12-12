@@ -36,6 +36,7 @@ import { DEFAULT_CLOUD_SYNC_URL } from '../services/cloudSyncService';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import { SEASONAL_THEME_OPTIONS } from '../utils/seasons';
 import { formatGermanDate } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 import { GITHUB_REPO } from '../data/changelog';
 import type { UpdaterStatus } from '../hooks/useAppUpdater';
 
@@ -203,13 +204,13 @@ export function SettingsModal({
     >
       <div className="dialog-header">
         <h1 id={titleId} className="dialog-title">
-          Einstellungen &amp; Abos
+          {tx(settings.language, 'Einstellungen & Abos', 'Settings & Subscriptions')}
         </h1>
         <button
           type="button"
           className="btn btn--icon btn--ghost"
           onClick={() => void requestClose()}
-          aria-label="Schließen"
+          aria-label={tx(settings.language, 'Schließen', 'Close')}
         >
           <X size={18} />
         </button>
@@ -218,7 +219,7 @@ export function SettingsModal({
       <div className="dialog-body">
         {/* Streaming Subscriptions */}
         <div className="panel-box">
-          <h2>Deine Streaming-Abos</h2>
+          <h2>{tx(settings.language, 'Deine Streaming-Abos', 'Your Streaming Subscriptions')}</h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             Wähle deine aktiven Abos aus – KinoVault hebt Titel hervor, die du sofort streamen kannst,
             und erlaubt dir direkt danach zu filtern.
@@ -346,12 +347,12 @@ export function SettingsModal({
           </select>
         </div>
 
-        {/* Region & Theme */}
+        {/* Region, Language & Theme */}
         <div className="panel-box">
-          <h2>Region &amp; Darstellung</h2>
+          <h2>{tx(settings.language, 'Region, Sprache & Darstellung', 'Region, Language & Appearance')}</h2>
           <div className="form-row-2">
             <div className="field">
-              <label htmlFor="settings-region">Streaming-Land</label>
+              <label htmlFor="settings-region">{tx(settings.language, 'Streaming-Land', 'Streaming Region')}</label>
               <select
                 id="settings-region"
                 className="select"
@@ -367,28 +368,51 @@ export function SettingsModal({
             </div>
 
             <div className="field">
-              <label>Farbschema</label>
+              <label>{tx(settings.language, 'Sprache / Language', 'Language / Sprache')}</label>
               <div style={{ display: 'flex', gap: '0.35rem' }}>
                 {(
                   [
-                    { id: 'dark', label: 'Dark', icon: Moon },
-                    { id: 'light', label: 'Light', icon: Sun },
-                    { id: 'system', label: 'Auto', icon: Monitor },
+                    { id: 'de', label: 'Deutsch (DE)' },
+                    { id: 'en', label: 'English (EN)' },
                   ] as const
-                ).map(({ id, label, icon: Icon }) => (
+                ).map(({ id, label }) => (
                   <button
                     key={id}
                     type="button"
                     className="chip"
                     style={{ flex: 1, justifyContent: 'center' }}
-                    aria-pressed={settings.theme === id}
-                    onClick={() => onUpdateSettings({ theme: id })}
+                    aria-pressed={settings.language !== 'en' ? id === 'de' : id === 'en'}
+                    onClick={() => onUpdateSettings({ language: id })}
                   >
-                    <Icon size={13} />
                     {label}
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          <div className="field" style={{ marginTop: '0.75rem' }}>
+            <label>{tx(settings.language, 'Farbschema', 'Color Theme')}</label>
+            <div style={{ display: 'flex', gap: '0.35rem' }}>
+              {(
+                [
+                  { id: 'dark', label: 'Dark', icon: Moon },
+                  { id: 'light', label: 'Light', icon: Sun },
+                  { id: 'system', label: 'Auto', icon: Monitor },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="chip"
+                  style={{ flex: 1, justifyContent: 'center' }}
+                  aria-pressed={settings.theme === id}
+                  onClick={() => onUpdateSettings({ theme: id })}
+                >
+                  <Icon size={13} />
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

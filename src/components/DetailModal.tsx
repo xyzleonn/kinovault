@@ -38,8 +38,8 @@ import { buildJustWatchUrl, buildLetterboxdSearchUrl } from '../services/streami
 import {
   formatCountdown,
   formatGermanDate,
-  MEDIA_TYPE_LABELS,
-  WATCH_STATUS_LABELS,
+  getMediaTypeLabel,
+  getWatchStatusLabel,
 } from '../utils/formatters';
 import {
   computeBoxOfficeBalance,
@@ -510,7 +510,7 @@ export function DetailModal({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
                   <span className={`type-badge type-badge--${current.mediaType}`}>
-                    {MEDIA_TYPE_LABELS[current.mediaType]}
+                    {getMediaTypeLabel(current.mediaType, settings.language)}
                   </span>
                   {heroRating && (
                     <span
@@ -1125,7 +1125,7 @@ export function DetailModal({
                         onClick={() => handleStatusChange(st)}
                       >
                         {st === 'watched' && <Check size={13} />}
-                        {WATCH_STATUS_LABELS[st]}
+                        {getWatchStatusLabel(st, settings.language)}
                       </button>
                     ))}
                   </div>

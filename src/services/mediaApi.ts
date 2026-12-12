@@ -1036,6 +1036,7 @@ export async function fetchLiveSimilarMovies(
     slug?: string;
     mediaType?: 'movie' | 'tv';
     country?: string;
+    language?: 'de' | 'en';
     tmdbKey?: string;
   },
   limit = 10,
@@ -1051,6 +1052,7 @@ export async function fetchLiveSimilarMovies(
     if (titleOrSlug.title) params.set('title', titleOrSlug.title);
     if (titleOrSlug.mediaType) params.set('mediaType', titleOrSlug.mediaType);
     if (titleOrSlug.country) params.set('country', titleOrSlug.country);
+    if (titleOrSlug.language) params.set('lang', titleOrSlug.language);
     if (titleOrSlug.tmdbKey?.trim()) params.set('tmdbKey', titleOrSlug.tmdbKey.trim());
     params.set('limit', String(limit));
 

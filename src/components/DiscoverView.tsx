@@ -7,9 +7,11 @@ import { scoreRecommendation } from '../services/storage';
 import {
   fetchAnimeDiscoverPage,
   fetchJustWatchDiscoverPage,
+  fetchLiveSimilarAnime,
   fetchLiveSimilarMovies,
   fetchTmdbDiscoverPage,
 } from '../services/mediaApi';
+import { tx } from '../utils/i18n';
 import { useDiscoverFeed, type DiscoverPageCursor } from '../hooks/useDiscoverFeed';
 import { ExpandableDiscoverSection } from './ExpandableDiscoverSection';
 import { MediaCard } from './MediaCard';
@@ -84,10 +86,125 @@ export function DiscoverView({
   const topGenreNamesRef = useRef(topGenreNames);
   topGenreNamesRef.current = topGenreNames;
 
-  // ==================== 1. Personalized "Für dich" Feed ====================
+  // ==================== 1. Personalized "Für dich" Feed (Researched from Watched & Liked) ====================
+  const likedSeedEntries = useMemo(() => {
+    const candidates = entries
+      .filter((e) => {
+        if (e.userRating !== undefined && e.userRating < 3.5) return false;
+        return e.favorite || (e.userRating ?? 0) >= 4 || e.watchStatus === 'watched' || e.watchStatus === 'watching';
+      })
+      .map((e) => ({
+        entry: e,
+        affinity:
+          (e.favorite ? 45 : 0) +
+          (e.userRating ? e.userRating * 10 : 30) +
+          (e.watchStatus === 'watched' ? 12 : e.watchStatus === 'watching' ? 8 : 0),
+      }))
+      .sort((a, b) => b.affinity - a.affinity);
+
+    const picked: WatchlistEntry[] = [];
+    const pickedTypes = new Set<string>();
+    // First pass: pick 1 top title per mediaType for diverse recommendations
+    for (const c of candidates) {
+      if (picked.length >= 3) break;
+      if (!pickedTypes.has(c.entry.mediaType)) {
+        pickedTypes.add(c.entry.mediaType);
+        picked.push(c.entry);
+      }
+    }
+    // Second pass: fill up to 3 seeds
+    for (const c of candidates) {
+      if (picked.length >= 3) break;
+      if (!picked.some((p) => p.id === c.entry.id)) {
+        picked.push(c.entry);
+      }
+    }
+    return picked;
+  }, [entries]);
+
+  const likedSeedKey = useMemo(
+    () =>
+      `${likedSeedEntries.map((e) => e.id).join(',')}|${settings.region}|${settings.language}|${Boolean(settings.tmdbApiKey.trim())}`,
+    [likedSeedEntries, settings.region, settings.language, settings.tmdbApiKey],
+  );
+
+  const [researchedForYouItems, setResearchedForYouItems] = useState<MediaItem[]>([]);
+  const researchedReasonsRef = useRef<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    if (likedSeedEntries.length === 0) {
+      setResearchedForYouItems([]);
+      researchedReasonsRef.current = new Map();
+      return;
+    }
+
+    let cancelled = false;
+
+    const runResearch = async () => {
+      const reasonMap = new Map<string, string>();
+      const allItems: MediaItem[] = [];
+
+      const results = await Promise.all(
+        likedSeedEntries.map(async (seed) => {
+          try {
+            if (seed.mediaType === 'anime') {
+              const res = await fetchLiveSimilarAnime(seed.title, 6);
+              return { seed, items: res.items.map((it) => ({ ...it, matchReason: undefined as string | undefined })) };
+            }
+            const res = await fetchLiveSimilarMovies(
+              {
+                slug: seed.letterboxdSlug,
+                title: seed.originalTitle || seed.title,
+                mediaType: seed.mediaType === 'tv' ? 'tv' : 'movie',
+                country: settings.region,
+                language: settings.language,
+                tmdbKey: settings.tmdbApiKey,
+              },
+              6,
+            );
+            return { seed, items: res.items };
+          } catch {
+            return { seed, items: [] };
+          }
+        }),
+      );
+
+      if (cancelled) return;
+
+      // Interleave results from each liked seed so all tastes appear near the top
+      const maxLen = Math.max(...results.map((r) => r.items.length), 0);
+      for (let i = 0; i < maxLen; i++) {
+        for (const { seed, items } of results) {
+          const item = items[i];
+          if (!item) continue;
+          const key = `${item.mediaType}:${item.title.toLowerCase().replace(/[^a-z0-9äöüß]/g, '')}`;
+          if (!reasonMap.has(key)) {
+            const base = tx(
+              settings.language,
+              `Weil dir „${seed.title}“ gefallen hat`,
+              `Because you liked "${seed.title}"`,
+            );
+            reasonMap.set(key, item.matchReason ? `${base} · ${item.matchReason}` : base);
+          }
+          allItems.push(item);
+        }
+      }
+
+      researchedReasonsRef.current = reasonMap;
+      setResearchedForYouItems(dedupeMediaList(allItems));
+    };
+
+    void runResearch();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [likedSeedKey]);
+
   const forYouSeed = useMemo(
     () =>
       dedupeMediaList([
+        ...researchedForYouItems,
         ...CURATED_CATALOG,
         ...ROLLY_VIBE_CATALOG,
         ...liveJustWatchDiscover,
@@ -95,22 +212,37 @@ export function DiscoverView({
         ...liveTmdbUpcoming,
         ...liveAnimeTrending,
       ]),
-    [liveJustWatchDiscover, liveTmdbTrending, liveTmdbUpcoming, liveAnimeTrending],
+    [researchedForYouItems, liveJustWatchDiscover, liveTmdbTrending, liveTmdbUpcoming, liveAnimeTrending],
   );
 
   const scoreForYouBatch = useCallback(
     (batch: MediaItem[]) => {
+      const lang = settings.language;
       return batch
         .map((item) => {
-          const { score, reason } = scoreRecommendation(item, profileRef.current, settings.mySubscriptions);
+          const key = `${item.mediaType}:${item.title.toLowerCase().replace(/[^a-z0-9äöüß]/g, '')}`;
+          const researchedReason = researchedReasonsRef.current.get(key);
+          const { score: baseScore, reason: baseReason } = scoreRecommendation(
+            item,
+            profileRef.current,
+            settings.mySubscriptions,
+          );
+          const preferredCount = profileRef.current.preferredTypes[item.mediaType] ?? 0;
+          const totalTyped =
+            profileRef.current.preferredTypes.movie +
+            profileRef.current.preferredTypes.tv +
+            profileRef.current.preferredTypes.anime;
+          const typeBoost = totalTyped > 0 ? Math.round((preferredCount / totalTyped) * 10) : 0;
+          const score = baseScore + typeBoost + (researchedReason ? 38 : 0);
+          const reason = researchedReason || (lang === 'en' ? baseReason.replace(/^Passt zu deinem Geschmack/, 'Matches your taste').replace(/^Weil du (.+) magst$/, 'Because you like $1').replace(/^In deinem (.+)-Abo enthalten$/, 'Included on $1') : baseReason);
           return { item, score, reason };
         })
         .sort((a, b) => b.score - a.score)
         .map(({ item, reason }) => ({ item, reason }));
     },
-    // Re-score seeds when topGenres or subscriptions change; already-visible batches remain append-only
+    // Re-score seeds when topGenres, subscriptions, researched items, or language change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [profile.topGenres, settings.mySubscriptions],
+    [profile.topGenres, settings.mySubscriptions, researchedForYouItems, settings.language],
   );
 
   const filterForYouItem = useCallback(
@@ -458,6 +590,8 @@ export function DiscoverView({
     </div>
   );
 
+  const lang = settings.language;
+
   const forYouSubBar = (
     <button
       type="button"
@@ -466,17 +600,17 @@ export function DiscoverView({
       onClick={() => setHideWatched((v) => !v)}
     >
       <EyeOff size={13} />
-      Gesehene ausblenden
+      {tx(lang, 'Gesehene ausblenden', 'Hide watched')}
     </button>
   );
 
   const moviesTvSubBar = (
-    <div className="guides-filter-pills" role="group" aria-label="Filme oder Serien filtern">
+    <div className="guides-filter-pills" role="group" aria-label={tx(lang, 'Filme oder Serien filtern', 'Filter movies or series')}>
       {(
         [
-          ['all', 'Alle'],
-          ['movie', 'Filme'],
-          ['tv', 'Serien'],
+          ['all', tx(lang, 'Alle', 'All')],
+          ['movie', tx(lang, 'Filme', 'Movies')],
+          ['tv', tx(lang, 'Serien', 'Series')],
         ] as const
       ).map(([key, label]) => (
         <button
@@ -495,15 +629,21 @@ export function DiscoverView({
   const renderForYouSection = (focusedMode: boolean) => (
     <ExpandableDiscoverSection
       id="discover-for-you"
-      title="Für dich — Neue Releases & Empfehlungen"
+      title={tx(lang, 'Für dich — Empfehlungen & Releases', 'For You — Recommendations & Releases')}
       icon={<Sparkles size={20} color="var(--accent)" />}
-      subtitle={`Personalisiert aus deinem Letterboxd- & Watchlist-Geschmack${
-        profile.topGenres.length > 0
-          ? `: ${profile.topGenres
-              .slice(0, 4)
-              .map((g) => g.genre)
-              .join(', ')}`
-          : ''
+      subtitle={`${tx(
+        lang,
+        'Analysiert aus deinen gesehenen & gelikten Titeln',
+        'Analyzed from your watched & liked titles',
+      )}${
+        likedSeedEntries.length > 0
+          ? ` (${likedSeedEntries.map((s) => s.title).join(', ')})`
+          : profile.topGenres.length > 0
+            ? `: ${profile.topGenres
+                .slice(0, 4)
+                .map((g) => g.genre)
+                .join(', ')}`
+            : ''
       }`}
       headerRight={forYouHeaderRight}
       subBar={forYouSubBar}
@@ -540,12 +680,20 @@ export function DiscoverView({
   const renderMoviesTvSection = (focusedMode: boolean) => (
     <ExpandableDiscoverSection
       id="discover-movies-tv"
-      title="Filme & Serien — Neu & Demnächst"
+      title={tx(lang, 'Filme & Serien — Neu & Demnächst', 'Movies & Series — New & Upcoming')}
       icon={<Flame size={20} color="var(--movie-color)" />}
       subtitle={
         settings.tmdbApiKey
-          ? `Live über TMDB (${settings.region}) inkl. Streaming-Anbieter & Trailer`
-          : `Live über JustWatch (${settings.region}) & kuratierte Kinostarts inkl. Streaming-Anbieter`
+          ? tx(
+              lang,
+              `Live über TMDB (${settings.region}) inkl. Streaming-Anbieter & Trailer`,
+              `Live via TMDB (${settings.region}) incl. streaming providers & trailers`,
+            )
+          : tx(
+              lang,
+              `Live über JustWatch (${settings.region}) & kuratierte Kinostarts inkl. Streaming-Anbieter`,
+              `Live via JustWatch (${settings.region}) & curated releases incl. streaming providers`,
+            )
       }
       subBar={moviesTvSubBar}
       visibleEntries={moviesTvFeed.visibleEntries}
@@ -580,9 +728,13 @@ export function DiscoverView({
   const renderAnimeSection = (focusedMode: boolean) => (
     <ExpandableDiscoverSection
       id="discover-anime"
-      title="Aktuelle & Kommende Anime-Season (Live via AniList)"
+      title={tx(lang, 'Aktuelle & Kommende Anime-Season (Live via AniList)', 'Current & Upcoming Anime Season (Live via AniList)')}
       icon={<Tv size={20} color="var(--anime-color)" />}
-      subtitle="Direkt mit YouTube-Trailern, nächsten Episoden-Countdowns & Crunchyroll-/Netflix-Links"
+      subtitle={tx(
+        lang,
+        'Direkt mit YouTube-Trailern, nächsten Episoden-Countdowns & Crunchyroll-/Netflix-Links',
+        'With YouTube trailers, next-episode countdowns & Crunchyroll/Netflix links',
+      )}
       visibleEntries={animeFeed.visibleEntries}
       totalAvailable={animeFeed.totalAvailable}
       expanded={animeFeed.expanded}
