@@ -272,6 +272,15 @@ a {
   border: 1px solid var(--border-subtle);
   padding: 0.25rem;
   border-radius: var(--radius-pill);
+  /* Shrink + scroll instead of overflowing the topbar (which clipped the
+     settings gear on the right when logged-in pills made the row too wide). */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-tab {
@@ -318,6 +327,10 @@ a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* Never shrink/clip the action pills (settings gear included); the
+     nav absorbs the squeeze via its min-width: 0 + overflow-x: auto. */
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .main-content {
@@ -3911,9 +3924,10 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-@media (max-width: 1400px) {
-  /* Single-row topbar needs ~1400px (brand + nav + actions); below that
-     (e.g. browser sidebar open) wrap instead of overflowing the viewport. */
+@media (max-width: 1600px) {
+  /* Single-row topbar needs ~1600px (brand + nav + logged-in action pills
+     incl. Letterboxd cluster); below that (e.g. browser sidebar open) wrap
+     instead of overflowing — the settings gear was clipped on the right. */
   .topbar-inner {
     flex-wrap: wrap;
   }
