@@ -383,8 +383,11 @@ function syncGlobalShortcut(enabled) {
   }
 }
 
+let menuLanguage = 'de';
+
 function buildAppMenu() {
   const isMac = process.platform === 'darwin';
+  const t = (de, en) => (menuLanguage === 'en' ? en : de);
   const openSettings = () => {
     focusOrCreateMainWindow((win) => win.webContents.send('kinovault:open-settings'));
   };
@@ -398,96 +401,96 @@ function buildAppMenu() {
           {
             label: app.name,
             submenu: [
-              { role: 'about', label: 'Über KinoVault' },
+              { role: 'about', label: t('Über KinoVault', 'About KinoVault') },
               {
-                label: 'Nach Updates suchen…',
+                label: t('Nach Updates suchen…', 'Check for Updates…'),
                 click: checkUpdates,
               },
               { type: 'separator' },
               {
-                label: 'Einstellungen…',
+                label: t('Einstellungen…', 'Settings…'),
                 accelerator: 'CmdOrCtrl+,',
                 click: openSettings,
               },
               { type: 'separator' },
-              { role: 'services', label: 'Dienste' },
+              { role: 'services', label: t('Dienste', 'Services') },
               { type: 'separator' },
-              { role: 'hide', label: 'KinoVault ausblenden' },
-              { role: 'hideOthers', label: 'Andere ausblenden' },
-              { role: 'unhide', label: 'Alle einblenden' },
+              { role: 'hide', label: t('KinoVault ausblenden', 'Hide KinoVault') },
+              { role: 'hideOthers', label: t('Andere ausblenden', 'Hide Others') },
+              { role: 'unhide', label: t('Alle einblenden', 'Show All') },
               { type: 'separator' },
-              { role: 'quit', label: 'KinoVault beenden' },
+              { role: 'quit', label: t('KinoVault beenden', 'Quit KinoVault') },
             ],
           },
         ]
       : [
           {
-            label: 'Datei',
+            label: t('Datei', 'File'),
             submenu: [
               {
-                label: 'Einstellungen…',
+                label: t('Einstellungen…', 'Settings…'),
                 accelerator: 'CmdOrCtrl+,',
                 click: openSettings,
               },
               {
-                label: 'Nach Updates suchen…',
+                label: t('Nach Updates suchen…', 'Check for Updates…'),
                 click: checkUpdates,
               },
               { type: 'separator' },
-              { role: 'quit', label: 'KinoVault beenden' },
+              { role: 'quit', label: t('KinoVault beenden', 'Quit KinoVault') },
             ],
           },
         ]),
     {
-      label: 'Bearbeiten',
+      label: t('Bearbeiten', 'Edit'),
       submenu: [
-        { role: 'undo', label: 'Rückgängig' },
-        { role: 'redo', label: 'Wiederholen' },
+        { role: 'undo', label: t('Rückgängig', 'Undo') },
+        { role: 'redo', label: t('Wiederholen', 'Redo') },
         { type: 'separator' },
-        { role: 'cut', label: 'Ausschneiden' },
-        { role: 'copy', label: 'Kopieren' },
-        { role: 'paste', label: 'Einfügen' },
-        { role: 'selectAll', label: 'Alles auswählen' },
+        { role: 'cut', label: t('Ausschneiden', 'Cut') },
+        { role: 'copy', label: t('Kopieren', 'Copy') },
+        { role: 'paste', label: t('Einfügen', 'Paste') },
+        { role: 'selectAll', label: t('Alles auswählen', 'Select All') },
       ],
     },
     {
-      label: 'Darstellung',
+      label: t('Darstellung', 'View'),
       submenu: [
-        { role: 'reload', label: 'Neu laden' },
-        { role: 'forceReload', label: 'Erzwungen neu laden' },
-        { role: 'toggleDevTools', label: 'Entwicklertools' },
+        { role: 'reload', label: t('Neu laden', 'Reload') },
+        { role: 'forceReload', label: t('Erzwungen neu laden', 'Force Reload') },
+        { role: 'toggleDevTools', label: t('Entwicklertools', 'Developer Tools') },
         { type: 'separator' },
-        { role: 'resetZoom', label: 'Originalgröße' },
-        { role: 'zoomIn', label: 'Vergrößern' },
-        { role: 'zoomOut', label: 'Verkleinern' },
+        { role: 'resetZoom', label: t('Originalgröße', 'Actual Size') },
+        { role: 'zoomIn', label: t('Vergrößern', 'Zoom In') },
+        { role: 'zoomOut', label: t('Verkleinern', 'Zoom Out') },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Vollbild' },
+        { role: 'togglefullscreen', label: t('Vollbild', 'Fullscreen') },
       ],
     },
     {
-      label: 'Fenster',
+      label: t('Fenster', 'Window'),
       submenu: [
-        { role: 'minimize', label: 'Minimieren' },
-        { role: 'zoom', label: 'Zoomen' },
+        { role: 'minimize', label: t('Minimieren', 'Minimize') },
+        { role: 'zoom', label: t('Zoomen', 'Zoom') },
         ...(isMac
           ? [
               { type: 'separator' },
-              { role: 'front', label: 'Alle nach vorne bringen' },
+              { role: 'front', label: t('Alle nach vorne bringen', 'Bring All to Front') },
             ]
-          : [{ role: 'close', label: 'Schließen' }]),
+          : [{ role: 'close', label: t('Schließen', 'Close') }]),
       ],
     },
     ...(!isMac
       ? [
           {
-            label: 'Hilfe',
+            label: t('Hilfe', 'Help'),
             submenu: [
               {
-                label: 'Nach Updates suchen…',
+                label: t('Nach Updates suchen…', 'Check for Updates…'),
                 click: checkUpdates,
               },
               {
-                label: 'GitHub Releases öffnen',
+                label: t('GitHub Releases öffnen', 'Open GitHub Releases'),
                 click: () => void shell.openExternal('https://github.com/xyzleonn/kinovault/releases'),
               },
             ],
@@ -554,6 +557,14 @@ function createWindow(targetUrl) {
 }
 
 function registerDesktopIpc() {
+  ipcMain.on('kinovault:set-menu-language', (_event, language) => {
+    const next = language === 'en' ? 'en' : 'de';
+    if (next !== menuLanguage) {
+      menuLanguage = next;
+      buildAppMenu();
+    }
+  });
+
   ipcMain.handle('kinovault:sync-desktop-state', (_event, payload) => {
     if (payload && typeof payload === 'object') {
       lastDesktopState = {

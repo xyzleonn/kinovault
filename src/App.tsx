@@ -182,6 +182,7 @@ interface DesktopBridge extends DesktopBridgeForUpdater {
   platform?: string;
   isMac?: boolean;
   isDesktop?: boolean;
+  setMenuLanguage?: (language: string) => void;
   syncDesktopState?: (payload: {
     trayEnabled: boolean;
     globalShortcutEnabled: boolean;
@@ -967,6 +968,7 @@ export function App() {
   useEffect(() => {
     saveSettings(settings);
     document.documentElement.lang = settings.language === 'en' ? 'en' : 'de';
+    getDesktopBridge()?.setMenuLanguage?.(settings.language);
     const meta = document.querySelector('meta[name="color-scheme"]');
     const themeColors = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
     if (settings.theme === 'dark' || settings.theme === 'light') {

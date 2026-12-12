@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld('kinovault', {
   // Desktop State -> macOS Menu Bar Tray & Global Shortcut
   syncDesktopState: (payload) => ipcRenderer.invoke('kinovault:sync-desktop-state', payload),
 
+  // Application menu language follows the in-app language setting
+  setMenuLanguage: (language) => ipcRenderer.send('kinovault:set-menu-language', language),
+
   // Auto File Backup in ~/Library/Application Support/KinoVault/
   writeAutoBackup: (snapshot) => ipcRenderer.invoke('kinovault:write-auto-backup', snapshot),
   readAutoBackup: (userId) => ipcRenderer.invoke('kinovault:read-auto-backup', userId),

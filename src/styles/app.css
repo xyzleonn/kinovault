@@ -80,6 +80,7 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
   --control-height: 38px;
+  --control-h-sm: 34px;
   --control-radius: var(--radius-sm);
 
   /* Layout metrics shared with JS (see useDiscoverFeed.ts) */
@@ -414,6 +415,7 @@ a {
 }
 
 .btn--sm {
+  min-height: var(--control-h-sm);
   padding: 0.36rem 0.72rem;
   font-size: 0.8rem;
 }
@@ -428,6 +430,7 @@ a {
 .sync-cluster {
   display: inline-flex;
   align-items: stretch;
+  min-height: var(--control-h-sm);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
@@ -676,10 +679,15 @@ a {
   gap: 0.45rem;
 }
 
+/* Pressed-state patterns (documented, Phase 4):
+   .chip[aria-pressed]  = filter toggles (multi/single choice in bars & dialogs)
+   .segmented-btn       = mode switch inside a segmented control (command bar)
+   .nav-tab[aria-current] = main navigation only */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  min-height: var(--control-h-sm);
   padding: 0.38rem 0.78rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
@@ -2270,20 +2278,6 @@ dialog[open]:where(:not([data-closing])) {
   background: var(--bg-elevated);
 }
 
-.sort-combo__select {
-  border: none;
-  background: transparent;
-  padding: 0.48rem 0.72rem;
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.sort-combo__select:focus {
-  outline: none;
-}
-
 .sort-dir-btn {
   display: inline-flex;
   align-items: center;
@@ -2366,29 +2360,6 @@ dialog[open]:where(:not([data-closing])) {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   opacity: 0.75;
-}
-
-.source-select-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.source-select {
-  border: none;
-  background: transparent;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.source-select:focus {
-  outline: none;
 }
 
 /* Smooth CSS Grid Collapsible Filter Drawer */
@@ -3632,20 +3603,6 @@ dialog[open]:where(:not([data-closing])) {
   border-color: var(--accent);
 }
 
-.sort-combo__select {
-  border: none;
-  background: transparent;
-  padding: 0.46rem 0.65rem 0.46rem 0.75rem;
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.sort-combo__select:focus {
-  outline: none;
-}
-
 .sort-dir-btn {
   display: inline-flex;
   align-items: center;
@@ -3746,7 +3703,6 @@ dialog[open]:where(:not([data-closing])) {
   opacity: 0.72;
 }
 
-.source-picker,
 .source-select-wrap {
   display: inline-flex;
   align-items: center;
@@ -3760,25 +3716,8 @@ dialog[open]:where(:not([data-closing])) {
   transition: border-color 0.15s ease;
 }
 
-.source-picker:focus-within,
 .source-select-wrap:focus-within {
   border-color: var(--accent);
-}
-
-.source-picker__select,
-.source-select {
-  border: none;
-  background: transparent;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-  padding: 0;
-}
-
-.source-picker__select:focus,
-.source-select:focus {
-  outline: none;
 }
 
 /* Smooth CSS Grid Expandable Drawer */
@@ -7130,9 +7069,9 @@ button.histogram-col {
 
 /* Topbar icon buttons: same pill geometry as the other topbar pills */
 .topbar-actions .btn--icon {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-width: var(--control-h-sm);
   padding: 0;
   border-radius: var(--radius-pill);
   justify-content: center;
