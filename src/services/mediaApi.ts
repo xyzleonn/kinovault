@@ -1031,32 +1031,54 @@ export async function searchAllMedia(
 /* ==================== LIVE SIMILAR RECOMMENDATIONS (Letterboxd + AniList) ==================== */
 
 export async function fetchLiveSimilarMovies(
-  titleOrSlug: { title?: string; slug?: string },
+  titleOrSlug: {
+    title?: string;
+    slug?: string;
+    mediaType?: 'movie' | 'tv';
+    country?: string;
+    tmdbKey?: string;
+  },
   limit = 10,
-): Promise<{ referenceTitle: string; items: MediaItem[] }> {
+): Promise<{
+  referenceTitle: string;
+  referenceOverview?: string;
+  referenceGenres?: string[];
+  items: (MediaItem & { matchReason?: string })[];
+}> {
   try {
     const params = new URLSearchParams();
     if (titleOrSlug.slug) params.set('slug', titleOrSlug.slug);
     if (titleOrSlug.title) params.set('title', titleOrSlug.title);
+    if (titleOrSlug.mediaType) params.set('mediaType', titleOrSlug.mediaType);
+    if (titleOrSlug.country) params.set('country', titleOrSlug.country);
+    if (titleOrSlug.tmdbKey?.trim()) params.set('tmdbKey', titleOrSlug.tmdbKey.trim());
     params.set('limit', String(limit));
 
     const res = await fetch(`/api/similar?${params.toString()}`);
     if (!res.ok) return { referenceTitle: titleOrSlug.title ?? '', items: [] };
     const data = (await res.json()) as {
       referenceTitle?: string;
+      referenceOverview?: string;
+      referenceGenres?: string[];
       items?: {
+        id?: string;
+        mediaType?: 'movie' | 'tv';
         title: string;
+        originalTitle?: string;
         year?: number;
-        slug: string;
+        slug?: string;
         posterUrl?: string;
         backdropUrl?: string;
         overview?: string;
         genres?: string[];
         runtimeMinutes?: number;
         communityRating?: number;
+        imdbScore?: number;
+        tmdbScore?: number;
         ratings?: MediaItem['ratings'];
         facts?: MediaItem['facts'];
         offers?: {
+          providerId?: string;
           providerName: string;
           accessType: 'flatrate' | 'free' | 'ads' | 'rent' | 'buy' | 'cinema';
           url?: string;
@@ -1066,34 +1088,69 @@ export async function fetchLiveSimilarMovies(
         tmdbId?: number;
         imdbId?: string;
         letterboxdUrl?: string;
+        matchReason?: string;
       }[];
     };
 
-    const mapped: MediaItem[] = (data.items ?? []).map((it) => ({
-      id: it.tmdbId ? `tmdb-movie-${it.tmdbId}` : `lb-${it.slug}`,
-      title: it.title,
-      mediaType: 'movie',
-      year: it.year,
-      releaseDate: it.year ? `${it.year}-01-01` : undefined,
-      posterUrl: it.posterUrl,
-      backdropUrl: it.backdropUrl,
-      overview: it.overview,
-      genres: it.genres ?? [],
-      runtimeMinutes: it.runtimeMinutes,
-      communityRating: it.communityRating,
-      ratings: it.ratings,
-      facts: it.facts,
-      tmdbId: it.tmdbId,
-      imdbId: it.imdbId,
-      letterboxdSlug: it.slug,
-      letterboxdUrl: it.letterboxdUrl || `https://letterboxd.com/film/${it.slug}/`,
-      providers: [],
-      statusTag: 'released',
-      source: 'letterboxd',
-    }));
+    const mapped: (MediaItem & { matchReason?: string })[] = (data.items ?? []).map((it) => {
+      const mType: MediaType = it.mediaType === 'tv' ? 'tv' : 'movie';
+      const slug = it.slug || '';
+      const ratings: MediaItem['ratings'] = { ...(it.ratings ?? {}) };
+      if (it.imdbScore && !ratings.imdb) {
+        ratings.imdb = {
+          source: 'imdb',
+          value: it.imdbScore,
+          displayValue: it.imdbScore.toFixed(1),
+          normalized10: it.imdbScore,
+        };
+      }
+      if (it.tmdbScore && !ratings.tmdb) {
+        ratings.tmdb = {
+          source: 'tmdb',
+          value: it.tmdbScore,
+          displayValue: it.tmdbScore.toFixed(1),
+          normalized10: it.tmdbScore,
+        };
+      }
+      return {
+        id: it.id || (it.tmdbId ? `tmdb-${mType}-${it.tmdbId}` : `lb-${slug || it.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
+        title: it.title,
+        originalTitle: it.originalTitle,
+        mediaType: mType,
+        year: it.year,
+        releaseDate: it.year ? `${it.year}-01-01` : undefined,
+        posterUrl: it.posterUrl,
+        backdropUrl: it.backdropUrl,
+        overview: it.overview,
+        genres: it.genres ?? [],
+        runtimeMinutes: it.runtimeMinutes,
+        communityRating: it.communityRating ?? it.imdbScore ?? it.tmdbScore,
+        ratings: Object.keys(ratings).length > 0 ? ratings : undefined,
+        facts: it.facts,
+        tmdbId: it.tmdbId,
+        imdbId: it.imdbId,
+        letterboxdSlug: slug || undefined,
+        letterboxdUrl: it.letterboxdUrl || (slug ? `https://letterboxd.com/film/${slug}/` : undefined),
+        justwatchUrl: it.justwatchUrl,
+        providers: (it.offers ?? []).map((o) => ({
+          id: o.providerId || o.providerName.toLowerCase().replace(/[^a-z0-9]+/g, ''),
+          name: o.providerName,
+          shortLabel: o.providerName.slice(0, 4).toUpperCase(),
+          color: '#3b82f6',
+          accessType: o.accessType,
+          url: o.url,
+          logoUrl: o.logoUrl,
+        })),
+        statusTag: 'released',
+        source: 'justwatch',
+        matchReason: it.matchReason,
+      };
+    });
 
     return {
       referenceTitle: data.referenceTitle || titleOrSlug.title || '',
+      referenceOverview: data.referenceOverview,
+      referenceGenres: data.referenceGenres,
       items: mapped,
     };
   } catch {

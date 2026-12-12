@@ -748,8 +748,10 @@ export async function askRollyAi(
     const wantsAnimeSim =
       intent.mediaType === 'anime' || localRef?.mediaType === 'anime';
 
-    let liveSimilarItems: MediaItem[] = [];
+    let liveSimilarItems: (MediaItem & { matchReason?: string })[] = [];
     let resolvedRefTitle = localRef?.title || intent.referenceTitle;
+    let resolvedRefOverview: string | undefined = localRef?.overview;
+    let resolvedRefGenres: string[] = localRef?.genres ?? [];
 
     if (wantsAnimeSim) {
       const alSim = await fetchLiveSimilarAnime(resolvedRefTitle, 12);
@@ -757,8 +759,8 @@ export async function askRollyAi(
         resolvedRefTitle = alSim.referenceTitle || resolvedRefTitle;
         liveSimilarItems = alSim.items;
       }
-    } else if (intent.mediaType !== 'tv') {
-      // Extract clean slug from letterboxdSlug or letterboxdUrl if available
+    } else {
+      // Research reference title + find genuinely similar movies or series (Wikipedia + JustWatch + optional TMDB)
       const extractedSlug =
         localRef?.letterboxdSlug ||
         localRef?.letterboxdUrl?.match(/letterboxd\.com\/film\/([^/]+)/i)?.[1];
@@ -767,14 +769,23 @@ export async function askRollyAi(
         {
           slug: extractedSlug,
           title: localRef?.originalTitle || resolvedRefTitle,
+          mediaType: intent.mediaType === 'tv' ? 'tv' : intent.mediaType === 'movie' ? 'movie' : undefined,
+          country: settings.region,
+          tmdbKey: settings.tmdbApiKey,
         },
         12,
       );
+      if (lbSim.referenceTitle) resolvedRefTitle = lbSim.referenceTitle;
+      if (lbSim.referenceOverview) resolvedRefOverview = lbSim.referenceOverview;
+      if (lbSim.referenceGenres?.length) resolvedRefGenres = lbSim.referenceGenres;
       if (lbSim.items.length > 0) {
-        resolvedRefTitle = lbSim.referenceTitle || resolvedRefTitle;
         liveSimilarItems = lbSim.items;
       }
     }
+
+    const refIsLightComedy =
+      resolvedRefGenres.some((g) => /komödie|comedy/i.test(g)) &&
+      !resolvedRefGenres.some((g) => DARK_CLASH_GENRES.has(g.toLowerCase()));
 
     // Merge curated vibe matches if we also matched a known vibe cluster (e.g. buddy_comedy for Kindsköpfe!)
     const clusterExtras = intent.vibeCluster
@@ -785,7 +796,7 @@ export async function askRollyAi(
         )
       : [];
 
-    const mergedSimPool: MediaItem[] = [];
+    const mergedSimPool: (MediaItem & { matchReason?: string })[] = [];
     const seenSim = new Set<string>();
     for (const candidate of [...liveSimilarItems, ...clusterExtras]) {
       const key = normalizeKey(candidate);
@@ -795,7 +806,8 @@ export async function askRollyAi(
 
       // Merge with user's existing entry if already in library
       const userEntry = entryByKey.get(key);
-      const item = userEntry
+      const candReason = (candidate as MediaItem & { matchReason?: string }).matchReason;
+      const item: MediaItem & { matchReason?: string } = userEntry
         ? {
             ...userEntry,
             posterUrl: userEntry.posterUrl || candidate.posterUrl,
@@ -803,6 +815,7 @@ export async function askRollyAi(
             runtimeMinutes: userEntry.runtimeMinutes || candidate.runtimeMinutes,
             genres: userEntry.genres.length > 0 ? userEntry.genres : candidate.genres,
             ratings: { ...(candidate.ratings ?? {}), ...(userEntry.ratings ?? {}) },
+            matchReason: candReason,
           }
         : candidate;
 
@@ -818,9 +831,10 @@ export async function askRollyAi(
       ) {
         continue;
       }
-      if (intent.wantsPureLightComedy && !intent.wantsDarkComedy) {
+      if ((intent.wantsPureLightComedy || refIsLightComedy) && !intent.wantsDarkComedy) {
         const gLower = item.genres.map((g) => g.toLowerCase());
         if (gLower.some((g) => DARK_CLASH_GENRES.has(g))) continue;
+        if (item.overview && DARK_OVERVIEW_PATTERNS.test(item.overview)) continue;
       }
 
       seenSim.add(key);
@@ -828,7 +842,7 @@ export async function askRollyAi(
     }
 
     if (mergedSimPool.length > 0) {
-      // Rank: prioritize unwatched Watchlist hits first, then live community similarity order!
+      // Rank: prioritize unwatched Watchlist hits first, then researched similarity order!
       const ranked = mergedSimPool
         .map((item, idx) => {
           const entry = entryByKey.get(normalizeKey(item));
@@ -849,9 +863,10 @@ export async function askRollyAi(
         if (entry?.watchStatus === 'watchlist') parts.push('Schon auf deiner Watchlist!');
         else if (entry?.watchStatus === 'watched') parts.push('Bereits gesehen');
         parts.push(
-          wantsAnimeSim
-            ? `Top AniList-Match zu ${resolvedRefTitle}`
-            : `Echter Community-Match zu ${resolvedRefTitle}`,
+          item.matchReason ||
+            (wantsAnimeSim
+              ? `Top AniList-Match zu ${resolvedRefTitle}`
+              : `Ähnlich wie ${resolvedRefTitle}`),
         );
         if (item.runtimeMinutes) parts.push(`${item.runtimeMinutes} Min.`);
         return {
@@ -862,17 +877,31 @@ export async function askRollyAi(
               ? 'Watchlist'
               : wantsAnimeSim
                 ? 'AniList-Match'
-                : 'Live-Match',
+                : 'Recherchiert',
         };
       });
+
+      const shortRefBlurb =
+        !intent.isMoreFollowUp && resolvedRefOverview
+          ? ` („${resolvedRefOverview.slice(0, 110).trim()}${resolvedRefOverview.length > 110 ? '…' : ''}“)`
+          : '';
 
       const reply = intent.isMoreFollowUp
         ? `Hier sind ${picks.length} weitere Treffer ähnlich wie „${resolvedRefTitle}“` +
           `${intent.maxRuntime ? ` (unter ${intent.maxRuntime} Min.)` : ''}:`
-        : `Wenn dir „${resolvedRefTitle}“ gefällt, passen diese ${picks.length} echten ${wantsAnimeSim ? 'AniList' : 'Letterboxd'}-Matches perfekt zum selben Vibe:`;
+        : `Zu „${resolvedRefTitle}“${shortRefBlurb} passen diese ${picks.length} recherchierten Empfehlungen:`;
 
       return commitResponse(reply, picks, false, false);
     }
+
+    // Never fall back to random genre-only catalog picks when the user explicitly asked for a specific title!
+    return commitResponse(
+      `Ich konnte für „${resolvedRefTitle}“ gerade keine weiteren verifizierten Matches finden, die zu deinen Filtern passen. ` +
+        `Prüfe eventuell die Schreibweise oder hinterlege in den Einstellungen einen kostenlosen TMDB API-Key für noch tiefere Empfehlungen.`,
+      [],
+      false,
+      false,
+    );
   }
 
   /* ==================== MODE 6: DIRECT TITLE SEARCH ==================== */

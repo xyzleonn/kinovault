@@ -968,6 +968,337 @@ async function resolveLetterboxdSlugForTitle(
   return directSlug ? { slug: directSlug, canonicalTitle: queryTitle } : null;
 }
 
+function cleanWikiTitleForSearch(rawTitle: string): { title: string; year?: number } {
+  const yearMatch = rawTitle.match(/\((\d{4})\s+(?:film|TV series|television series|miniseries)\)$/i);
+  const year = yearMatch ? Number.parseInt(yearMatch[1], 10) : undefined;
+  const title = rawTitle
+    .replace(/\s*\((?:\d{4}\s+)?(?:film|TV series|television series|miniseries|American TV series|British TV series)\)\s*$/i, '')
+    .trim();
+  return { title, year };
+}
+
+function scoreWikiCategory(catName: string, mediaType: 'movie' | 'tv'): number {
+  const lower = catName.toLowerCase();
+  // Exclude maintenance, technical, generic nationality/decade/studio/award categories
+  if (
+    /^(articles|all |commons|short description|use |pages |cs1|webarchive|wikipedia|wikidata|imdb|album|soundtrack|films shot in|films scored by|films edited by|films with screenplays|films produced by|english-language|american films|british films|german films|french films|japanese films|american television|british television|\d{4}s? films|\d{4}s? television|\d{4}s? american|\d{4}s? english|columbia pictures|warner bros|universal pictures|paramount pictures|20th century|walt disney|netflix original|lists of)/i.test(
+      lower,
+    )
+  ) {
+    return 0;
+  }
+  if (/(missing|lacking|needing|stub|disambiguation|redirects)/i.test(lower)) return 0;
+
+  // High-value thematic / subgenre / plot categories
+  if (
+    mediaType === 'movie' &&
+    /^(films about|american .*comedy films|buddy comedy|slapstick comedy|road comedy|romantic comedy|teen comedy|black comedy|satirical|heist|psychological thriller|time travel|coming-of-age|survival|monster|superhero|sci-fi|science fiction|cyberpunk|mystery|slasher|martial arts|sports|musical|biographical|war|fantasy|animation|animated)/i.test(
+      lower,
+    )
+  ) {
+    return 3;
+  }
+  if (
+    mediaType === 'tv' &&
+    /^(television series about|american .*comedy television|sitcoms|crime television|science fiction television|thriller television|mystery television|animated television|teen drama|medical drama|legal drama|workplace comedy)/i.test(
+      lower,
+    )
+  ) {
+    return 3;
+  }
+  if (/^(films directed by|television series created by|happy madison|blumhouse|a24|pixar|studio ghibli)/i.test(lower)) {
+    return 2.5;
+  }
+  if (/(comedy films|thriller films|horror films|drama films|action films|adventure films|television series)/i.test(lower)) {
+    // Broad single-genre categories are lower priority
+    return 1;
+  }
+  return 0;
+}
+
+function formatCategoryLabelDe(catName: string): string {
+  return catName
+    .replace(/^Category:/i, '')
+    .replace(/\bAmerican\b/gi, '')
+    .replace(/\bEnglish-language\b/gi, '')
+    .replace(/\b\d{4}s?\b/g, '')
+    .replace(/\b(films|television series)\b/gi, '')
+    .replace(/^Films directed by\s+/i, 'Regie: ')
+    .replace(/^Films about\s+/i, 'Thema: ')
+    .replace(/^Television series about\s+/i, 'Thema: ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const DARK_GENRE_KEYWORDS = ['thriller', 'horror', 'crime', 'krimi', 'war', 'krieg'];
+
+function hasDarkToneGenre(genres: string[]): boolean {
+  return genres.some((g) => DARK_GENRE_KEYWORDS.some((kw) => g.toLowerCase().includes(kw)));
+}
+
+async function fetchResearchedSimilarTitles(params: {
+  title: string;
+  slug?: string;
+  mediaType?: 'movie' | 'tv';
+  country?: string;
+  tmdbKey?: string;
+  limit?: number;
+}): Promise<{
+  referenceTitle: string;
+  referenceSlug: string;
+  referenceOverview?: string;
+  referenceGenres?: string[];
+  items: (ServerDiscoverItem & { slug: string; matchReason?: string })[];
+}> {
+  const limit = Math.min(Math.max(params.limit ?? 10, 1), 12);
+  const country = (params.country || 'DE').toUpperCase();
+  const language = country === 'DE' ? 'de' : 'en';
+  const cacheKey = `research:${params.mediaType ?? 'any'}:${country}:${params.title.toLowerCase()}:${params.slug ?? ''}:${limit}`;
+  const cached = similarCache.get(cacheKey);
+  if (cached) return cached as unknown as ReturnType<typeof fetchResearchedSimilarTitles>;
+
+  // 1. Research the reference title via JustWatch GraphQL (plot, genres, year, tmdbId)
+  const objectTypes: ('MOVIE' | 'SHOW')[] =
+    params.mediaType === 'tv' ? ['SHOW'] : params.mediaType === 'movie' ? ['MOVIE'] : ['MOVIE', 'SHOW'];
+  const refJw = await runJustWatchDiscoverGraphql({
+    country,
+    language,
+    objectTypes,
+    searchQuery: params.title,
+    first: 5,
+  });
+
+  const targetNorm = normalizeSimpleTitle(params.title);
+  const refItem =
+    refJw.items.find(
+      (it) =>
+        normalizeSimpleTitle(it.title) === targetNorm ||
+        normalizeSimpleTitle(it.originalTitle) === targetNorm,
+    ) || refJw.items[0];
+
+  const refTitle = refItem?.originalTitle || refItem?.title || params.title;
+  const refDisplayTitle = refItem?.title || params.title;
+  const refYear = refItem?.year;
+  const refMediaType: 'movie' | 'tv' = refItem?.mediaType || params.mediaType || 'movie';
+  const refGenres = refItem?.genres ?? [];
+  const refIsLightComedy =
+    refGenres.some((g) => /komödie|comedy/i.test(g)) && !hasDarkToneGenre(refGenres);
+
+  const candidateScores = new Map<
+    string,
+    { title: string; year?: number; score: number; reasons: Set<string>; tmdbId?: number }
+  >();
+
+  const addCandidate = (title: string, score: number, reason: string, year?: number, tmdbId?: number) => {
+    const norm = normalizeSimpleTitle(title);
+    if (!norm || norm === targetNorm || norm === normalizeSimpleTitle(refDisplayTitle)) return;
+    if (/^(list of|category:|file:|portal:)/i.test(title)) return;
+    if (/\(soundtrack\)/i.test(title)) return;
+    const existing = candidateScores.get(norm);
+    if (existing) {
+      existing.score += score;
+      if (reason) existing.reasons.add(reason);
+      if (!existing.year && year) existing.year = year;
+      if (!existing.tmdbId && tmdbId) existing.tmdbId = tmdbId;
+    } else {
+      candidateScores.set(norm, {
+        title,
+        year,
+        score,
+        reasons: new Set(reason ? [reason] : []),
+        tmdbId,
+      });
+    }
+  };
+
+  // 2. Optional TMDB /recommendations if user has a TMDB API key
+  if (params.tmdbKey?.trim() && refItem?.tmdbId) {
+    try {
+      const tmdbPath = refMediaType === 'tv' ? 'tv' : 'movie';
+      const tmdbUrl = `https://api.themoviedb.org/3/${tmdbPath}/${refItem.tmdbId}/recommendations?api_key=${encodeURIComponent(
+        params.tmdbKey.trim(),
+      )}&language=${country === 'DE' ? 'de-DE' : 'en-US'}&page=1`;
+      const tmdbRes = await fetch(tmdbUrl, { signal: AbortSignal.timeout(5000) });
+      if (tmdbRes.ok) {
+        const tmdbJson = (await tmdbRes.json()) as {
+          results?: { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string }[];
+        };
+        for (const [idx, r] of (tmdbJson.results ?? []).slice(0, 10).entries()) {
+          const t = (r.title || r.name || '').trim();
+          const yr = Number.parseInt((r.release_date || r.first_air_date || '').slice(0, 4), 10);
+          if (t) {
+            addCandidate(t, 10 - idx * 0.4, 'TMDB-Empfehlung', Number.isFinite(yr) ? yr : undefined, r.id);
+          }
+        }
+      }
+    } catch {
+      // Ignore TMDB failure and continue with Wikipedia research
+    }
+  }
+
+  // 3. Research on Wikipedia: fetch article categories (subgenres, themes, director) & cross-match
+  try {
+    const searchQuery = `${refTitle} ${refYear ? refYear : ''} ${refMediaType === 'tv' ? 'television series' : 'film'}`.trim();
+    const wikiSearchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+      searchQuery,
+    )}&format=json&srlimit=5`;
+    const wikiSearchRes = await fetch(wikiSearchUrl, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (wikiSearchRes.ok) {
+      const wikiSearchJson = (await wikiSearchRes.json()) as {
+        query?: { search?: { title: string; snippet?: string }[] };
+      };
+      const pages = wikiSearchJson.query?.search ?? [];
+      const bestPage =
+        pages.find((p) => {
+          const clean = cleanWikiTitleForSearch(p.title);
+          return normalizeSimpleTitle(clean.title) === normalizeSimpleTitle(refTitle);
+        }) || pages[0];
+
+      if (bestPage?.title) {
+        const catRes = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(
+            bestPage.title,
+          )}&prop=categories&cllimit=60&format=json`,
+          { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) },
+        );
+        if (catRes.ok) {
+          const catJson = (await catRes.json()) as {
+            query?: { pages?: Record<string, { categories?: { title: string }[] }> };
+          };
+          const pageObj = Object.values(catJson.query?.pages ?? {})[0];
+          const rawCats = (pageObj?.categories ?? []).map((c) => c.title.replace(/^Category:/i, ''));
+
+          const rankedCats = rawCats
+            .map((name) => ({ name, weight: scoreWikiCategory(name, refMediaType) }))
+            .filter((c) => c.weight > 0)
+            .sort((a, b) => b.weight - a.weight)
+            .slice(0, 5);
+
+          await Promise.all(
+            rankedCats.map(async (cat) => {
+              try {
+                const memRes = await fetch(
+                  `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=${encodeURIComponent(
+                    `Category:${cat.name}`,
+                  )}&cmlimit=35&cmtype=page&format=json`,
+                  { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) },
+                );
+                if (!memRes.ok) return;
+                const memJson = (await memRes.json()) as {
+                  query?: { categorymembers?: { title: string }[] };
+                };
+                const label = formatCategoryLabelDe(cat.name);
+                for (const m of memJson.query?.categorymembers ?? []) {
+                  const cleaned = cleanWikiTitleForSearch(m.title);
+                  if (!cleaned.title) continue;
+                  addCandidate(cleaned.title, cat.weight, label, cleaned.year);
+                }
+              } catch {
+                // Ignore individual category fetch failure
+              }
+            }),
+          );
+        }
+      }
+    }
+  } catch {
+    // Ignore Wikipedia network failure
+  }
+
+  // 4. Hydrate top scored candidates via JustWatch GraphQL & apply strict tone-clash filter
+  const topCandidates = Array.from(candidateScores.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 14);
+
+  const hydrated: (ServerDiscoverItem & { slug: string; matchReason?: string })[] = [];
+  const seenJwIds = new Set<string>();
+
+  for (let i = 0; i < topCandidates.length && hydrated.length < limit; i += 5) {
+    const batch = topCandidates.slice(i, i + 5);
+    const results = await Promise.all(
+      batch.map(async (cand) => {
+        const res = await runJustWatchDiscoverGraphql({
+          country,
+          language,
+          objectTypes: [refMediaType === 'tv' ? 'SHOW' : 'MOVIE'],
+          searchQuery: cand.title,
+          first: 3,
+        });
+        const candNorm = normalizeSimpleTitle(cand.title);
+        const match =
+          res.items.find(
+            (it) =>
+              (normalizeSimpleTitle(it.originalTitle) === candNorm ||
+                normalizeSimpleTitle(it.title) === candNorm) &&
+              (!cand.year || !it.year || Math.abs(it.year - cand.year) <= 1),
+          ) ||
+          res.items.find(
+            (it) =>
+              normalizeSimpleTitle(it.originalTitle) === candNorm ||
+              normalizeSimpleTitle(it.title) === candNorm,
+          ) ||
+          res.items[0];
+
+        if (!match) return null;
+        if (normalizeSimpleTitle(match.title) === targetNorm || normalizeSimpleTitle(match.originalTitle) === targetNorm) {
+          return null;
+        }
+        // Tone-clash guard: never suggest dark thriller/horror/crime/war for a light comedy!
+        if (refIsLightComedy && hasDarkToneGenre(match.genres)) {
+          return null;
+        }
+        // Genre-sanity guard: if reference has genres, require at least 1 meaningful genre overlap
+        const meaningfulRefGenres = refGenres
+          .map((g) => g.toLowerCase())
+          .filter((g) => !g.includes('produziert in'));
+        if (meaningfulRefGenres.length > 0 && match.genres.length > 0) {
+          const matchGenresLower = match.genres.map((g) => g.toLowerCase());
+          const hasGenreOverlap = meaningfulRefGenres.some((rg) =>
+            matchGenresLower.some((mg) => mg === rg || mg.includes(rg) || rg.includes(mg)),
+          );
+          if (!hasGenreOverlap) return null;
+        }
+        // Format-sanity guard: don't recommend documentaries or anime/animation for live-action scripted titles unless ref has them
+        if (
+          !refGenres.some((g) => /doku|documentary/i.test(g)) &&
+          match.genres.some((g) => /doku|documentary/i.test(g))
+        ) {
+          return null;
+        }
+        const reasonParts = Array.from(cand.reasons).filter(Boolean).slice(0, 3);
+        return {
+          ...match,
+          slug: params.slug || '',
+          matchReason: reasonParts.length > 0 ? reasonParts.join(' · ') : `Ähnlich wie ${refDisplayTitle}`,
+        };
+      }),
+    );
+
+    for (const item of results) {
+      if (!item || seenJwIds.has(item.id)) continue;
+      seenJwIds.add(item.id);
+      hydrated.push(item);
+    }
+  }
+
+  const output = {
+    referenceTitle: refDisplayTitle,
+    referenceSlug: params.slug || '',
+    referenceOverview: refItem?.overview,
+    referenceGenres: refGenres,
+    items: hydrated.slice(0, limit),
+  };
+
+  if (output.items.length > 0) {
+    similarCache.set(cacheKey, output as unknown as typeof similarCache extends Map<string, infer V> ? V : never);
+  }
+  return output;
+}
+
 async function fetchLetterboxdSimilarFilms(
   slug: string,
   referenceTitle: string,
@@ -3365,26 +3696,49 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
     if (url.pathname === '/api/similar') {
       const slugParam = (url.searchParams.get('slug') ?? '').trim();
       const titleParam = (url.searchParams.get('title') ?? '').trim();
+      const mediaTypeParam = (url.searchParams.get('mediaType') ?? '').trim();
+      const countryParam = (url.searchParams.get('country') ?? 'DE').trim().toUpperCase();
+      const tmdbKeyParam = (url.searchParams.get('tmdbKey') ?? '').trim();
       const limit = Math.min(Math.max(Number.parseInt(url.searchParams.get('limit') ?? '10', 10) || 10, 1), 12);
 
       if (!slugParam && !titleParam) {
         return jsonResponse({ error: 'title oder slug erforderlich.', items: [] }, 400);
       }
 
-      let targetSlug = slugParam;
-      let canonicalTitle = titleParam || slugParam;
+      const mediaType: 'movie' | 'tv' | undefined =
+        mediaTypeParam === 'tv' ? 'tv' : mediaTypeParam === 'movie' ? 'movie' : undefined;
 
-      if (!targetSlug && titleParam) {
-        const resolved = await resolveLetterboxdSlugForTitle(titleParam);
-        if (!resolved) {
-          return jsonResponse({ referenceTitle: titleParam, referenceSlug: '', items: [] });
-        }
-        targetSlug = resolved.slug;
-        canonicalTitle = resolved.canonicalTitle;
+      const researched = await fetchResearchedSimilarTitles({
+        title: titleParam || slugParam.replace(/-/g, ' '),
+        slug: slugParam || undefined,
+        mediaType,
+        country: countryParam,
+        tmdbKey: tmdbKeyParam || undefined,
+        limit,
+      });
+
+      if (researched.items.length > 0) {
+        return jsonResponse(researched);
       }
 
-      const result = await fetchLetterboxdSimilarFilms(targetSlug, canonicalTitle, limit);
-      return jsonResponse(result);
+      // Legacy Letterboxd fallback only if Wikipedia + JustWatch found nothing
+      let targetSlug = slugParam;
+      let canonicalTitle = titleParam || slugParam;
+      if (!targetSlug && titleParam && mediaType !== 'tv') {
+        const resolved = await resolveLetterboxdSlugForTitle(titleParam);
+        if (resolved) {
+          targetSlug = resolved.slug;
+          canonicalTitle = resolved.canonicalTitle;
+        }
+      }
+      if (targetSlug && mediaType !== 'tv') {
+        const lbFallback = await fetchLetterboxdSimilarFilms(targetSlug, canonicalTitle, limit);
+        if (lbFallback.items.length > 0) {
+          return jsonResponse(lbFallback);
+        }
+      }
+
+      return jsonResponse(researched);
     }
 
     // 10. Live Anime Filler Guide fallback (Jikan / MyAnimeList)
