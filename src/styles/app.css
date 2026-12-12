@@ -5256,7 +5256,8 @@ button.histogram-col:hover .histogram-fill {
   }
 }
 
-@media (max-width: 768px) {
+/* Mobile app layout: require a touch-first device, not just a narrow desktop window. */
+@media (max-width: 768px) and (hover: none) and (pointer: coarse) {
   :root {
     --media-grid-forced-columns: 2;
   }
@@ -6360,7 +6361,7 @@ button.histogram-col:hover .histogram-fill {
   gap: 0.5rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px) and (hover: none) and (pointer: coarse) {
   .discover-focus-bar {
     top: calc(8px + env(safe-area-inset-top));
     flex-wrap: wrap;
