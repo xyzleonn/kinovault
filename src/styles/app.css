@@ -284,6 +284,8 @@ a {
 .main-content {
   max-width: var(--content-max-width);
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 4rem;
   flex: 1;
@@ -477,6 +479,8 @@ a,
   position: relative;
   z-index: 2;
   padding: 2.25rem 2.25rem 2rem;
+  width: 100%;
+  min-width: 0;
   max-width: 720px;
 }
 
@@ -673,6 +677,7 @@ a,
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--media-grid-min-card), 1fr));
   gap: var(--media-grid-gap);
+  min-width: 0;
 }
 
 /* Invisible probe measured by useDiscoverColumns (src/hooks/useDiscoverFeed.ts) */
@@ -690,6 +695,7 @@ a,
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
+  min-width: 0;
   margin: 0 0 1rem;
 }
 
@@ -702,6 +708,16 @@ a,
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+.section-title > span {
+  min-width: 0;
+}
+
+.section-title > span:first-of-type,
+.section-subtitle {
+  overflow-wrap: anywhere;
 }
 
 .section-subtitle {
@@ -719,6 +735,8 @@ a,
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -941,6 +959,7 @@ a,
   flex-direction: column;
   gap: 0.42rem;
   flex: 1;
+  min-width: 0;
 }
 
 .media-card__title {
@@ -949,6 +968,8 @@ a,
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card-primary-trigger {
@@ -5395,10 +5416,27 @@ button.histogram-col:hover .histogram-fill {
   }
 
   .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     padding: 0.9rem 0.875rem calc(92px + env(safe-area-inset-bottom));
   }
 
   /* Consistent section spacing & headers */
+  .main-content > section,
+  .main-content > section > *,
+  .section-block,
+  .section,
+  .hero-spotlight,
+  .discover-jump-bar,
+  .discover-focus-bar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
   .section-block,
   .section {
     margin-bottom: 1.5rem;
@@ -5411,6 +5449,28 @@ button.histogram-col:hover .histogram-fill {
     margin-bottom: 0.85rem;
   }
 
+  .section-header > div,
+  .section-title,
+  .section-subtitle,
+  .discover-header-controls,
+  .discover-subbar > * {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .section-title {
+    overflow-wrap: anywhere;
+  }
+
+  .section-title > span:first-of-type {
+    overflow-wrap: anywhere;
+  }
+
+  .section-subtitle {
+    overflow-wrap: anywhere;
+  }
+
   /* Hero spotlight */
   .hero-spotlight {
     min-height: 270px;
@@ -5419,6 +5479,21 @@ button.histogram-col:hover .histogram-fill {
 
   .hero-body {
     padding: 1.15rem 1rem;
+  }
+
+  .hero-title,
+  .hero-overview {
+    overflow-wrap: anywhere;
+  }
+
+  .hero-actions {
+    min-width: 0;
+  }
+
+  .hero-actions .btn {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .hero-title {
@@ -5441,6 +5516,24 @@ button.histogram-col:hover .histogram-fill {
   .media-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
+  }
+
+  .media-grid > *,
+  .media-card__meta,
+  .media-card__reason,
+  .provider-row,
+  .ep-progress,
+  .ep-bar-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .media-card__meta,
+  .media-card__reason,
+  .provider-chip,
+  .ep-label,
+  .ep-remaining {
+    overflow-wrap: anywhere;
   }
 
   /* Guide cards follow the forced 2-column mobile grid instead of
@@ -5516,6 +5609,9 @@ button.histogram-col:hover .histogram-fill {
     align-items: stretch;
     gap: 0.55rem;
     padding: 0.65rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .segmented-control {
@@ -5527,6 +5623,24 @@ button.histogram-col:hover .histogram-fill {
     flex: 0 0 auto;
     width: 100%;
     min-width: 0;
+  }
+
+  .toolbar,
+  .toolbar-group,
+  .search-box,
+  .guides-browser-bar,
+  .guides-filter-pills {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .toolbar,
+  .guides-browser-bar {
+    width: 100%;
+  }
+
+  .search-box {
+    width: 100%;
   }
 
   .command-bar .search-box,
@@ -5589,6 +5703,12 @@ button.histogram-col:hover .histogram-fill {
   .calendar-list {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.7rem;
+  }
+
+  .guides-grid {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .calendar-item {
