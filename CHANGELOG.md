@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-beta.1.3] — 2026-12-12
+
+### 🇩🇪 Deutsch
+- **Mobile Content-Raster:** Hauptinhalt, Hero, Discover-Sections und Media-Grids bleiben auf kleinen Viewports innerhalb der verfügbaren Breite.
+- **Robuste Karten und Controls:** Lange Titel, Badges und Filter-Controls sprengen das Zwei-Spalten-Grid nicht mehr; bewusste horizontale Listen bleiben touch-scrollbar.
+
+### 🇬🇧 English
+- **Mobile content grid:** Main content, hero, discovery sections and media grids stay within the available width on small viewports.
+- **Robust cards and controls:** Long titles, badges and filter controls no longer break the two-column grid; intentional horizontal lists remain touch-scrollable.
+
+---
+
 ## [1.6.0-beta.1.2] — 2026-12-12
 
 ### 🇩🇪 Deutsch
