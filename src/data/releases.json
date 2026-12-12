@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.1",
+      "date": "2026-12-12",
+      "title": "KinoVault v1.6.1 — Desktop-Konsistenz: Topbar, Dropdowns & Controls",
+      "summary": "Sync und Login sind in der Topbar jetzt klar getrennt, alle Dropdowns laufen über die eigene AppSelect-Komponente, und Formular-Controls sind vereinheitlicht — Lighthouse 1,0 in beiden Themes.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Topbar: Sync als Funktions-Pill (Letterboxd/AniList + @username, Quick-Refresh integriert) versus KinoVault-Login mit Avatar-Initiale — keine zwei gleich aussehenden Usernames mehr."
+        },
+        {
+          "type": "improvement",
+          "text": "Eigene AppSelect-Dropdowns mit Tastaturbedienung ersetzen alle nativen OS-Selects; eigene Checkboxen in Dialogen und Switches für sofort wirksame Einstellungen."
+        },
+        {
+          "type": "fix",
+          "text": "Barrierefreiheit: Label-Name- und Kontrast-Fehler behoben (Lighthouse Accessibility 1,0 in Dark und Light), Electron-Menü folgt der App-Sprache."
+        }
+      ]
+    },
+    {
       "version": "1.6.0",
       "date": "2026-12-12",
       "title": "KinoVault v1.6.0 — Mobiler Layout-Umbau & native Plattformdetails",
