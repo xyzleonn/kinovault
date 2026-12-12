@@ -29,3 +29,7 @@ android/local.properties
 android/app/src/main/assets/public/
 *.jks
 *.keystore
+
+# Local notes & workspace folders
+kinovault/
+portfolio/
