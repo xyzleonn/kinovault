@@ -5243,7 +5243,8 @@ button.histogram-col:hover .histogram-fill {
 .mobile-bottom-nav,
 .mobile-only-btn,
 .detail-mobile-bar,
-.rolly-backdrop {
+.rolly-backdrop,
+.mobile-function-menu-dialog {
   display: none;
 }
 
@@ -5330,6 +5331,84 @@ button.histogram-col:hover .histogram-fill {
 
   .mobile-only-btn {
     display: inline-flex;
+  }
+
+  /* Mobile functions live in the central menu; keep only its trigger beside the brand. */
+  .topbar-actions > :not(.mobile-function-menu-trigger) {
+    display: none;
+  }
+
+  .mobile-function-menu-dialog[open] {
+    display: flex;
+  }
+
+  .mobile-function-menu-dialog {
+    max-height: calc(100dvh - max(58px, env(safe-area-inset-top) + 18px));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mobile-function-menu__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.85rem;
+    min-height: 58px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .mobile-function-menu__header .dialog-title {
+    font-size: 1.08rem;
+  }
+
+  .mobile-function-menu__close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .mobile-function-menu__body {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.75rem 0.85rem 0.9rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-function-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    font-weight: 600;
+    touch-action: manipulation;
+  }
+
+  .mobile-function-menu__item:active {
+    background: var(--bg-hover);
+  }
+
+  .mobile-function-menu__item svg {
+    flex: 0 0 auto;
+    color: var(--accent);
+  }
+
+  .mobile-function-menu__item span:first-of-type {
+    min-width: 0;
+  }
+
+  .mobile-function-menu__value {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
   }
 
   .season-toggle-label {

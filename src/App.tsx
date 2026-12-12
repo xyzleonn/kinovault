@@ -7,6 +7,7 @@ import {
   Calendar,
   Compass,
   Dices,
+  Menu,
   RefreshCw,
   Search,
   Settings,
@@ -97,6 +98,7 @@ import { usePosterEnricher } from './hooks/usePosterEnricher';
 import { useAppUpdater, type DesktopBridgeForUpdater } from './hooks/useAppUpdater';
 import { resolveActiveSeason, SEASON_META } from './utils/seasons';
 import { isNativeAndroid } from './utils/platform';
+import { MobileFunctionMenu, type MobileFunctionMenuAction } from './components/MobileFunctionMenu';
 
 const loadWatchlistView = () => import('./components/WatchlistView');
 const loadPickForMeView = () => import('./components/PickForMeView');
@@ -310,6 +312,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customAddOpen, setCustomAddOpen] = useState(false);
   const [updateModalMode, setUpdateModalMode] = useState<'update' | 'changelog' | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [rollyOpenSignal, setRollyOpenSignal] = useState(0);
   const [rollyReady, setRollyReady] = useState(false);
   const [quickRollSignal, setQuickRollSignal] = useState(0);
@@ -1598,6 +1602,36 @@ export function App() {
     });
   };
 
+  const handleMobileMenuAction = useCallback(
+    (action: MobileFunctionMenuAction) => {
+      setMobileMenuOpen(false);
+      switch (action) {
+        case 'calendar':
+          setActiveTab('calendar');
+          break;
+        case 'account':
+          setAccountOpen(true);
+          break;
+        case 'settings':
+          setSettingsOpen(true);
+          break;
+        case 'sync':
+          handleOpenLetterboxd();
+          break;
+        case 'language':
+          updateSettings({ language: settings.language === 'en' ? 'de' : 'en' });
+          break;
+        case 'seasonal-theme':
+          toggleSeasonalThemeQuick();
+          break;
+        case 'update':
+          setUpdateModalMode('update');
+          break;
+      }
+    },
+    [handleOpenLetterboxd, settings.language, toggleSeasonalThemeQuick, updateSettings],
+  );
+
   const currentDetailEntry = findEntryForItem(detailState.item);
 
   if (authBooting) {
@@ -1803,13 +1837,16 @@ export function App() {
             )}
 
             <button
+              ref={mobileMenuTriggerRef}
               type="button"
-              className="btn btn--icon mobile-only-btn"
-              onClick={() => setActiveTab('calendar')}
-              aria-label="Release-Kalender öffnen"
-              title="Release-Kalender"
+              className="btn btn--icon mobile-only-btn mobile-function-menu-trigger"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-function-menu"
+              aria-label={tx(settings.language, 'Funktionsmenü öffnen', 'Open function menu')}
+              title={tx(settings.language, 'Funktionsmenü', 'Function menu')}
             >
-              <Calendar size={17} />
+              <Menu size={17} />
             </button>
 
             {updater.hasVisibleUpdate && updater.updateInfo && (
@@ -1871,6 +1908,14 @@ export function App() {
           </div>
         </div>
       </header>
+      <MobileFunctionMenu
+        isOpen={mobileMenuOpen}
+        language={settings.language}
+        hasUpdate={Boolean(updater.hasVisibleUpdate && updater.updateInfo)}
+        triggerRef={mobileMenuTriggerRef}
+        onAction={handleMobileMenuAction}
+        onClose={() => setMobileMenuOpen(false)}
+      />
 
       <main className="main-content">
         {/* Hidden probe so column measurement never depends on which view is mounted. */}
