@@ -8,6 +8,34 @@ import { makeProvider } from '../services/streamingHelpers';
  */
 export const CURATED_CATALOG: MediaItem[] = [
   {
+    id: 'curated-avengers-doomsday',
+    title: 'Avengers: Doomsday',
+    originalTitle: 'Avengers: Doomsday',
+    mediaType: 'movie',
+    year: 2026,
+    releaseDate: '2026-12-15',
+    posterUrl: 'https://images.justwatch.com/poster/358420472/s592/Avengers-The-Kang-Dynasty.webp',
+    backdropUrl: 'https://images.justwatch.com/backdrop/347550364/s1440/Avengers-The-Kang-Dynasty.webp',
+    overview:
+      'Geliebte Helden aus drei unterschiedlichen Universen befinden sich auf einem tödlichen Kollisionskurs und sehen sich einer existenziellen Bedrohung gegenüber.',
+    genres: ['Action', 'Sci-Fi', 'Abenteuer'],
+    runtimeMinutes: 165,
+    communityRating: 8,
+    ratings: {
+      tmdb: { source: 'tmdb', value: 8, displayValue: '8.0', normalized10: 8 },
+    },
+    facts: {
+      studios: ['Marvel Studios'],
+      highlights: ['🎬 MCU Phase 6', '🦸 Avengers kehren zurück'],
+    },
+    providers: [makeProvider('kino', 'cinema', 'Avengers: Doomsday')],
+    statusTag: 'upcoming',
+    imdbId: 'tt21357150',
+    trailerYoutubeId: 'IXoUkkzkvLc',
+    justwatchUrl: 'https://www.justwatch.com/de/Film/Avengers-The-Kang-Dynasty',
+    source: 'curated',
+  },
+  {
     id: 'curated-dune-messiah',
     title: 'Dune: Messiah',
     originalTitle: 'Dune: Messiah',

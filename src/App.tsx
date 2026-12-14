@@ -2169,6 +2169,7 @@ export function App() {
                 language={settings.language}
                 liveAnimeAiring={liveAnimeAiring}
                 liveAnimeUpcoming={liveAnimeUpcoming}
+                liveJustWatchUpcoming={liveJustWatchDiscover}
                 liveTmdbUpcoming={liveTmdbUpcoming}
                 onOpenDetail={openDetail}
                 onQuickAdd={handleQuickAdd}

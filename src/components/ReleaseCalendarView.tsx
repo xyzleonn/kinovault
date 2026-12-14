@@ -12,6 +12,7 @@ interface ReleaseCalendarViewProps {
   language?: AppLanguage;
   liveAnimeAiring: ReleaseEvent[];
   liveAnimeUpcoming: MediaItem[];
+  liveJustWatchUpcoming: MediaItem[];
   liveTmdbUpcoming: MediaItem[];
   onOpenDetail: (item: MediaItem, autoPlayTrailer?: boolean) => void;
   onQuickAdd: (item: MediaItem) => void;
@@ -22,6 +23,7 @@ export function ReleaseCalendarView({
   language = 'de',
   liveAnimeAiring,
   liveAnimeUpcoming,
+  liveJustWatchUpcoming,
   liveTmdbUpcoming,
   onOpenDetail,
   onQuickAdd,
@@ -76,7 +78,12 @@ export function ReleaseCalendarView({
     }
 
     // 3. Live Upcoming Anime & TMDB Releases + Curated Upcoming (deduplicated)
-    for (const item of dedupeMediaList([...liveTmdbUpcoming, ...liveAnimeUpcoming, ...CURATED_CATALOG])) {
+    for (const item of dedupeMediaList([
+      ...liveTmdbUpcoming,
+      ...liveJustWatchUpcoming,
+      ...liveAnimeUpcoming,
+      ...CURATED_CATALOG,
+    ])) {
       if (item.nextEpisode?.airingAt) {
         pushEvent({
           id: `cat-ep-${item.id}`,
@@ -104,7 +111,15 @@ export function ReleaseCalendarView({
         return true;
       })
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [entries, liveAnimeAiring, liveAnimeUpcoming, liveTmdbUpcoming, onlyMine, typeFilter]);
+  }, [
+    entries,
+    liveAnimeAiring,
+    liveAnimeUpcoming,
+    liveJustWatchUpcoming,
+    liveTmdbUpcoming,
+    onlyMine,
+    typeFilter,
+  ]);
 
   // Group into This Week, This Month, Coming Soon
   const grouped = useMemo(() => {

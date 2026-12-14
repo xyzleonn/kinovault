@@ -1220,6 +1220,7 @@ interface ServerCatalogItemPayload {
   title: string;
   originalTitle?: string;
   year?: number;
+  releaseDate?: string;
   overview?: string;
   posterUrl?: string;
   backdropUrl?: string;
@@ -1293,7 +1294,7 @@ function mapServerItemsToMediaItems(
       originalTitle: it.originalTitle,
       mediaType: it.mediaType,
       year: it.year,
-      releaseDate: it.year ? `${it.year}-01-01` : undefined,
+      releaseDate: it.releaseDate,
       posterUrl: it.posterUrl,
       backdropUrl: it.backdropUrl,
       overview: it.overview,
