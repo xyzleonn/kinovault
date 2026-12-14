@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.4] — 2026-12-14
+
+### 🇩🇪 Deutsch
+- **Upcoming-Releases erweitert:** JustWatch-Discover-Titel werden jetzt im Release-Kalender angezeigt.
+- **Avengers: Doomsday:** Der Film ist in Suche und Kalender enthalten, mit dem Kinostart am 15. Dezember 2026.
+- **Release-Daten korrigiert:** Ein reines Jahr wird nicht mehr automatisch als 1. Januar interpretiert; vorhandene exakte Daten werden korrekt übernommen.
+
+### 🇬🇧 English
+- **Expanded upcoming releases:** JustWatch discover titles are now included in the release calendar.
+- **Avengers: Doomsday:** The film is available in search and the calendar, with its cinema release on December 15, 2026.
+- **Release dates corrected:** A year-only value is no longer incorrectly interpreted as January 1; available exact dates are preserved.
+
+---
+
 ## [1.6.3] — 2026-12-13
 
 ### 🇩🇪 Deutsch
