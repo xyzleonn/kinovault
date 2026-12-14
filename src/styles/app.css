@@ -5528,6 +5528,15 @@ button.histogram-col {
   gap: 0.75rem;
 }
 
+.guides-empty-state {
+  padding: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  font-size: 0.9rem;
+}
+
 .guide-card {
   display: flex;
   flex-direction: column;
@@ -7081,6 +7090,36 @@ button.histogram-col {
   justify-content: center;
   padding: 0.72rem 1rem;
   font-weight: 600;
+}
+
+.auth-guest-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.15rem 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.auth-guest-divider::before,
+.auth-guest-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--border-subtle);
+}
+
+.auth-guest-btn {
+  width: 100%;
+  justify-content: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.auth-guest-btn__hint {
+  color: var(--text-muted);
+  font-size: 0.72rem;
 }
 
 .auth-token-box {

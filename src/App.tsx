@@ -63,11 +63,14 @@ import {
   hasLegacyLocalData,
   loadStoredSession,
   migrateLegacyDataToUser,
+  migrateAnonymousDataToUser,
   migrateUserScopedData,
   readLegacySyncCode,
   saveStoredSession,
   type UserSession,
 } from './services/accountService';
+
+const GUEST_MODE_KEY = 'kinovault:guest-mode';
 import {
   createCustomList,
   loadCustomLists,
@@ -277,10 +280,19 @@ export function App() {
       typeof window !== 'undefined' &&
       /(?:login|sync)=([^&#]+)/.test(window.location.hash);
     const needsAsyncBoot = !existing && (hasHashToken || hasLegacyLocalData());
-    return { existing, needsAsyncBoot };
+    let guest = false;
+    try {
+      guest = !existing && localStorage.getItem(GUEST_MODE_KEY) === 'active';
+    } catch {
+      // Ignore storage errors
+    }
+    return { existing, needsAsyncBoot, guest };
   });
 
   const [session, setSession] = useState<UserSession | null>(() => initialAuth.existing);
+  const [guestMode, setGuestMode] = useState(() => initialAuth.guest);
+  const guestModeRef = useRef(initialAuth.guest);
+  guestModeRef.current = guestMode;
   const [authBooting, setAuthBooting] = useState<boolean>(() => initialAuth.needsAsyncBoot);
   const [initialAuthError, setInitialAuthError] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -289,20 +301,22 @@ export function App() {
   sessionRef.current = session;
 
   const [initialBoot] = useState(() =>
-    initialAuth.existing ? loadEntriesWithDedupeInfo() : { entries: [], removedCount: 0 },
+    initialAuth.existing || initialAuth.guest
+      ? loadEntriesWithDedupeInfo()
+      : { entries: [], removedCount: 0 },
   );
   const [entries, setEntries] = useState<WatchlistEntry[]>(() => initialBoot.entries);
   const [customLists, setCustomLists] = useState<CustomList[]>(() =>
-    initialAuth.existing ? loadCustomLists() : [],
+    initialAuth.existing || initialAuth.guest ? loadCustomLists() : [],
   );
   const [topFourIds, setTopFourIds] = useState<string[]>(() =>
-    initialAuth.existing ? loadTopFourIds() : [],
+    initialAuth.existing || initialAuth.guest ? loadTopFourIds() : [],
   );
   const [deletedIds, setDeletedIds] = useState<Record<string, string>>(() =>
-    initialAuth.existing ? loadDeletedIds() : {},
+    initialAuth.existing || initialAuth.guest ? loadDeletedIds() : {},
   );
   const [settings, setSettings] = useState<AppSettings>(() =>
-    initialAuth.existing ? loadSettings() : DEFAULT_SETTINGS,
+    initialAuth.existing || initialAuth.guest ? loadSettings() : DEFAULT_SETTINGS,
   );
 
   // Modals & Desktop Signals
@@ -326,7 +340,7 @@ export function App() {
   const hasMountedSyncEffectRef = useRef(false);
   const lastCloudPullMsRef = useRef(0);
   const lastLocalMutationAtRef = useRef<string>(
-    initialAuth.existing
+    initialAuth.existing || initialAuth.guest
       ? (() => {
           try {
             return localStorage.getItem(getScopedStorageKey('sync-updated-at')) || '';
@@ -481,11 +495,11 @@ export function App() {
 
   // Persist entries (debounced 300ms to avoid main-thread lag during rapid updates, flushed on hide/exit)
   useEffect(() => {
-    if (!sessionRef.current) return;
+    if (!sessionRef.current && !guestModeRef.current) return;
     entriesDirtyRef.current = true;
     entriesSaveTimerRef.current = window.setTimeout(() => {
       entriesSaveTimerRef.current = null;
-      if (!sessionRef.current) return;
+      if (!sessionRef.current && !guestModeRef.current) return;
       saveEntries(entriesRef.current);
       entriesDirtyRef.current = false;
     }, 300);
@@ -499,7 +513,7 @@ export function App() {
 
   useEffect(() => {
     const flushEntries = () => {
-      if (!entriesDirtyRef.current || !sessionRef.current) return;
+      if (!entriesDirtyRef.current || (!sessionRef.current && !guestModeRef.current)) return;
       saveEntries(entriesRef.current);
       entriesDirtyRef.current = false;
     };
@@ -518,12 +532,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!sessionRef.current) return;
+    if (!sessionRef.current && !guestModeRef.current) return;
     saveCustomLists(customLists);
   }, [customLists]);
 
   useEffect(() => {
-    if (!sessionRef.current) return;
+    if (!sessionRef.current && !guestModeRef.current) return;
     saveTopFourIds(topFourIds);
   }, [topFourIds]);
 
@@ -630,12 +644,22 @@ export function App() {
       isNewAccount = false,
     ) => {
       cancelPendingSaves();
+      if (guestModeRef.current && isNewAccount) {
+        migrateAnonymousDataToUser(nextSession.userId);
+      }
       activateSessionStorage(nextSession);
       saveStoredSession(nextSession);
       localStorage.setItem('kinovault-cleaned-v1', 'done');
 
       sessionRef.current = nextSession;
       setSession(nextSession);
+      guestModeRef.current = false;
+      setGuestMode(false);
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       canWriteBackupRef.current = true;
 
       let preferredLang: 'de' | 'en' = 'de';
@@ -723,6 +747,30 @@ export function App() {
     },
     [cancelPendingSaves, markLocalMutation],
   );
+
+  const enterGuestMode = useCallback(() => {
+    cancelPendingSaves();
+    activateSessionStorage(null);
+    guestModeRef.current = true;
+    setGuestMode(true);
+    try {
+      localStorage.setItem(GUEST_MODE_KEY, 'active');
+    } catch {
+      // Ignore storage errors
+    }
+    setInitialAuthError(null);
+  }, [cancelPendingSaves]);
+
+  const leaveGuestMode = useCallback(() => {
+    cancelPendingSaves();
+    guestModeRef.current = false;
+    setGuestMode(false);
+    try {
+      localStorage.removeItem(GUEST_MODE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [cancelPendingSaves]);
 
   const handleLogout = useCallback(
     (wipeLocalData: boolean) => {
@@ -1655,16 +1703,19 @@ export function App() {
   }
 
   if (!session) {
-    return (
-      <WelcomeAuthScreen
-        initialError={initialAuthError}
-        initialMode={initialAuthError ? 'login' : 'create'}
-        onAuthenticated={activateAuthenticatedSession}
-      />
-    );
+    if (!guestMode) {
+      return (
+        <WelcomeAuthScreen
+          initialError={initialAuthError}
+          initialMode={initialAuthError ? 'login' : 'create'}
+          onAuthenticated={activateAuthenticatedSession}
+          onGuestMode={enterGuestMode}
+        />
+      );
+    }
   }
 
-  if (settings.onboardingCompleted === false) {
+  if (session && settings.onboardingCompleted === false) {
     return (
       <Suspense fallback={null}>
         <OnboardingWizard
@@ -1705,7 +1756,9 @@ export function App() {
     : settings.anilistUsername
       ? `@${settings.anilistUsername}`
       : null;
-  const accountDisplayName = session.displayName || formatShortToken(session.token);
+  const accountDisplayName = session
+    ? session.displayName || formatShortToken(session.token)
+    : tx(settings.language, 'Gastmodus', 'Guest mode');
   const accountInitial = (accountDisplayName.trim().charAt(0) || '?').toUpperCase();
   const cloudSyncStatusLabel =
     cloudSyncStatus === 'syncing'
@@ -1911,12 +1964,16 @@ export function App() {
             <button
               type="button"
               className="btn btn--sm btn--pill account-pill"
-              onClick={() => setAccountOpen(true)}
+              onClick={() => (guestMode ? leaveGuestMode() : setAccountOpen(true))}
 
               title={tx(
                 settings.language,
-                `KinoVault-Login: ${accountDisplayName} · ${cloudSyncStatusLabel} (Klicken zum Verwalten)`,
-                `KinoVault login: ${accountDisplayName} · ${cloudSyncStatusLabel} (click to manage)`,
+                guestMode
+                  ? 'Lokal gespeichert · Klicken zum Account erstellen'
+                  : `KinoVault-Login: ${accountDisplayName} · ${cloudSyncStatusLabel} (Klicken zum Verwalten)`,
+                guestMode
+                  ? 'Saved locally · click to create an account'
+                  : `KinoVault login: ${accountDisplayName} · ${cloudSyncStatusLabel} (click to manage)`,
               )}
             >
               <span className="account-pill__avatar" data-initial={accountInitial} aria-hidden="true" />
@@ -2194,8 +2251,8 @@ export function App() {
               setSettingsOpen(false);
               setUpdateModalMode('changelog');
             }}
-            accountLabel={session.displayName || formatShortToken(session.token)}
-            onOpenAccountModal={() => setAccountOpen(true)}
+            accountLabel={accountDisplayName}
+            onOpenAccountModal={() => (guestMode ? leaveGuestMode() : setAccountOpen(true))}
             onClose={() => setSettingsOpen(false)}
             onUpdateSettings={updateSettings}
             onCloudSyncNow={performCloudSync}

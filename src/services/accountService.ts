@@ -149,6 +149,23 @@ export function migrateLegacyDataToUser(userId: string): void {
   }
 }
 
+export function migrateAnonymousDataToUser(userId: string): void {
+  if (!userId) return;
+  try {
+    for (const suffix of ['entries', 'settings', 'deleted', 'lists', 'top4', 'sort', 'sync-updated-at']) {
+      const sourceKey = `kinovault:anon:${suffix}`;
+      const targetKey = `kinovault:u:${userId}:${suffix}`;
+      const value = localStorage.getItem(sourceKey);
+      if (value !== null) {
+        localStorage.setItem(targetKey, value);
+        localStorage.removeItem(sourceKey);
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function migrateUserScopedData(fromUserId: string, toUserId: string): void {
   if (!fromUserId || !toUserId || fromUserId === toUserId) return;
   try {
