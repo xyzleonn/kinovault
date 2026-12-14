@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Bell, Calendar, Check, Clock, Play, Plus } from 'lucide-react';
+import { Bell, Calendar, CalendarPlus, Check, Clock, Play, Plus } from 'lucide-react';
 import type { AppLanguage, MediaItem, MediaType, ReleaseEvent, WatchlistEntry } from '../types/media';
 import { CURATED_CATALOG } from '../data/catalog';
 import { formatCountdown, formatGermanDate, getMediaTypeLabel, MEDIA_TYPE_LABELS } from '../utils/formatters';
 import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../utils/dedupe';
 import { tx } from '../utils/i18n';
+import { downloadCalendarEvent } from '../utils/calendar';
 
 interface ReleaseCalendarViewProps {
   entries: WatchlistEntry[];
@@ -27,6 +28,7 @@ export function ReleaseCalendarView({
 }: ReleaseCalendarViewProps) {
   const [onlyMine, setOnlyMine] = useState(false);
   const [typeFilter, setTypeFilter] = useState<MediaType | 'all'>('all');
+  const [calendarAddedId, setCalendarAddedId] = useState<string | null>(null);
 
   const events = useMemo(() => {
     const now = Date.now() - 24 * 60 * 60 * 1000; // Include today
@@ -253,6 +255,23 @@ export function ReleaseCalendarView({
                             <Play size={12} fill="currentColor" /> Trailer
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          onClick={() => {
+                            downloadCalendarEvent(ev, language);
+                            setCalendarAddedId(ev.id);
+                            window.setTimeout(
+                              () => setCalendarAddedId((current) => (current === ev.id ? null : current)),
+                              2200,
+                            );
+                          }}
+                        >
+                          {calendarAddedId === ev.id ? <Check size={12} /> : <CalendarPlus size={12} />}
+                          {calendarAddedId === ev.id
+                            ? tx(language, 'Exportiert', 'Exported')
+                            : tx(language, 'Kalender', 'Calendar')}
+                        </button>
                         {ev.inWatchlist ? (
                           <span
                             className="chip"
