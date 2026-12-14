@@ -1,11 +1,18 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Filter, ListOrdered, Search, Sparkles, X } from 'lucide-react';
 import type { MediaItem, WatchlistEntry } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
-import { CURATED_FILLER_GUIDES, computeFillerSavings, type FillerGuide } from '../data/fillerGuides';
-import { CURATED_WATCH_ORDERS, type WatchOrderGuide } from '../data/watchOrderGuides';
-import { FillerGuidePanel } from './FillerGuidePanel';
-import { WatchOrderPanel } from './WatchOrderPanel';
+import type { FillerGuide } from '../data/fillerGuides';
+import type { WatchOrderGuide } from '../data/watchOrderGuides';
+
+const FillerGuidePanel = lazy(() =>
+  import('./FillerGuidePanel').then((module) => ({ default: module.FillerGuidePanel })),
+);
+const WatchOrderPanel = lazy(() =>
+  import('./WatchOrderPanel').then((module) => ({ default: module.WatchOrderPanel })),
+);
+type FillerGuidesModule = typeof import('../data/fillerGuides');
+type WatchOrderGuidesModule = typeof import('../data/watchOrderGuides');
 
 interface GuidesBrowserSectionProps {
   id?: string;
@@ -48,6 +55,10 @@ export function GuidesBrowserSection({
   const [query, setQuery] = useState('');
   const [guidesExpanded, setGuidesExpanded] = useState(false);
   const [selected, setSelected] = useState<GuideEntry | null>(null);
+  const [guideData, setGuideData] = useState<{
+    filler: FillerGuidesModule;
+    watchOrder: WatchOrderGuidesModule;
+  } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   // Real column count of .guides-grid (minmax(220px, 1fr)); the media-grid
@@ -76,8 +87,42 @@ export function GuidesBrowserSection({
   const titleId = useId();
   const { dialogRef, requestClose } = useDialogModal(Boolean(selected), () => setSelected(null));
 
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    let cancelled = false;
+    const load = async () => {
+      const [filler, watchOrder] = await Promise.all([
+        import('../data/fillerGuides'),
+        import('../data/watchOrderGuides'),
+      ]);
+      if (!cancelled) setGuideData({ filler, watchOrder });
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      void load();
+      return () => {
+        cancelled = true;
+      };
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          void load();
+        }
+      },
+      { rootMargin: '500px 0px' },
+    );
+    observer.observe(section);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, []);
+
   const allItems = useMemo<GuideEntry[]>(() => {
-    const orders: GuideEntry[] = CURATED_WATCH_ORDERS.map((g) => ({
+    if (!guideData) return [];
+    const orders: GuideEntry[] = guideData.watchOrder.CURATED_WATCH_ORDERS.map((g) => ({
       kind: 'order',
       id: `order-${g.id}`,
       title: g.franchise,
@@ -89,8 +134,8 @@ export function GuidesBrowserSection({
       order: g,
     }));
 
-    const fillers: GuideEntry[] = CURATED_FILLER_GUIDES.map((f) => {
-      const s = computeFillerSavings(f);
+    const fillers: GuideEntry[] = guideData.filler.CURATED_FILLER_GUIDES.map((f) => {
+      const s = guideData.filler.computeFillerSavings(f);
       return {
         kind: 'filler',
         id: `filler-${f.id}`,
@@ -103,7 +148,7 @@ export function GuidesBrowserSection({
     });
 
     return [...orders, ...fillers];
-  }, []);
+  }, [guideData]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -211,7 +256,12 @@ export function GuidesBrowserSection({
         </div>
       </div>
 
-      <div className="guides-grid" ref={gridRef}>
+       {!guideData && (
+         <div className="guides-empty-state" role="status">
+           Guides werden geladen…
+         </div>
+       )}
+       <div className="guides-grid" ref={gridRef}>
         {visibleGuides.map((entry) => (
           <button
             key={entry.id}
@@ -283,7 +333,8 @@ export function GuidesBrowserSection({
             </div>
             <div className="dialog-body">
               {selected.kind === 'order' ? (
-                <WatchOrderPanel
+                <Suspense fallback={<div className="guides-empty-state">Guide wird geladen…</div>}>
+                  <WatchOrderPanel
                   item={{
                     id: `guide-${selected.order.id}`,
                     title: selected.order.franchise,
@@ -299,9 +350,11 @@ export function GuidesBrowserSection({
                   }}
                   onQuickAdd={onQuickAdd}
                   onToggleWatched={onToggleWatched}
-                />
+                  />
+                </Suspense>
               ) : (
-                <FillerGuidePanel
+                <Suspense fallback={<div className="guides-empty-state">Guide wird geladen…</div>}>
+                  <FillerGuidePanel
                   item={{
                     id: `guide-filler-${selected.filler.id}`,
                     title: selected.filler.title,
@@ -313,7 +366,8 @@ export function GuidesBrowserSection({
                   }}
                   watchedEpisodes={0}
                   preloadedGuide={selected.filler}
-                />
+                  />
+                </Suspense>
               )}
             </div>
           </>

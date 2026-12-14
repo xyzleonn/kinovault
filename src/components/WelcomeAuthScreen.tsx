@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Check,
+  Compass,
   Copy,
   Download,
   KeyRound,
@@ -35,12 +36,14 @@ interface WelcomeAuthScreenProps {
     initialCloudResult?: CloudAccountCheckResult,
     isNewAccount?: boolean,
   ) => Promise<void> | void;
+  onGuestMode: () => void;
 }
 
 export function WelcomeAuthScreen({
   initialError = null,
   initialMode = 'create',
   onAuthenticated,
+  onGuestMode,
 }: WelcomeAuthScreenProps) {
   const [lang, setLang] = useState<AppLanguage>(() => {
     try {
@@ -387,6 +390,16 @@ export function WelcomeAuthScreen({
             </button>
           </form>
         )}
+        <div className="auth-guest-divider">
+          <span>{tx(lang, 'oder', 'or')}</span>
+        </div>
+        <button type="button" className="btn auth-guest-btn" onClick={onGuestMode}>
+          <Compass size={16} />
+          {tx(lang, 'Erst mal entdecken', 'Explore first')}
+          <span className="auth-guest-btn__hint">
+            {tx(lang, 'lokal, ohne Account', 'local, no account')}
+          </span>
+        </button>
       </div>
     </div>
   );
