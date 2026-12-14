@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.4",
+      "date": "2026-12-14",
+      "title": "KinoVault v1.6.4 — Upcoming-Releases & Suchdaten",
+      "summary": "Avengers: Doomsday und weitere kommende Titel werden jetzt zuverlässig mit echtem Release-Datum in Suche und Kalender angezeigt.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Avengers: Doomsday ist in der allgemeinen Suche und im Kalender für kommende Releases verfügbar — inklusive Kinostart am 15. Dezember 2026."
+        },
+        {
+          "type": "improvement",
+          "text": "JustWatch-Discover-Titel werden im Release-Kalender berücksichtigt."
+        },
+        {
+          "type": "fix",
+          "text": "Echte JustWatch-Release-Daten werden verwendet; ein reines Release-Jahr wird nicht mehr fälschlich als 1. Januar interpretiert."
+        }
+      ]
+    },
+    {
       "version": "1.6.3",
       "date": "2026-12-13",
       "title": "KinoVault v1.6.3 — Sync-Fix & Ultrawide-Scaling",
