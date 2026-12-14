@@ -20,6 +20,7 @@ import { extractLibraryGenres } from '../utils/filterSort';
 import { dedupeMediaList, findMatchingEntry } from '../utils/dedupe';
 import { tx } from '../utils/i18n';
 import { TournamentBracket } from './TournamentBracket';
+import { FilmNightPair } from './FilmNightPair';
 
 interface PickForMeViewProps {
   entries: WatchlistEntry[];
@@ -35,7 +36,7 @@ type PoolSource = 'watchlist' | 'all_library' | 'discover';
 type LengthFilter = 'any' | 'short' | 'standard' | 'epic';
 type EraFilter = 'any' | 'new' | '2000s' | 'classic';
 type VibeFilter = 'any' | 'thrilling' | 'cozy' | 'mindbending' | 'emotional' | 'action' | 'funny' | 'spooky';
-type PickMode = 'single' | 'triple' | 'tournament';
+type PickMode = 'single' | 'triple' | 'tournament' | 'pair';
 
 const VIBE_GENRES: Record<Exclude<VibeFilter, 'any'>, { label: string; genres: string[] }> = {
   thrilling: { label: 'Spannend', genres: ['Thriller', 'Mystery', 'Krimi', 'Crime'] },
@@ -94,6 +95,7 @@ export function PickForMeView({
   const [winner, setWinner] = useState<MediaItem | null>(null);
   const [triplePicks, setTriplePicks] = useState<MediaItem[]>([]);
   const [tournamentSeed, setTournamentSeed] = useState(0);
+  const [pairSeed, setPairSeed] = useState(0);
 
   const rafRef = useRef<number | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -323,6 +325,11 @@ export function PickForMeView({
       setReelFrames([]);
       setReelPhase('idle');
       setTriplePicks(shuffled);
+      return;
+    }
+
+    if (pickMode === 'pair') {
+      setPairSeed((s) => s + 1);
       return;
     }
 
@@ -560,6 +567,17 @@ export function PickForMeView({
               >
                 🏆 Turnier (KO-Runde)
               </button>
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={pickMode === 'pair'}
+                onClick={() => {
+                  setPickMode('pair');
+                  setPairSeed((s) => s + 1);
+                }}
+              >
+                👥 Filmabend für zwei
+              </button>
             </div>
           </div>
 
@@ -699,7 +717,7 @@ export function PickForMeView({
 
         {/* Roll CTA Bar */}
         <div className="pick-cta-bar">
-          <button
+          {pickMode !== 'pair' && <button
             type="button"
             className="btn btn--primary pick-roll-btn"
             disabled={spinning || eligiblePool.length === 0}
@@ -713,7 +731,7 @@ export function PickForMeView({
                 : pickMode === 'tournament'
                   ? 'Turnier neu starten!'
                   : 'Filmrolle drehen!'}
-          </button>
+          </button>}
 
           {excludedIds.length > 0 && (
             <button
@@ -743,7 +761,7 @@ export function PickForMeView({
       </div>
 
       {/* 35mm Filmstrip Reel Stage (CS2-style Case Spin + Elastic Bounce Lock-in) */}
-      {reelFrames.length > 0 && (
+      {pickMode !== 'pair' && reelFrames.length > 0 && (
         <div
           className={`reel-stage ${
             reelPhase === 'locked'
@@ -802,7 +820,7 @@ export function PickForMeView({
       )}
 
       {/* Single Winner Showcase */}
-      {winner && !spinning && (
+      {pickMode !== 'pair' && winner && !spinning && (
         <div className="pick-winner-card">
           {winner.posterUrl && (
             <img
@@ -906,7 +924,7 @@ export function PickForMeView({
       )}
 
       {/* Triple Candidate Battle Mode */}
-      {triplePicks.length > 0 && (
+      {pickMode !== 'pair' && triplePicks.length > 0 && (
         <div className="triple-picks-wrap">
           <div className="section-header">
             <h2 className="section-title">🃏 3 Kandidaten — Streicht weg, was rausfliegt!</h2>
@@ -976,6 +994,18 @@ export function PickForMeView({
           onMarkWatching={onMarkWatching}
           onQuickAdd={onQuickAdd}
           onRestartSeed={() => setTournamentSeed((s) => s + 1)}
+        />
+      )}
+
+      {pickMode === 'pair' && pairSeed > 0 && (
+        <FilmNightPair
+          pool={eligiblePool}
+          entryMap={entryMap}
+          settings={settings}
+          seed={pairSeed}
+          onOpenDetail={onOpenDetail}
+          onQuickAdd={onQuickAdd}
+          onMarkWatching={onMarkWatching}
         />
       )}
 

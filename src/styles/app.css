@@ -4893,6 +4893,163 @@ button.histogram-col {
 }
 
 /* ==================== Filmabend-Turnier (1-vs-1 KO-Bracket) ==================== */
+.film-night-card {
+  margin-top: 1.25rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-surface);
+}
+
+.film-night-card--handoff {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.film-night-card--handoff p,
+.film-night-card__header p,
+.film-night-card--compact p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.film-night-card h2 {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.film-night-card__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.film-night-card__header h2 {
+  margin-top: 0.35rem;
+}
+
+.film-night-step {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.film-night-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.7rem;
+}
+
+.film-night-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .film-night-option:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+
+.film-night-option--selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.film-night-option__poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--bg-surface);
+}
+
+.film-night-option__poster--fallback {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.film-night-option__body {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.65rem 0.7rem;
+}
+
+.film-night-option__body strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.film-night-option__body small {
+  color: var(--text-muted);
+}
+
+.film-night-option__check {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  padding: 0.22rem;
+  width: 25px;
+  height: 25px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.film-night-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.film-night-card__footer > span {
+  margin-right: auto;
+}
+
+.film-night-results {
+  display: grid;
+  gap: 1rem;
+}
+
+.film-night-card--compact {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.film-night-card--compact h2 {
+  font-size: 1.1rem;
+}
+
 .tournament-wrap {
   margin-top: 1.25rem;
   display: flex;
