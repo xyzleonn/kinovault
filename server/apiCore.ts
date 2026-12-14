@@ -1994,6 +1994,7 @@ interface ServerDiscoverItem {
   title: string;
   originalTitle?: string;
   year?: number;
+  releaseDate?: string;
   overview?: string;
   posterUrl?: string;
   backdropUrl?: string;
@@ -2101,6 +2102,7 @@ interface RawJustWatchDiscoverEdge {
     content?: {
       title?: string;
       originalTitle?: string;
+      originalReleaseDate?: string;
       originalReleaseYear?: number;
       shortDescription?: string;
       posterUrl?: string;
@@ -2152,6 +2154,7 @@ async function runJustWatchDiscoverGraphql(opts: {
   const contentSelection = opts.minimal
     ? `
         title
+        originalReleaseDate
         originalReleaseYear
         shortDescription
         posterUrl
@@ -2160,6 +2163,7 @@ async function runJustWatchDiscoverGraphql(opts: {
     : `
         title
         originalTitle
+        originalReleaseDate
         originalReleaseYear
         shortDescription
         posterUrl
@@ -2269,6 +2273,7 @@ async function runJustWatchDiscoverGraphql(opts: {
         title,
         originalTitle: content?.originalTitle?.trim() || undefined,
         year: content?.originalReleaseYear || undefined,
+        releaseDate: content?.originalReleaseDate || undefined,
         overview: content?.shortDescription?.trim() || undefined,
         posterUrl: formatJustWatchPosterUrl(content?.posterUrl),
         backdropUrl: formatJustWatchBackdropUrl(content?.backdrops?.[0]?.backdropUrl),
