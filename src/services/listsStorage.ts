@@ -1,5 +1,5 @@
 import type { CustomList } from '../types/media';
-import { getActiveStorageUserId, getScopedStorageKey } from './storage';
+import { canPersistLocally, getScopedStorageKey } from './storage';
 
 export function loadCustomLists(): CustomList[] {
   try {
@@ -13,7 +13,7 @@ export function loadCustomLists(): CustomList[] {
 }
 
 export function saveCustomLists(lists: CustomList[]): void {
-  if (!getActiveStorageUserId()) return;
+  if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('lists'), JSON.stringify(lists));
   } catch {
@@ -33,7 +33,7 @@ export function loadTopFourIds(): string[] {
 }
 
 export function saveTopFourIds(ids: string[]): void {
-  if (!getActiveStorageUserId()) return;
+  if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('top4'), JSON.stringify(ids.slice(0, 4)));
   } catch {

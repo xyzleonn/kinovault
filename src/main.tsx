@@ -15,6 +15,18 @@ if (isNativeAndroid()) {
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
 }
 
+// Alter Tab nach einem Deploy: Lazy-Chunk existiert nicht mehr -> einmal neu laden
+window.addEventListener('vite:preloadError', () => {
+  const key = 'kinovault:chunk-reload-at';
+  try {
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(key)) < 60_000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return;
+  }
+  window.location.reload();
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

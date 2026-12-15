@@ -13,7 +13,7 @@ export const CURATED_CATALOG: MediaItem[] = [
     originalTitle: 'Avengers: Doomsday',
     mediaType: 'movie',
     year: 2026,
-    releaseDate: '2026-12-15',
+    releaseDate: '2026-12-16',
     posterUrl: 'https://images.justwatch.com/poster/358420472/s592/Avengers-The-Kang-Dynasty.webp',
     backdropUrl: 'https://images.justwatch.com/backdrop/347550364/s1440/Avengers-The-Kang-Dynasty.webp',
     overview:

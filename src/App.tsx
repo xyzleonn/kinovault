@@ -31,6 +31,7 @@ import {
   computeTasteProfile,
   DEFAULT_SETTINGS,
   getScopedStorageKey,
+  activateGuestStorage,
   keepOnlyLetterboxdEntries,
   loadDeletedIds,
   loadEntriesWithDedupeInfo,
@@ -286,6 +287,7 @@ export function App() {
     } catch {
       // Ignore storage errors
     }
+    if (guest) activateGuestStorage();
     return { existing, needsAsyncBoot, guest };
   });
 
@@ -643,8 +645,11 @@ export function App() {
       cloudResult?: CloudAccountCheckResult,
       isNewAccount = false,
     ) => {
+      // Offene Gast-Änderungen sichern (z. B. Login-Link während des Gast-Modus)
+      if (guestModeRef.current) saveEntries(entriesRef.current);
       cancelPendingSaves();
-      if (guestModeRef.current && isNewAccount) {
+      // Gast-Daten liegen auch nach dem Verlassen des Gast-Modus noch unter den anon-Keys
+      if (isNewAccount) {
         migrateAnonymousDataToUser(nextSession.userId);
       }
       activateSessionStorage(nextSession);
@@ -750,7 +755,28 @@ export function App() {
 
   const enterGuestMode = useCallback(() => {
     cancelPendingSaves();
-    activateSessionStorage(null);
+    activateGuestStorage();
+    // Neue Gäste haben keine Alt-Daten: die einmalige Bereinigung darf sie nicht treffen
+    try {
+      localStorage.setItem('kinovault-cleaned-v1', 'done');
+    } catch {
+      // Ignore storage errors
+    }
+    const { entries: guestEntries } = loadEntriesWithDedupeInfo();
+    const guestLists = loadCustomLists();
+    const guestTop4 = loadTopFourIds();
+    const guestDeleted = loadDeletedIds();
+    const guestSettings = loadSettings();
+    entriesRef.current = guestEntries;
+    customListsRef.current = guestLists;
+    topFourIdsRef.current = guestTop4;
+    deletedIdsRef.current = guestDeleted;
+    settingsRef.current = guestSettings;
+    setEntries(guestEntries);
+    setCustomLists(guestLists);
+    setTopFourIds(guestTop4);
+    setDeletedIds(guestDeleted);
+    setSettings(guestSettings);
     guestModeRef.current = true;
     setGuestMode(true);
     try {
@@ -762,7 +788,9 @@ export function App() {
   }, [cancelPendingSaves]);
 
   const leaveGuestMode = useCallback(() => {
+    saveEntries(entriesRef.current);
     cancelPendingSaves();
+    activateSessionStorage(null);
     guestModeRef.current = false;
     setGuestMode(false);
     try {

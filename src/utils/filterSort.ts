@@ -1,6 +1,6 @@
 import type { MediaType, RatingSource, WatchlistEntry, WatchStatus } from '../types/media';
 import { getSortScore, resolveCardRating } from './ratingsHelper';
-import { getActiveStorageUserId, getScopedStorageKey } from '../services/storage';
+import { canPersistLocally, getScopedStorageKey } from '../services/storage';
 
 export type SortKey =
   | 'updated'
@@ -106,7 +106,7 @@ export function loadSavedSort(): { sortBy: SortKey; sortDir: SortDirection } {
 }
 
 export function saveSortPreference(sortBy: SortKey, sortDir: SortDirection): void {
-  if (!getActiveStorageUserId()) return;
+  if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('sort'), JSON.stringify({ sortBy, sortDir }));
   } catch {
