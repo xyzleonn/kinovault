@@ -793,7 +793,8 @@ export async function testOmdbApiKey(apiKey: string): Promise<{ ok: boolean; mes
     return { ok: false, message: 'Bitte einen OMDb API-Key eingeben.' };
   }
   try {
-    const res = await fetch(`/api/omdb/test?key=${encodeURIComponent(apiKey.trim())}`);
+    // Keys gehören in Header: URLs landen in Logs und Traces
+    const res = await fetch('/api/omdb/test', { headers: { 'X-KinoVault-OMDb-Key': apiKey.trim() } });
     if (!res.ok) return { ok: false, message: `OMDb-Test fehlgeschlagen (HTTP ${res.status}).` };
     return (await res.json()) as { ok: boolean; message: string };
   } catch {
@@ -822,11 +823,12 @@ export async function fetchRichDetails(item: MediaItem, settings: AppSettings): 
     if (enriched.letterboxdUrl && !enriched.letterboxdUrl.includes('/search/')) {
       params.set('uri', enriched.letterboxdUrl);
     }
+    const headers: Record<string, string> = {};
     if (settings.omdbApiKey.trim()) {
-      params.set('omdbKey', settings.omdbApiKey.trim());
+      headers['X-KinoVault-OMDb-Key'] = settings.omdbApiKey.trim();
     }
 
-    const res = await fetch(`/api/details?${params.toString()}`);
+    const res = await fetch(`/api/details?${params.toString()}`, { headers });
     if (res.ok) {
       const data = (await res.json()) as {
         posterUrl?: string;
@@ -1054,10 +1056,11 @@ export async function fetchLiveSimilarMovies(
     if (titleOrSlug.mediaType) params.set('mediaType', titleOrSlug.mediaType);
     if (titleOrSlug.country) params.set('country', titleOrSlug.country);
     if (titleOrSlug.language) params.set('lang', titleOrSlug.language);
-    if (titleOrSlug.tmdbKey?.trim()) params.set('tmdbKey', titleOrSlug.tmdbKey.trim());
     params.set('limit', String(limit));
 
-    const res = await fetch(`/api/similar?${params.toString()}`);
+    const headers: Record<string, string> = {};
+    if (titleOrSlug.tmdbKey?.trim()) headers['X-KinoVault-TMDB-Key'] = titleOrSlug.tmdbKey.trim();
+    const res = await fetch(`/api/similar?${params.toString()}`, { headers });
     if (!res.ok) return { referenceTitle: titleOrSlug.title ?? '', items: [] };
     const data = (await res.json()) as {
       referenceTitle?: string;

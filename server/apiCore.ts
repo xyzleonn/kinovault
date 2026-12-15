@@ -3135,6 +3135,11 @@ async function fetchLatestGitHubRelease(repoInput?: string): Promise<ServerVersi
   }
 }
 
+/** API-Key aus dem Header; der Query-Parameter gilt nur noch für ältere Clients. */
+function apiKeyFrom(req: Request, url: URL, header: string, legacyParam: string): string {
+  return (req.headers.get(header) ?? url.searchParams.get(legacyParam) ?? '').trim();
+}
+
 export async function handleApiRequest(req: Request): Promise<Response | null> {
   const url = new URL(req.url);
   if (!url.pathname.startsWith('/api/')) {
@@ -3468,7 +3473,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       const year = yearParam ? Number.parseInt(yearParam, 10) : undefined;
       const mediaType = (url.searchParams.get('mediaType') ?? 'movie').trim();
       const country = (url.searchParams.get('country') ?? 'DE').trim().toUpperCase();
-      const omdbKey = (url.searchParams.get('omdbKey') ?? '').trim();
+      const omdbKey = apiKeyFrom(req, url, 'X-KinoVault-OMDb-Key', 'omdbKey');
       const tvmazeParam = url.searchParams.get('tvmazeId');
       const tvmazeId = tvmazeParam ? Number.parseInt(tvmazeParam, 10) : undefined;
       const anilistParam = url.searchParams.get('anilistId');
@@ -3596,7 +3601,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
 
     // 6. Test OMDb API Key
     if (url.pathname === '/api/omdb/test') {
-      const key = (url.searchParams.get('key') ?? '').trim();
+      const key = apiKeyFrom(req, url, 'X-KinoVault-OMDb-Key', 'key');
       if (!key) {
         return jsonResponse({ ok: false, message: 'Bitte einen OMDb API-Key eingeben.' });
       }
@@ -3721,7 +3726,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       const mediaTypeParam = (url.searchParams.get('mediaType') ?? '').trim();
       const countryParam = (url.searchParams.get('country') ?? 'DE').trim().toUpperCase();
       const langParam = (url.searchParams.get('lang') ?? '').trim().toLowerCase();
-      const tmdbKeyParam = (url.searchParams.get('tmdbKey') ?? '').trim();
+      const tmdbKeyParam = apiKeyFrom(req, url, 'X-KinoVault-TMDB-Key', 'tmdbKey');
       const limit = Math.min(Math.max(Number.parseInt(url.searchParams.get('limit') ?? '10', 10) || 10, 1), 12);
 
       if (!slugParam && !titleParam) {
