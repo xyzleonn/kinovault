@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.10] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Schnellerer Start:** Kleineres Hauptpaket; die ZIP-Bibliothek lädt erst beim Import, ungenutztes CSS ist entfernt.
+- **Datenschutz:** Schriften kommen jetzt vom eigenen Server, ohne Anfragen an Google.
+- **Sicherheit:** OMDb- und TMDB-Keys werden per Header statt in der URL an den KinoVault-Server gesendet.
+
+### 🇬🇧 English
+- **Faster start:** Smaller main bundle; the ZIP library only loads on import, unused CSS removed.
+- **Privacy:** Fonts are served by KinoVault itself, no requests to Google.
+- **Security:** OMDb and TMDB keys are sent to the KinoVault server in headers instead of the URL.
+
+---
+
 ## [1.6.9] — 2026-12-16
 
 ### 🇩🇪 Deutsch

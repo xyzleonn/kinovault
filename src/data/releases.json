@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.10",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.6.10 — Schnellerer Start",
+      "summary": "Kleineres Startpaket, selbst gehostete Schriften und API-Keys nicht mehr in URLs.",
+      "highlights": [
+        {
+          "type": "improvement",
+          "text": "Die App startet mit einem kleineren Paket schneller."
+        },
+        {
+          "type": "improvement",
+          "text": "Schriften werden selbst gehostet, ohne Anfragen an Google."
+        },
+        {
+          "type": "fix",
+          "text": "API-Keys stehen nicht mehr in den Anfrage-URLs."
+        }
+      ]
+    },
+    {
       "version": "1.6.9",
       "date": "2026-12-16",
       "title": "KinoVault v1.6.9 — Englisch & Feinschliff",
