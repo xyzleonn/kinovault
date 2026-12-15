@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.11] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Rolly auf Englisch:** Englische Fragen, Vorschläge und Folgefragen werden verstanden; Gemini antwortet in der App-Sprache.
+- **Behoben:** Der Vorschlag „Wo kann ich das streamen?“ suchte nach einem falschen Titel.
+
+### 🇬🇧 English
+- **Rolly in English:** English questions, suggestions and follow-ups are understood; Gemini answers in the app language.
+- **Fixed:** The “Where can I stream that?” suggestion searched for the wrong title.
+
+---
+
 ## [1.6.10] — 2026-12-16
 
 ### 🇩🇪 Deutsch
