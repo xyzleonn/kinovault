@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.9",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.6.9 — Englisch & Feinschliff",
+      "summary": "Die App-Oberfläche auf Englisch, weniger Cloud-Schreibzugriffe und viele kleine Korrekturen.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Die App-Oberfläche ist jetzt auf Englisch verfügbar."
+        },
+        {
+          "type": "improvement",
+          "text": "Weniger Cloud-Schreibzugriffe und zuverlässigere Letterboxd-/AniList-Importe."
+        },
+        {
+          "type": "fix",
+          "text": "Sicherheit und viele kleine Fehler verbessert."
+        }
+      ]
+    },
+    {
       "version": "1.6.8",
       "date": "2026-12-16",
       "title": "KinoVault v1.6.8 — Filmabend & Kalender",
