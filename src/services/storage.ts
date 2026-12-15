@@ -148,7 +148,7 @@ export function clearAllEntryNotes(entries: WatchlistEntry[]): {
   const next = entries.map((e) => {
     if (e.notes?.trim()) {
       clearedCount++;
-      return { ...e, notes: undefined };
+      return { ...e, notes: undefined, updatedAt: new Date().toISOString() };
     }
     return e;
   });
@@ -478,6 +478,14 @@ export function saveDeletedIds(map: Record<string, string>): void {
 export function recordDeletedId(id: string): Record<string, string> {
   const current = loadDeletedIds();
   current[id] = new Date().toISOString();
+  saveDeletedIds(current);
+  return current;
+}
+
+export function recordDeletedIds(ids: string[]): Record<string, string> {
+  const current = loadDeletedIds();
+  const now = new Date().toISOString();
+  for (const id of ids) current[id] = now;
   saveDeletedIds(current);
   return current;
 }

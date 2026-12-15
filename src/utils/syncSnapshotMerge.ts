@@ -24,6 +24,20 @@ export interface CloudSyncSnapshot {
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
+/** Liegt in `deletedIds`: Zeitpunkt der letzten Top-4-Änderung (auch „geleert“). */
+export const TOP_FOUR_STAMP_KEY = 'meta:top4';
+
+/** Vom Nutzer leerbare Felder: beim selben Eintrag gilt auch „entfernt“ des neueren Stands. */
+const CLEARABLE_FIELDS = [
+  'userRating',
+  'notes',
+  'watchedAt',
+  'favorite',
+  'currentSeason',
+  'currentEpisodeInSeason',
+  'episodeNumberingMode',
+] as const;
+
 function parseTime(iso?: string): number {
   if (!iso) return 0;
   const ms = Date.parse(iso);
@@ -72,7 +86,7 @@ function mergeTwoEntries(a: WatchlistEntry, b: WatchlistEntry): WatchlistEntry {
   const tb = parseTime(b.updatedAt || b.addedAt);
   const newer = tb > ta ? b : a;
   const older = newer === b ? a : b;
-  return {
+  const merged: WatchlistEntry = {
     ...older,
     ...newer,
     id: a.id,
@@ -85,6 +99,13 @@ function mergeTwoEntries(a: WatchlistEntry, b: WatchlistEntry): WatchlistEntry {
     providers: newer.providers?.length ? newer.providers : older.providers ?? [],
     genres: newer.genres?.length ? newer.genres : older.genres ?? [],
   };
+  // `undefined` fehlt im JSON und würde sonst vom älteren Stand wieder aufgefüllt
+  if (a.id === b.id && ta !== tb) {
+    for (const field of CLEARABLE_FIELDS) {
+      if (newer[field] === undefined) delete merged[field];
+    }
+  }
+  return merged;
 }
 
 export function mergeCloudSnapshots(
@@ -158,6 +179,8 @@ export function mergeCloudSnapshots(
   const listMap = new Map<string, CustomList>();
   for (const list of [...(remote.customLists ?? []), ...(local.customLists ?? [])]) {
     if (!list?.id) continue;
+    const deletedAt = mergedDeleted[list.id];
+    if (deletedAt && parseTime(list.updatedAt) <= parseTime(deletedAt)) continue;
     const existing = listMap.get(list.id);
     if (!existing || parseTime(list.updatedAt) >= parseTime(existing.updatedAt)) {
       listMap.set(list.id, {
@@ -170,8 +193,12 @@ export function mergeCloudSnapshots(
   // 5. Pick Top 4 from newer snapshot (or non-empty fallback)
   const localMs = parseTime(local.updatedAt);
   const remoteMs = parseTime(remote.updatedAt);
+  const localTopStamp = parseTime(local.deletedIds?.[TOP_FOUR_STAMP_KEY]);
+  const remoteTopStamp = parseTime(remote.deletedIds?.[TOP_FOUR_STAMP_KEY]);
   const preferredTop4 =
-    remoteMs > localMs
+    localTopStamp !== remoteTopStamp
+      ? (localTopStamp > remoteTopStamp ? local.topFourIds : remote.topFourIds)
+      : remoteMs > localMs
       ? (remote.topFourIds?.length ? remote.topFourIds : local.topFourIds)
       : (local.topFourIds?.length ? local.topFourIds : remote.topFourIds);
   const topFourIds = (preferredTop4 ?? [])
