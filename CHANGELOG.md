@@ -3,6 +3,22 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.7] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Login-Links abgesichert:** Vor einem Wechsel in einen anderen Account fragt KinoVault jetzt nach.
+- **Missbrauchsschutz:** Neue Accounts und Cloud-Schreibzugriffe sind pro IP begrenzt.
+- **Sicherheits-Header:** Content-Security-Policy, Einbettungsschutz und `nosniff`; API-Antworten werden nie als Seite ausgeführt.
+- **Schnellere Ladezeiten:** Build-Dateien werden dauerhaft im Browser-Cache gehalten.
+
+### 🇬🇧 English
+- **Safer login links:** KinoVault now asks before switching to a different account.
+- **Abuse protection:** New accounts and cloud writes are rate-limited per IP.
+- **Security headers:** Content Security Policy, framing protection and `nosniff`; API responses are never executed as pages.
+- **Faster loading:** Build files are cached permanently by the browser.
+
+---
+
 ## [1.6.6] — 2026-12-16
 
 ### 🇩🇪 Deutsch
