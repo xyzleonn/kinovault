@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Clock, Eye, Play, Plus } from 'lucide-react';
 import type { MediaItem, RatingSource, WatchlistEntry } from '../types/media';
-import { formatCountdown, MEDIA_TYPE_LABELS, WATCH_STATUS_LABELS } from '../utils/formatters';
+import { formatCountdown, getMediaTypeLabel, getWatchStatusLabel } from '../utils/formatters';
+import { getUiLanguage, tr } from '../utils/i18n';
 import { resolveCardRating } from '../utils/ratingsHelper';
 import { computeWatchTimeSummary, formatDurationGerman } from '../utils/watchTime';
 
@@ -122,7 +123,7 @@ export const MediaCard = memo(function MediaCard({
           <img
             ref={imgRef}
             src={item.posterUrl}
-            alt={`Poster von ${item.title}`}
+            alt={tr(`Poster von ${item.title}`, `Poster of ${item.title}`)}
             className={`media-card__poster${imgLoaded ? ' media-card__poster--loaded' : ''}`}
             loading="lazy"
             decoding="async"
@@ -139,7 +140,7 @@ export const MediaCard = memo(function MediaCard({
         ) : (
           <div className="media-card__poster-fallback" aria-hidden="true">
             <strong>{item.title}</strong>
-            <span>{item.year || MEDIA_TYPE_LABELS[item.mediaType]}</span>
+            <span>{item.year || getMediaTypeLabel(item.mediaType, getUiLanguage())}</span>
           </div>
         )}
 
@@ -149,7 +150,7 @@ export const MediaCard = memo(function MediaCard({
               <span className="rank-badge">#{rankNumber}</span>
             )}
             <span className={`type-badge type-badge--${item.mediaType}`}>
-              {MEDIA_TYPE_LABELS[item.mediaType]}
+              {getMediaTypeLabel(item.mediaType, getUiLanguage())}
             </span>
           </div>
           {resolvedRating && (
@@ -169,8 +170,8 @@ export const MediaCard = memo(function MediaCard({
               type="button"
               className="card-fab"
               onClick={() => onOpenDetail(item, true)}
-              aria-label={`Trailer für ${item.title} abspielen`}
-              title="Trailer-Preview starten"
+              aria-label={tr(`Trailer für ${item.title} abspielen`, `Play trailer for ${item.title}`)}
+              title={tr('Trailer-Preview starten', 'Start trailer preview')}
             >
               <Play size={12} fill="currentColor" />
               Trailer
@@ -185,8 +186,8 @@ export const MediaCard = memo(function MediaCard({
                 type="button"
                 className="card-fab"
                 onClick={() => onQuickAdd(item)}
-                aria-label={`${item.title} zur Watchlist hinzufügen`}
-                title="Auf Watchlist"
+                aria-label={tr(`${item.title} zur Watchlist hinzufügen`, `Add ${item.title} to watchlist`)}
+                title={tr('Auf Watchlist', 'Add to watchlist')}
               >
                 <Plus size={13} />
               </button>
@@ -198,10 +199,10 @@ export const MediaCard = memo(function MediaCard({
               onClick={() => onToggleWatched(item)}
               aria-label={
                 isWatched
-                  ? `${item.title} als ungesehen markieren`
-                  : `${item.title} als gesehen markieren`
+                  ? tr(`${item.title} als ungesehen markieren`, `Mark ${item.title} as unwatched`)
+                  : tr(`${item.title} als gesehen markieren`, `Mark ${item.title} as watched`)
               }
-              title={isWatched ? 'Als gesehen markiert' : 'Als gesehen markieren'}
+              title={isWatched ? tr('Als gesehen markiert', 'Marked as watched') : tr('Als gesehen markieren', 'Mark as watched')}
             >
               {isWatched ? <Check size={13} strokeWidth={2.8} /> : <Eye size={13} />}
             </button>
@@ -226,17 +227,17 @@ export const MediaCard = memo(function MediaCard({
             <>
               <span>·</span>
               <span style={{ color: isWatched ? 'var(--accent)' : 'var(--text-secondary)', fontWeight: 600 }}>
-                {WATCH_STATUS_LABELS[entry.watchStatus]}
+                {getWatchStatusLabel(entry.watchStatus, getUiLanguage())}
               </span>
             </>
           )}
           {entry?.syncedFromLetterboxd && (
-            <span title="Mit Letterboxd synchronisiert" style={{ color: '#00e054', fontWeight: 700 }}>
+            <span title={tr('Mit Letterboxd synchronisiert', 'Synced with Letterboxd')} style={{ color: '#00e054', fontWeight: 700 }}>
               LB
             </span>
           )}
           {entry?.syncedFromAniList && (
-            <span title="Mit AniList synchronisiert" style={{ color: '#a78bfa', fontWeight: 700 }}>
+            <span title={tr('Mit AniList synchronisiert', 'Synced with AniList')} style={{ color: '#a78bfa', fontWeight: 700 }}>
               AL
             </span>
           )}
@@ -246,8 +247,8 @@ export const MediaCard = memo(function MediaCard({
                 type="button"
                 className="rank-move-btn"
                 onClick={() => onMoveRank(-1)}
-                title="Nach oben"
-                aria-label="In Liste nach oben verschieben"
+                title={tr('Nach oben', 'Move up')}
+                aria-label={tr('In Liste nach oben verschieben', 'Move up in list')}
               >
                 <ArrowUp size={11} />
               </button>
@@ -255,8 +256,8 @@ export const MediaCard = memo(function MediaCard({
                 type="button"
                 className="rank-move-btn"
                 onClick={() => onMoveRank(1)}
-                title="Nach unten"
-                aria-label="In Liste nach unten verschieben"
+                title={tr('Nach unten', 'Move down')}
+                aria-label={tr('In Liste nach unten verschieben', 'Move down in list')}
               >
                 <ArrowDown size={11} />
               </button>
@@ -291,16 +292,19 @@ export const MediaCard = memo(function MediaCard({
                     {watchTime.watchedTotalEpisodes > 0 &&
                     watchTime.totalSeasons > 1 &&
                     entry.episodeNumberingMode !== 'absolute'
-                      ? `S${watchTime.displaySeason}·F${watchTime.displayEpisodeInSeason}`
-                      : `Folge ${watchTime.watchedTotalEpisodes}`}
+                      ? `S${watchTime.displaySeason}·${tr('F', 'E')}${watchTime.displayEpisodeInSeason}`
+                      : `${tr('Folge', 'Episode')} ${watchTime.watchedTotalEpisodes}`}
                     {watchTime.totalEpisodes ? ` / ${watchTime.totalEpisodes}` : ''}
                   </span>
                   {watchTime.remainingMinutes !== null && !watchTime.isFinished ? (
-                    <span className="ep-remaining" title="Restzeit bis zum Finale">
-                      noch {formatDurationGerman(watchTime.remainingMinutes, true)}
+                    <span className="ep-remaining" title={tr('Restzeit bis zum Finale', 'Time left until the finale')}>
+                      {tr(
+                        `noch ${formatDurationGerman(watchTime.remainingMinutes, true)}`,
+                        `${formatDurationGerman(watchTime.remainingMinutes, true)} left`,
+                      )}
                     </span>
                   ) : watchTime.isFinished ? (
-                    <span className="ep-remaining ep-remaining--done">Fertig ✓</span>
+                    <span className="ep-remaining ep-remaining--done">{tr('Fertig ✓', 'Done ✓')}</span>
                   ) : null}
                 </div>
                 <div className="ep-bar">
@@ -322,8 +326,8 @@ export const MediaCard = memo(function MediaCard({
                     type="button"
                     className="ep-plus-btn"
                     onClick={() => onIncrementEpisode(entry.id)}
-                    aria-label={`Nächste Folge von ${entry.title} als gesehen markieren`}
-                    title="Nächste Folge gesehen (+1)"
+                    aria-label={tr(`Nächste Folge von ${entry.title} als gesehen markieren`, `Mark next episode of ${entry.title} as watched`)}
+                    title={tr('Nächste Folge gesehen (+1)', 'Watched next episode (+1)')}
                   >
                     +1
                   </button>
@@ -335,15 +339,15 @@ export const MediaCard = memo(function MediaCard({
           watchTime &&
           watchTime.totalMinutes !== null &&
           !(entry && (entry.watchStatus === 'watching' || watchTime.watchedTotalEpisodes > 0)) && (
-            <div className="card-runtime-pill" title="Gesamtdauer ab Staffel 1, Folge 1">
+            <div className="card-runtime-pill" title={tr('Gesamtdauer ab Staffel 1, Folge 1', 'Total runtime from season 1, episode 1')}>
               <Clock size={11} />
-              <span>{formatDurationGerman(watchTime.totalMinutes, true)} gesamt</span>
+              <span>{formatDurationGerman(watchTime.totalMinutes, true)} {tr('gesamt', 'total')}</span>
               {watchTime.totalEpisodes ? <span>· {watchTime.totalEpisodes} Ep.</span> : null}
             </div>
           )}
 
         {visibleProviders.length > 0 && (
-          <div className="provider-row" aria-label="Streaming-Anbieter">
+          <div className="provider-row" aria-label={tr('Streaming-Anbieter', 'Streaming providers')}>
             {visibleProviders.map((provider) => {
               const isFree = provider.accessType === 'free' || provider.accessType === 'ads';
               const isOwned =
@@ -356,11 +360,11 @@ export const MediaCard = memo(function MediaCard({
                   }`}
                   title={`${provider.name}${
                     provider.accessType === 'free'
-                      ? ' (Kostenlos / Mediathek)'
+                      ? tr(' (Kostenlos / Mediathek)', ' (Free / broadcaster library)')
                       : provider.accessType === 'ads'
-                        ? ' (Kostenlos mit Werbung)'
+                        ? tr(' (Kostenlos mit Werbung)', ' (Free with ads)')
                         : isOwned
-                          ? ' (In deinem Abo)'
+                          ? tr(' (In deinem Abo)', ' (In your subscription)')
                           : ''
                   }`}
                 >

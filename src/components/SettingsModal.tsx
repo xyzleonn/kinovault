@@ -39,7 +39,7 @@ import { AppSwitch } from './AppCheckbox';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import { SEASONAL_THEME_OPTIONS } from '../utils/seasons';
 import { formatGermanDate } from '../utils/formatters';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 import { GITHUB_REPO } from '../data/changelog';
 import type { UpdaterStatus } from '../hooks/useAppUpdater';
 
@@ -163,7 +163,7 @@ export function SettingsModal({
     const cleaned = tmdbKeyDraft.trim();
     onUpdateSettings({ tmdbApiKey: cleaned });
     if (!cleaned) {
-      setTmdbTestState({ ok: true, message: 'TMDB-Key entfernt (kostenloser Live-Modus aktiv).' });
+      setTmdbTestState({ ok: true, message: tr('TMDB-Key entfernt (kostenloser Live-Modus aktiv).', 'TMDB key removed (free live mode active).') });
       return;
     }
     setTesting(true);
@@ -176,7 +176,7 @@ export function SettingsModal({
     const cleaned = omdbKeyDraft.trim();
     onUpdateSettings({ omdbApiKey: cleaned });
     if (!cleaned) {
-      setOmdbTestState({ ok: true, message: 'OMDb-Key entfernt (Wikidata/Letterboxd-Modus aktiv).' });
+      setOmdbTestState({ ok: true, message: tr('OMDb-Key entfernt (Wikidata/Letterboxd-Modus aktiv).', 'OMDb key removed (Wikidata/Letterboxd mode active).') });
       return;
     }
     setTestingOmdb(true);
@@ -189,7 +189,7 @@ export function SettingsModal({
     const cleaned = geminiKeyDraft.trim();
     onUpdateSettings({ geminiApiKey: cleaned });
     if (!cleaned) {
-      setGeminiTestState({ ok: true, message: 'Gemini-Key entfernt (Rolly nutzt lokalen Smart-Modus).' });
+      setGeminiTestState({ ok: true, message: tr('Gemini-Key entfernt (Rolly nutzt lokalen Smart-Modus).', 'Gemini key removed (Rolly uses local smart mode).') });
       return;
     }
     setTestingGemini(true);
@@ -274,8 +274,7 @@ export function SettingsModal({
         <div className="panel-box">
           <h2>{tx(settings.language, 'Deine Streaming-Abos', 'Your Streaming Subscriptions')}</h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Wähle deine aktiven Abos aus – KinoVault hebt Titel hervor, die du sofort streamen kannst,
-            und erlaubt dir direkt danach zu filtern.
+            {tr('Wähle deine aktiven Abos aus – KinoVault hebt Titel hervor, die du sofort streamen kannst, und erlaubt dir direkt danach zu filtern.', 'Select your active subscriptions – KinoVault highlights titles you can stream right away and lets you filter by them.')}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
             {SUBSCRIPTION_OPTIONS.map((sub) => {
@@ -302,44 +301,42 @@ export function SettingsModal({
           <div className="settings-toggle-row">
             <div style={{ minWidth: 0 }}>
               <h2 style={{ marginBottom: '0.25rem' }}>
-                <Sparkles size={15} /> Rolly AI-Assistent
+                <Sparkles size={15} /> {tr('Rolly AI-Assistent', 'Rolly AI Assistant')}
                 <span
                   className={`settings-status-pill ${
                     settings.mascotEnabled ? 'settings-status-pill--on' : ''
                   }`}
                 >
-                  {settings.mascotEnabled ? 'Aktiv' : 'Deaktiviert'}
+                  {settings.mascotEnabled ? tr('Aktiv', 'Active') : tr('Deaktiviert', 'Disabled')}
                 </span>
               </h2>
               <p className="settings-toggle-desc">
-                Schwebender KI-Filmberater unten rechts inkl. Schnellsuche (<code>⌘K</code>). Wenn
-                deaktiviert, werden Button und Tastenkürzel komplett ausgeschaltet.
+                {tr('Schwebender KI-Filmberater unten rechts inkl. Schnellsuche', 'Floating AI movie advisor in the bottom right, incl. quick search')} (<code>⌘K</code>). {tr('Wenn deaktiviert, werden Button und Tastenkürzel komplett ausgeschaltet.', 'When disabled, the button and shortcut are turned off completely.')}
               </p>
             </div>
             <AppSwitch
               checked={settings.mascotEnabled}
               onChange={(v) => onUpdateSettings({ mascotEnabled: v })}
-              ariaLabel="Rolly AI-Assistent aktivieren oder deaktivieren"
+              ariaLabel={tr('Rolly AI-Assistent aktivieren oder deaktivieren', 'Enable or disable the Rolly AI assistant')}
             />
           </div>
 
           {settings.mascotEnabled && (
             <div className="settings-subpanel">
               <div className="settings-subpanel__label">
-                <KeyRound size={13} /> Optionaler Gemini API-Key (Rolly AI Boost)
+                <KeyRound size={13} /> {tr('Optionaler Gemini API-Key (Rolly AI Boost)', 'Optional Gemini API key (Rolly AI Boost)')}
               </div>
               <p style={{ margin: '0 0 0.65rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                Rolly läuft bereits kostenlos live über Letterboxd, AniList &amp; deine Watchlist. Mit
-                einem{' '}
+                {tr('Rolly läuft bereits kostenlos live über Letterboxd, AniList & deine Watchlist. Mit einem', 'Rolly already runs live for free using Letterboxd, AniList & your watchlist. With a')}{' '}
                 <a
                   href="https://aistudio.google.com/apikey"
                   target="_blank"
                   rel="noreferrer"
                   style={{ color: 'var(--accent)', textDecoration: 'underline' }}
                 >
-                  Gemini API-Key <ExternalLink size={11} style={{ display: 'inline' }} />
+                  {tr('Gemini API-Key', 'Gemini API key')} <ExternalLink size={11} style={{ display: 'inline' }} />
                 </a>{' '}
-                nutzt Rolly zusätzlich <strong>Gemini 4 Hydrogen</strong>.
+                {tr('nutzt Rolly zusätzlich', 'Rolly also uses')} <strong>Gemini 4 Hydrogen</strong>.
               </p>
               <div className="input-action-row">
                 <input
@@ -356,7 +353,7 @@ export function SettingsModal({
                   disabled={testingGemini}
                   onClick={handleSaveGemini}
                 >
-                  {testingGemini ? 'Prüfe…' : 'Speichern & testen'}
+                  {testingGemini ? tr('Prüfe…', 'Checking…') : tr('Speichern & testen', 'Save & test')}
                 </button>
               </div>
               {geminiTestState && (
@@ -374,15 +371,14 @@ export function SettingsModal({
         {/* Preferred Rating Source */}
         <div className="panel-box">
           <h2>
-            <Star size={15} /> Standard-Bewertungsquelle
+            <Star size={15} /> {tr('Standard-Bewertungsquelle', 'Default rating source')}
           </h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Wähle aus, welche Bewertungsquelle standardmäßig auf allen Karten angezeigt und zum Sortieren
-            verwendet wird. Im Detail-Modal siehst du immer alle Quellen im Vergleich.
+            {tr('Wähle aus, welche Bewertungsquelle standardmäßig auf allen Karten angezeigt und zum Sortieren verwendet wird. Im Detail-Modal siehst du immer alle Quellen im Vergleich.', 'Choose which rating source is shown on all cards by default and used for sorting. The detail view always compares all sources.')}
           </p>
           <AppSelect
             fullWidth
-            ariaLabel="Standard-Bewertungsquelle"
+            ariaLabel={tr('Standard-Bewertungsquelle', 'Default rating source')}
             value={settings.preferredRatingSource}
             onChange={(v) => onUpdateSettings({ preferredRatingSource: v as RatingSource })}
             options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
@@ -402,11 +398,11 @@ export function SettingsModal({
                 value={settings.region}
                 onChange={(v) => onUpdateSettings({ region: v as WatchRegion })}
                 options={[
-                  { value: 'DE', label: 'Deutschland (DE)' },
-                  { value: 'AT', label: 'Österreich (AT)' },
-                  { value: 'CH', label: 'Schweiz (CH)' },
+                  { value: 'DE', label: tr('Deutschland (DE)', 'Germany (DE)') },
+                  { value: 'AT', label: tr('Österreich (AT)', 'Austria (AT)') },
+                  { value: 'CH', label: tr('Schweiz (CH)', 'Switzerland (CH)') },
                   { value: 'US', label: 'USA (US)' },
-                  { value: 'GB', label: 'Großbritannien (GB)' },
+                  { value: 'GB', label: tr('Großbritannien (GB)', 'United Kingdom (GB)') },
                 ]}
               />
             </div>
@@ -468,11 +464,11 @@ export function SettingsModal({
           </h2>
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="settings-season">Saison-Theme</label>
+              <label htmlFor="settings-season">{tr('Saison-Theme', 'Seasonal theme')}</label>
               <AppSelect
                 id="settings-season"
                 fullWidth
-                ariaLabel="Saison-Theme"
+                ariaLabel={tr('Saison-Theme', 'Seasonal theme')}
                 value={settings.seasonalThemeEnabled ? settings.seasonalTheme : 'off'}
                 onChange={(v) => {
                   const val = v as SeasonalThemeId;
@@ -486,11 +482,11 @@ export function SettingsModal({
             </div>
 
             <div className="setting-switch-row">
-              <span>Dezente Saison-Partikel (Schnee / Blüten / Blätter)</span>
+              <span>{tr('Dezente Saison-Partikel (Schnee / Blüten / Blätter)', 'Subtle seasonal particles (snow / blossoms / leaves)')}</span>
               <AppSwitch
                 checked={settings.seasonalParticles}
                 onChange={(v) => onUpdateSettings({ seasonalParticles: v })}
-                ariaLabel="Dezente Saison-Partikel aktivieren oder deaktivieren"
+                ariaLabel={tr('Dezente Saison-Partikel aktivieren oder deaktivieren', 'Enable or disable subtle seasonal particles')}
               />
             </div>
           </div>
@@ -499,33 +495,31 @@ export function SettingsModal({
         {/* Optional TMDB API Key */}
         <div className="panel-box">
           <h2>
-            <KeyRound size={15} /> TMDB API-Key (Optional für Live-Streaming-Anbieter)
+            <KeyRound size={15} /> {tr('TMDB API-Key (Optional für Live-Streaming-Anbieter)', 'TMDB API key (optional, for live streaming providers)')}
           </h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Anime (AniList), Serien (TVMaze) und Filme (iTunes) laufen bereits komplett ohne Key. Mit
-            einem kostenlosen{' '}
+            {tr('Anime (AniList), Serien (TVMaze) und Filme (iTunes) laufen bereits komplett ohne Key. Mit einem kostenlosen', 'Anime (AniList), series (TVMaze) and movies (iTunes) already work entirely without a key. With a free')}{' '}
             <a
               href="https://www.themoviedb.org/settings/api"
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--accent)', textDecoration: 'underline' }}
             >
-              TMDB API-Key / Read Access Token <ExternalLink size={12} style={{ display: 'inline' }} />
+              {tr('TMDB API-Key / Read Access Token', 'TMDB API key / read access token')} <ExternalLink size={12} style={{ display: 'inline' }} />
             </a>{' '}
-            schaltest du zusätzlich tagesaktuelle JustWatch-Anbieter für Deutschland, offizielle Trailer
-            und alle weltweiten Kinostarts frei.
+            {tr('schaltest du zusätzlich tagesaktuelle JustWatch-Anbieter für Deutschland, offizielle Trailer und alle weltweiten Kinostarts frei.', 'you also unlock up-to-date JustWatch providers for Germany, official trailers and all worldwide cinema releases.')}
           </p>
           <div className="input-action-row">
             <input
               type="password"
               className="input"
               style={{ flex: 1 }}
-              placeholder="TMDB v3 API-Key oder v4 Read Access Token"
+              placeholder={tr('TMDB v3 API-Key oder v4 Read Access Token', 'TMDB v3 API key or v4 read access token')}
               value={tmdbKeyDraft}
               onChange={(e) => setTmdbKeyDraft(e.target.value)}
             />
             <button type="button" className="btn btn--primary" disabled={testing} onClick={handleSaveTmdb}>
-              {testing ? 'Prüfe…' : 'Speichern & testen'}
+              {testing ? tr('Prüfe…', 'Checking…') : tr('Speichern & testen', 'Save & test')}
             </button>
           </div>
           {tmdbTestState && (
@@ -541,28 +535,26 @@ export function SettingsModal({
         {/* Optional OMDb API Key */}
         <div className="panel-box">
           <h2>
-            <KeyRound size={15} /> OMDb API-Key (Optional für Live-IMDb &amp; Rotten Tomatoes)
+            <KeyRound size={15} /> {tr('OMDb API-Key (Optional für Live-IMDb & Rotten Tomatoes)', 'OMDb API key (optional, for live IMDb & Rotten Tomatoes)')}
           </h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Letterboxd, Wikidata &amp; Wikipedia liefern bereits viele IMDb-, Rotten-Tomatoes-,
-            Metacritic- &amp; Box-Office-Werte kostenlos. Mit einem kostenlosen{' '}
+            {tr('Letterboxd, Wikidata & Wikipedia liefern bereits viele IMDb-, Rotten-Tomatoes-, Metacritic- & Box-Office-Werte kostenlos. Mit einem kostenlosen', 'Letterboxd, Wikidata & Wikipedia already provide many IMDb, Rotten Tomatoes, Metacritic & box office values for free. With a free')}{' '}
             <a
               href="https://www.omdbapi.com/apikey.aspx"
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--accent)', textDecoration: 'underline' }}
             >
-              OMDb API-Key <ExternalLink size={12} style={{ display: 'inline' }} />
+              {tr('OMDb API-Key', 'OMDb API key')} <ExternalLink size={12} style={{ display: 'inline' }} />
             </a>{' '}
-            (1.000 Abfragen/Tag) erhältst du zusätzlich tagesaktuelle IMDb-, RT-, Metacritic-, FSK- &amp;
-            Award-Daten auch für brandneue Releases.
+            {tr('(1.000 Abfragen/Tag) erhältst du zusätzlich tagesaktuelle IMDb-, RT-, Metacritic-, FSK- & Award-Daten auch für brandneue Releases.', '(1,000 requests/day) you also get up-to-date IMDb, RT, Metacritic, age rating & award data, even for brand-new releases.')}
           </p>
           <div className="input-action-row">
             <input
               type="password"
               className="input"
               style={{ flex: 1 }}
-              placeholder="OMDb API-Key (z. B. a1b2c3d4)"
+              placeholder={tr('OMDb API-Key (z. B. a1b2c3d4)', 'OMDb API key (e.g. a1b2c3d4)')}
               value={omdbKeyDraft}
               onChange={(e) => setOmdbKeyDraft(e.target.value)}
             />
@@ -572,7 +564,7 @@ export function SettingsModal({
               disabled={testingOmdb}
               onClick={handleSaveOmdb}
             >
-              {testingOmdb ? 'Prüfe…' : 'Speichern & testen'}
+              {testingOmdb ? tr('Prüfe…', 'Checking…') : tr('Speichern & testen', 'Save & test')}
             </button>
           </div>
           {omdbTestState && (
@@ -588,12 +580,11 @@ export function SettingsModal({
         {/* Cloud Sync & Account Token */}
         <div className="panel-box">
           <h2>
-            <Smartphone size={15} /> Account &amp; Cloud-Sync (Handy, Desktop &amp; Browser)
+            <Smartphone size={15} /> {tr('Account & Cloud-Sync (Handy, Desktop & Browser)', 'Account & cloud sync (phone, desktop & browser)')}
           </h2>
           <p style={{ margin: '0 0 0.8rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Deine Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 &amp; Listen sind über dein
-            persönliches User-Token automatisch auf{' '}
-            <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong> synchronisiert.
+            {tr('Deine Watchlist, Bewertungen, Folgen-Fortschritt, Top 4 & Listen sind über dein persönliches User-Token automatisch auf', 'Your watchlist, ratings, episode progress, Top 4 & lists are automatically synced via your personal user token to')}{' '}
+            <strong>{effectiveSyncUrl.replace(/^https?:\/\//, '')}</strong>{tr(' synchronisiert.', '.')}
           </p>
 
           <div
@@ -613,11 +604,12 @@ export function SettingsModal({
               <User size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-                  {accountLabel || 'Aktiver User-Token Account'}
+                  {accountLabel || tr('Aktiver User-Token Account', 'Active user token account')}
                 </div>
                 {settings.cloudSyncLastAt && (
                   <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                    Zuletzt synchronisiert: {formatGermanDate(settings.cloudSyncLastAt)}
+                    {tr('Zuletzt synchronisiert:', 'Last synced:')}{' '}
+                    {formatGermanDate(settings.cloudSyncLastAt)}
                   </div>
                 )}
               </div>
@@ -633,15 +625,15 @@ export function SettingsModal({
                   setCloudMsg(null);
                   try {
                     await onCloudSyncNow?.();
-                    setCloudMsg('Cloud-Sync erfolgreich abgeschlossen ✓');
+                    setCloudMsg(tr('Cloud-Sync erfolgreich abgeschlossen ✓', 'Cloud sync completed successfully ✓'));
                   } catch (err) {
-                    setCloudMsg(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
+                    setCloudMsg(err instanceof Error ? err.message : tr('Sync fehlgeschlagen.', 'Sync failed.'));
                   } finally {
                     setCloudBusy(false);
                   }
                 }}
               >
-                <RefreshCw size={13} className={cloudBusy ? 'spin' : ''} /> Jetzt syncen
+                <RefreshCw size={13} className={cloudBusy ? 'spin' : ''} /> {tr('Jetzt syncen', 'Sync now')}
               </button>
               {onOpenAccountModal && (
                 <button
@@ -652,18 +644,18 @@ export function SettingsModal({
                     onOpenAccountModal();
                   }}
                 >
-                  <Cloud size={13} /> Account &amp; Token verwalten →
+                  <Cloud size={13} /> {tr('Account & Token verwalten →', 'Manage account & token →')}
                 </button>
               )}
             </div>
           </div>
 
           <div className="setting-switch-row" style={{ marginTop: '0.7rem', fontSize: '0.8rem' }}>
-            <span>Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren</span>
+            <span>{tr('Optionale API-Keys (TMDB / OMDb / Gemini) ebenfalls in die Cloud synchronisieren', 'Also sync optional API keys (TMDB / OMDb / Gemini) to the cloud')}</span>
             <AppSwitch
               checked={settings.cloudSyncIncludeApiKeys}
               onChange={(v) => onUpdateSettings({ cloudSyncIncludeApiKeys: v })}
-              ariaLabel="Optionale API-Keys in die Cloud synchronisieren"
+              ariaLabel={tr('Optionale API-Keys in die Cloud synchronisieren', 'Sync optional API keys to the cloud')}
             />
           </div>
 
@@ -675,33 +667,33 @@ export function SettingsModal({
         {/* macOS Desktop & Auto-Backup */}
         <div className="panel-box">
           <h2>
-            <Laptop size={15} /> macOS Desktop-Funktionen &amp; Auto-Backup
+            <Laptop size={15} /> {tr('macOS Desktop-Funktionen & Auto-Backup', 'macOS desktop features & auto backup')}
           </h2>
           <div className="form-grid">
             <div className="setting-switch-row">
-              <span>Menüleisten-Widget anzeigen (+1 Folge, Nächste Releases, Quick Roll)</span>
+              <span>{tr('Menüleisten-Widget anzeigen (+1 Folge, Nächste Releases, Quick Roll)', 'Show menu bar widget (+1 episode, upcoming releases, Quick Roll)')}</span>
               <AppSwitch
                 checked={settings.desktopTrayEnabled}
                 onChange={(v) => onUpdateSettings({ desktopTrayEnabled: v })}
-                ariaLabel="Menüleisten-Widget anzeigen"
+                ariaLabel={tr('Menüleisten-Widget anzeigen', 'Show menu bar widget')}
               />
             </div>
 
             <div className="setting-switch-row">
-              <span>Native macOS-Benachrichtigungen für heutige Releases &amp; neue Folgen</span>
+              <span>{tr('Native macOS-Benachrichtigungen für heutige Releases & neue Folgen', 'Native macOS notifications for today’s releases & new episodes')}</span>
               <AppSwitch
                 checked={settings.desktopNotificationsEnabled}
                 onChange={(v) => onUpdateSettings({ desktopNotificationsEnabled: v })}
-                ariaLabel="Native macOS-Benachrichtigungen aktivieren"
+                ariaLabel={tr('Native macOS-Benachrichtigungen aktivieren', 'Enable native macOS notifications')}
               />
             </div>
 
             <div className="setting-switch-row">
-              <span>Globales Rolly-Shortcut (⌥Space / ⌘⇧K) aus jeder App heraus</span>
+              <span>{tr('Globales Rolly-Shortcut (⌥Space / ⌘⇧K) aus jeder App heraus', 'Global Rolly shortcut (⌥Space / ⌘⇧K) from any app')}</span>
               <AppSwitch
                 checked={settings.globalRollyShortcutEnabled}
                 onChange={(v) => onUpdateSettings({ globalRollyShortcutEnabled: v })}
-                ariaLabel="Globales Rolly-Shortcut aktivieren"
+                ariaLabel={tr('Globales Rolly-Shortcut aktivieren', 'Enable global Rolly shortcut')}
               />
             </div>
 
@@ -720,15 +712,15 @@ export function SettingsModal({
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                   Auto-Backup:{' '}
                   {desktopBackupInfo?.exists && desktopBackupInfo.updatedAt
-                    ? `Aktiv (${formatGermanDate(desktopBackupInfo.updatedAt)})`
-                    : 'Wird automatisch unter Application Support gesichert'}
+                    ? `${tr('Aktiv', 'Active')} (${formatGermanDate(desktopBackupInfo.updatedAt)})`
+                    : tr('Wird automatisch unter Application Support gesichert', 'Saved automatically to Application Support')}
                 </span>
                 <button
                   type="button"
                   className="btn btn--sm"
                   onClick={() => void desktopBridge.revealBackupInFinder?.()}
                 >
-                  <FolderOpen size={13} /> Im Finder zeigen
+                  <FolderOpen size={13} /> {tr('Im Finder zeigen', 'Show in Finder')}
                 </button>
               </div>
             )}
@@ -738,7 +730,7 @@ export function SettingsModal({
         {/* App Updates & Version */}
         <div className="panel-box">
           <h2>
-            <Sparkles size={15} /> App-Updates &amp; Version
+            <Sparkles size={15} /> {tr('App-Updates & Version', 'App updates & version')}
           </h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.6rem' }}>
             <span className="update-ver-pill update-ver-pill--new">v{appVersion}</span>
@@ -757,11 +749,11 @@ export function SettingsModal({
           </div>
 
           <div className="setting-switch-row" style={{ marginBottom: '0.75rem' }}>
-            <span>Automatisch beim App-Start nach neuen Versionen &amp; Fixes suchen</span>
+            <span>{tr('Automatisch beim App-Start nach neuen Versionen & Fixes suchen', 'Check for new versions & fixes automatically on app start')}</span>
             <AppSwitch
               checked={settings.autoCheckUpdates}
               onChange={(v) => onUpdateSettings({ autoCheckUpdates: v })}
-              ariaLabel="Automatisch beim App-Start nach Updates suchen"
+              ariaLabel={tr('Automatisch beim App-Start nach Updates suchen', 'Check for updates automatically on app start')}
             />
           </div>
 
@@ -774,7 +766,7 @@ export function SettingsModal({
                 onClick={onCheckUpdates}
               >
                 <RefreshCw size={14} className={updaterStatus === 'checking' ? 'spin-icon' : ''} />
-                {updaterStatus === 'checking' ? 'Prüfe…' : 'Jetzt nach Updates suchen'}
+                {updaterStatus === 'checking' ? tr('Prüfe…', 'Checking…') : tr('Jetzt nach Updates suchen', 'Check for updates now')}
               </button>
             )}
             {availableUpdateVersion && onOpenUpdateModal && (
@@ -783,7 +775,7 @@ export function SettingsModal({
                 className="btn btn--sm"
                 onClick={onOpenUpdateModal}
               >
-                <Sparkles size={14} color="var(--accent)" /> Update v{availableUpdateVersion} öffnen
+                <Sparkles size={14} color="var(--accent)" /> {tr('Update', 'Open update')} v{availableUpdateVersion}{tr(' öffnen', '')}
               </button>
             )}
             {onOpenChangelog && (
@@ -792,16 +784,16 @@ export function SettingsModal({
                 className="btn btn--sm"
                 onClick={onOpenChangelog}
               >
-                Was ist neu (Changelog)
+                {tr('Was ist neu (Changelog)', 'What\'s new (changelog)')}
               </button>
             )}
           </div>
 
           {updaterStatus === 'up_to_date' && (
             <div className="alert alert--success" style={{ marginTop: '0.65rem' }}>
-              Du nutzt bereits die aktuellste Version (v{appVersion}) ✓
+              {tr('Du nutzt bereits die aktuellste Version', 'You are already on the latest version')} (v{appVersion}) ✓
               {lastCheckedAt
-                ? ` · Geprüft ${new Date(lastCheckedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
+                ? ` · ${tr('Geprüft', 'Checked')} ${new Date(lastCheckedAt).toLocaleTimeString(tr('de-DE', 'en-GB'), { hour: '2-digit', minute: '2-digit' })}${tr(' Uhr', '')}`
                 : ''}
             </div>
           )}
@@ -814,11 +806,12 @@ export function SettingsModal({
 
         {/* Local Backup */}
         <div className="panel-box">
-          <h2>Lokales Backup (JSON)</h2>
+          <h2>{tr('Lokales Backup (JSON)', 'Local backup (JSON)')}</h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Alle Daten werden lokal in deinem Browser gespeichert ({entries.length} Einträge,{' '}
-            {customLists.length} Listen). Exportiere jederzeit ein Backup oder stelle es auf einem
-            anderen Gerät wieder her.
+            {tr(
+              `Alle Daten werden lokal in deinem Browser gespeichert (${entries.length} Einträge, ${customLists.length} Listen). Exportiere jederzeit ein Backup oder stelle es auf einem anderen Gerät wieder her.`,
+              `All data is stored locally in your browser (${entries.length} entries, ${customLists.length} lists). Export a backup at any time or restore it on another device.`,
+            )}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
             <button
@@ -826,7 +819,7 @@ export function SettingsModal({
               className="btn btn--sm"
               onClick={() => exportBackupJson(entries, settings, customLists, topFourIds)}
             >
-              <Download size={14} /> JSON-Backup exportieren
+              <Download size={14} /> {tr('JSON-Backup exportieren', 'Export JSON backup')}
             </button>
             <input
               ref={importRef}
@@ -841,9 +834,9 @@ export function SettingsModal({
                   const { entries: restored, customLists: restoredLists, topFourIds: restoredTop4 } =
                     parseBackupJson(text);
                   onRestoreBackup(restored, restoredLists, restoredTop4);
-                  setBackupMsg(`${restored.length} Einträge aus Backup wiederhergestellt.`);
+                  setBackupMsg(tr(`${restored.length} Einträge aus Backup wiederhergestellt.`, `Restored ${restored.length} entries from backup.`));
                 } catch (err) {
-                  setBackupMsg(err instanceof Error ? err.message : 'Backup ungültig.');
+                  setBackupMsg(err instanceof Error ? err.message : tr('Backup ungültig.', 'Invalid backup.'));
                 }
                 e.target.value = '';
               }}
@@ -853,7 +846,7 @@ export function SettingsModal({
               className="btn btn--sm"
               onClick={() => importRef.current?.click()}
             >
-              <Upload size={14} /> JSON-Backup importieren
+              <Upload size={14} /> {tr('JSON-Backup importieren', 'Import JSON backup')}
             </button>
             {onDedupeLibrary && (
               <button
@@ -863,12 +856,15 @@ export function SettingsModal({
                   const removed = onDedupeLibrary();
                   setBackupMsg(
                     removed > 0
-                      ? `${removed} Duplikat${removed === 1 ? '' : 'e'} zusammengeführt.`
-                      : 'Keine Duplikate in deiner Bibliothek gefunden ✓',
+                      ? tr(
+                          `${removed} Duplikat${removed === 1 ? '' : 'e'} zusammengeführt.`,
+                          `Merged ${removed} duplicate${removed === 1 ? '' : 's'}.`,
+                        )
+                      : tr('Keine Duplikate in deiner Bibliothek gefunden ✓', 'No duplicates found in your library ✓'),
                   );
                 }}
               >
-                <Sparkles size={14} /> Duplikate prüfen &amp; bereinigen
+                <Sparkles size={14} /> {tr('Duplikate prüfen & bereinigen', 'Find & merge duplicates')}
               </button>
             )}
           </div>
@@ -893,7 +889,7 @@ export function SettingsModal({
                   marginBottom: '0.5rem',
                 }}
               >
-                BIBLIOTHEK AUFRÄUMEN
+                {tr('BIBLIOTHEK AUFRÄUMEN', 'CLEAN UP LIBRARY')}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {onKeepOnlyLetterboxd && (
@@ -903,11 +899,14 @@ export function SettingsModal({
                     onClick={() => {
                       const res = onKeepOnlyLetterboxd();
                       setBackupMsg(
-                        `Bereinigt: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt.`,
+                        tr(
+                          `Bereinigt: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt.`,
+                          `Cleaned up: removed ${res.removedCount} demo/test entries & ${res.clearedNotesCount} reviews.`,
+                        ),
                       );
                     }}
                   >
-                    Nur Letterboxd-Daten behalten
+                    {tr('Nur Letterboxd-Daten behalten', 'Keep only Letterboxd data')}
                   </button>
                 )}
                 {onClearAllNotes && (
@@ -918,12 +917,12 @@ export function SettingsModal({
                       const cleared = onClearAllNotes();
                       setBackupMsg(
                         cleared > 0
-                          ? `${cleared} Reviews / Notizen geleert ✓`
-                          : 'Keine Reviews oder Notizen vorhanden ✓',
+                          ? tr(`${cleared} Reviews / Notizen geleert ✓`, `Cleared ${cleared} reviews / notes ✓`)
+                          : tr('Keine Reviews oder Notizen vorhanden ✓', 'No reviews or notes found ✓'),
                       );
                     }}
                   >
-                    Alle Reviews / Notizen leeren
+                    {tr('Alle Reviews / Notizen leeren', 'Clear all reviews / notes')}
                   </button>
                 )}
                 {onResetLibrary && !confirmReset && (
@@ -932,7 +931,7 @@ export function SettingsModal({
                     className="btn btn--sm btn--danger"
                     onClick={() => setConfirmReset(true)}
                   >
-                    <Trash2 size={13} /> Bibliothek komplett leeren
+                    <Trash2 size={13} /> {tr('Bibliothek komplett leeren', 'Empty entire library')}
                   </button>
                 )}
                 {onResetLibrary && confirmReset && (
@@ -943,17 +942,17 @@ export function SettingsModal({
                       onClick={() => {
                         onResetLibrary();
                         setConfirmReset(false);
-                        setBackupMsg('Bibliothek auf 0 Einträge zurückgesetzt.');
+                        setBackupMsg(tr('Bibliothek auf 0 Einträge zurückgesetzt.', 'Library reset to 0 entries.'));
                       }}
                     >
-                      Wirklich alle {entries.length} löschen?
+                      {tr(`Wirklich alle ${entries.length} löschen?`, `Really delete all ${entries.length}?`)}
                     </button>
                     <button
                       type="button"
                       className="btn btn--sm"
                       onClick={() => setConfirmReset(false)}
                     >
-                      Abbrechen
+                      {tr('Abbrechen', 'Cancel')}
                     </button>
                   </div>
                 )}

@@ -9,6 +9,7 @@ import {
   type AvailableUpdateInfo,
 } from '../services/updateService';
 import { isNativeAndroid } from '../utils/platform';
+import { tr } from '../utils/i18n';
 
 export type UpdaterStatus =
   | 'idle'
@@ -172,7 +173,7 @@ export function useAppUpdater({
               parsedHighlights.length > 0
                 ? parsedHighlights
                 : CHANGELOG[0]?.highlights ?? [
-                    { type: 'feature', text: `Neue Version v${res.latestVersion} bereit zur Installation.` },
+                    { type: 'feature', text: tr(`Neue Version v${res.latestVersion} bereit zur Installation.`, `New version v${res.latestVersion} ready to install.`) },
                   ],
             releaseUrl: res.releaseUrl || GITHUB_RELEASES_URL,
             assetName: asset?.name,
@@ -220,7 +221,7 @@ export function useAppUpdater({
       } catch (err) {
         setStatus('error');
         setErrorMessage(
-          err instanceof Error ? err.message : 'Update-Prüfung fehlgeschlagen.',
+          err instanceof Error ? err.message : tr('Update-Prüfung fehlgeschlagen.', 'Update check failed.'),
         );
       } finally {
         checkingRef.current = false;
@@ -294,7 +295,7 @@ export function useAppUpdater({
 
       if (!res.ok) {
         setStatus('error');
-        setErrorMessage(res.error || 'Download fehlgeschlagen.');
+        setErrorMessage(res.error || tr('Download fehlgeschlagen.', 'Download failed.'));
         return;
       }
 
@@ -307,7 +308,7 @@ export function useAppUpdater({
       setStatus('ready_to_install');
     } catch (err) {
       setStatus('error');
-      setErrorMessage(err instanceof Error ? err.message : 'Download abgebrochen.');
+      setErrorMessage(err instanceof Error ? err.message : tr('Download abgebrochen.', 'Download cancelled.'));
     }
   }, [isDesktop, bridge, updateInfo]);
 
@@ -337,13 +338,13 @@ export function useAppUpdater({
       const res = await bridge.installDesktopUpdate();
       if (!res.ok) {
         setStatus('error');
-        setErrorMessage(res.error || 'Installation fehlgeschlagen.');
+        setErrorMessage(res.error || tr('Installation fehlgeschlagen.', 'Installation failed.'));
       } else if (res.mode === 'opened_installer' || res.mode === 'opened_release') {
         setStatus('ready_to_install');
       }
     } catch (err) {
       setStatus('error');
-      setErrorMessage(err instanceof Error ? err.message : 'Installation fehlgeschlagen.');
+      setErrorMessage(err instanceof Error ? err.message : tr('Installation fehlgeschlagen.', 'Installation failed.'));
     }
   }, [isAndroid, isDesktop, bridge, onBeforeDesktopInstall, updateInfo]);
 

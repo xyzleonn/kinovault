@@ -5,6 +5,7 @@ import {
   parseGitHubReleaseBody,
   type ReleaseHighlight,
 } from '../data/changelog';
+import { tr } from '../utils/i18n';
 
 export interface AvailableUpdateInfo {
   platform: 'desktop' | 'android' | 'pwa';
@@ -177,7 +178,7 @@ export async function checkForWebUpdate(): Promise<WebUpdateCheckResult> {
 
   if (highlights.length === 0) {
     highlights = CHANGELOG[0]?.highlights ?? [
-      { type: 'improvement', text: 'Neue App-Version mit aktuellen Features und Bugfixes bereit.' },
+      { type: 'improvement', text: tr('Neue App-Version mit aktuellen Features und Bugfixes bereit.', 'A new app version with the latest features and bug fixes is ready.') },
     ];
   }
 
@@ -228,7 +229,7 @@ export async function checkForAndroidApkUpdate(): Promise<WebUpdateCheckResult> 
       parsedHighlights.length > 0
         ? parsedHighlights
         : CHANGELOG[0]?.highlights ?? [
-            { type: 'feature', text: `Neue Android-APK v${gh.latestVersion} bereit zum Download.` },
+            { type: 'feature', text: tr(`Neue Android-APK v${gh.latestVersion} bereit zum Download.`, `New Android APK v${gh.latestVersion} ready to download.`) },
           ];
 
     return {

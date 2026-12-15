@@ -5,7 +5,7 @@ import { AppSelect } from './AppSelect';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { makeProvider, SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
 import { extractYoutubeId } from '../utils/formatters';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 
 interface AddCustomModalProps {
   isOpen: boolean;
@@ -75,13 +75,13 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
     >
       <div className="dialog-header">
         <h1 id={titleId} className="dialog-title">
-          Eigenen Titel hinzufügen
+          {tr('Eigenen Titel hinzufügen', 'Add your own title')}
         </h1>
         <button
           type="button"
           className="btn btn--icon btn--ghost"
           onClick={() => void requestClose()}
-          aria-label="Schließen"
+          aria-label={tr('Schließen', 'Close')}
         >
           <X size={18} />
         </button>
@@ -90,12 +90,12 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
       <div className="dialog-body">
         <form onSubmit={handleSubmit} className="form-grid">
           <div className="field">
-            <label htmlFor="custom-title">Titel *</label>
+            <label htmlFor="custom-title">{tr('Titel *', 'Title *')}</label>
             <input
               id="custom-title"
               className="input"
               required
-              placeholder="z. B. Perfect Days, Arcane, Vinland Saga…"
+              placeholder={tr('z. B. Perfect Days, Arcane, Vinland Saga…', 'e.g. Perfect Days, Arcane, Vinland Saga…')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               autoFocus
@@ -150,7 +150,7 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
             </div>
 
             <div className="field">
-              <label htmlFor="custom-release">Release-Datum (optional)</label>
+              <label htmlFor="custom-release">{tr('Release-Datum (optional)', 'Release date (optional)')}</label>
               <input
                 id="custom-release"
                 type="date"
@@ -163,7 +163,7 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
 
           <div className="form-row-2">
             <div className="field">
-              <label htmlFor="custom-provider">Streaming-Anbieter</label>
+              <label htmlFor="custom-provider">{tr('Streaming-Anbieter', 'Streaming provider')}</label>
               <AppSelect
                 id="custom-provider"
                 fullWidth
@@ -179,13 +179,13 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
             </div>
 
             <div className="field">
-              <label htmlFor="custom-episodes">Folgenanzahl (Serien/Anime)</label>
+              <label htmlFor="custom-episodes">{tr('Folgenanzahl (Serien/Anime)', 'Episode count (series/anime)')}</label>
               <input
                 id="custom-episodes"
                 type="number"
                 min={1}
                 className="input"
-                placeholder="z. B. 12 oder 24"
+                placeholder={tr('z. B. 12 oder 24', 'e.g. 12 or 24')}
                 value={episodes}
                 onChange={(e) => setEpisodes(e.target.value)}
               />
@@ -193,7 +193,7 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
           </div>
 
           <div className="field">
-            <label htmlFor="custom-genres">Genres (kommagetrennt)</label>
+            <label htmlFor="custom-genres">{tr('Genres (kommagetrennt)', 'Genres (comma-separated)')}</label>
             <input
               id="custom-genres"
               className="input"
@@ -204,7 +204,7 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
           </div>
 
           <div className="field">
-            <label htmlFor="custom-trailer">YouTube Trailer-Link oder Video-ID (optional)</label>
+            <label htmlFor="custom-trailer">{tr('YouTube Trailer-Link oder Video-ID (optional)', 'YouTube trailer link or video ID (optional)')}</label>
             <input
               id="custom-trailer"
               className="input"
@@ -215,7 +215,7 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
           </div>
 
           <div className="field">
-            <label htmlFor="custom-overview">Kurzbeschreibung / Notiz</label>
+            <label htmlFor="custom-overview">{tr('Kurzbeschreibung / Notiz', 'Short description / note')}</label>
             <textarea
               id="custom-overview"
               className="textarea"
@@ -227,10 +227,10 @@ export function AddCustomModal({ isOpen, language = 'de', onClose, onAddCustom }
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
             <button type="button" className="btn" onClick={() => void requestClose()}>
-              Abbrechen
+              {tr('Abbrechen', 'Cancel')}
             </button>
             <button type="submit" className="btn btn--primary">
-              <Plus size={15} /> Hinzufügen
+              <Plus size={15} /> {tr('Hinzufügen', 'Add')}
             </button>
           </div>
         </form>

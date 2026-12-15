@@ -14,7 +14,8 @@ import {
   type RollyConversationMemory,
 } from '../services/aiCurator';
 import { resolveCardRating } from '../utils/ratingsHelper';
-import { MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { getMediaTypeLabel } from '../utils/formatters';
+import { tr } from '../utils/i18n';
 
 interface RollyMascotProps {
   season: ResolvedSeason;
@@ -199,7 +200,7 @@ export function RollyMascot({
         />
       )}
       {open && (
-        <aside className="rolly-drawer" aria-label="Rolly AI Film-Assistent">
+        <aside className="rolly-drawer" aria-label={tr('Rolly AI Film-Assistent', 'Rolly AI movie assistant')}>
           <div className="rolly-drawer__header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <div style={{ width: 32, height: 32, flexShrink: 0 }}>
@@ -214,7 +215,7 @@ export function RollyMascot({
                   </span>
                 </div>
                 <div className="rolly-drawer__sub">
-                  Ähnliche Filme &amp; Anime live · Watchlist-Q&amp;A (⌘K)
+                  {tr('Ähnliche Filme & Anime live · Watchlist-Q&A (⌘K)', 'Similar movies & anime live · Watchlist Q&A (⌘K)')}
                 </div>
               </div>
             </div>
@@ -224,8 +225,8 @@ export function RollyMascot({
                   type="button"
                   className="btn btn--icon btn--ghost"
                   onClick={resetChat}
-                  aria-label="Chat zurücksetzen"
-                  title="Neuen Chat starten"
+                  aria-label={tr('Chat zurücksetzen', 'Reset chat')}
+                  title={tr('Neuen Chat starten', 'Start a new chat')}
                 >
                   <RotateCcw size={15} />
                 </button>
@@ -234,7 +235,7 @@ export function RollyMascot({
                 type="button"
                 className="btn btn--icon btn--ghost"
                 onClick={() => setOpen(false)}
-                aria-label="Rolly schließen"
+                aria-label={tr('Rolly schließen', 'Close Rolly')}
               >
                 <X size={16} />
               </button>
@@ -245,12 +246,19 @@ export function RollyMascot({
           <div className="rolly-results">
             {messages.length === 0 && !loading && (
               <div className="rolly-welcome">
-                <p>
-                  Frag mich nach <strong>jedem beliebigen Film, Anime oder deiner Watchlist</strong> — z. B.
-                  <em> „Ähnlich wie Drive“</em>, <em>„Anime wie Vinland Saga“</em>,{' '}
-                  <em>„Worum geht es in Coraline?“</em> oder <em>„Wie ist mein Geschmack?“</em>. Du kannst
-                  danach direkt nachhaken (z. B. <em>„Noch andere“</em> oder <em>„Aber unter 100 Min.“</em>).
-                </p>
+                {settings.language === 'en' ? (
+                  <p>
+                    Ask me about <strong>any movie, anime or your watchlist</strong> — e.g.
+                    <em> “Similar to Drive”</em> or <em>“Anime like Vinland Saga”</em>.
+                  </p>
+                ) : (
+                  <p>
+                    Frag mich nach <strong>jedem beliebigen Film, Anime oder deiner Watchlist</strong> — z. B.
+                    <em> „Ähnlich wie Drive“</em>, <em>„Anime wie Vinland Saga“</em>,{' '}
+                    <em>„Worum geht es in Coraline?“</em> oder <em>„Wie ist mein Geschmack?“</em>. Du kannst
+                    danach direkt nachhaken (z. B. <em>„Noch andere“</em> oder <em>„Aber unter 100 Min.“</em>).
+                  </p>
+                )}
 
                 <div className="rolly-prompts" style={{ padding: 0, marginBottom: '0.75rem' }}>
                   {STARTER_PROMPTS.map((q) => (
@@ -273,7 +281,7 @@ export function RollyMascot({
                     onGoPickForMe();
                   }}
                 >
-                  <Dices size={14} /> Oder Filmrolle im „Pick for Me“ drehen
+                  <Dices size={14} /> {tr('Oder Filmrolle im „Pick for Me“ drehen', 'Or spin the film reel in “Pick for Me”')}
                 </button>
               </div>
             )}
@@ -304,7 +312,7 @@ export function RollyMascot({
                               />
                             ) : (
                               <div className="rolly-pick-poster rolly-pick-poster--fallback">
-                                {MEDIA_TYPE_LABELS[item.mediaType]}
+                                {getMediaTypeLabel(item.mediaType, settings.language)}
                               </div>
                             )}
                             <div className="rolly-pick-info">
@@ -349,7 +357,7 @@ export function RollyMascot({
                                     className="btn btn--sm btn--primary"
                                     onClick={() => onQuickAdd(item)}
                                   >
-                                    <Plus size={11} /> Merken
+                                    <Plus size={11} /> {tr('Merken', 'Save')}
                                   </button>
                                 )}
                               </div>
@@ -365,7 +373,7 @@ export function RollyMascot({
               {loading && (
                 <div className="rolly-thinking">
                   <Loader2 size={15} className="spin" color="var(--accent)" />
-                  <span>Rolly fragt Letterboxd, AniList &amp; deine Liste live ab…</span>
+                  <span>{tr('Rolly fragt Letterboxd, AniList & deine Liste live ab…', 'Rolly is checking Letterboxd, AniList & your list live…')}</span>
                 </div>
               )}
 
@@ -404,8 +412,8 @@ export function RollyMascot({
               style={{ flex: 1 }}
               placeholder={
                 messages.length > 0
-                  ? 'Nachhaken (z. B. „Noch andere“, „Unter 100 Min.“)…'
-                  : 'z. B. „Ähnlich wie Drive“ oder „Anime wie Vinland Saga“…'
+                  ? tr('Nachhaken (z. B. „Noch andere“, „Unter 100 Min.“)…', 'Ask a follow-up…')
+                  : tr('z. B. „Ähnlich wie Drive“ oder „Anime wie Vinland Saga“…', 'e.g. “Similar to Drive” or “Anime like Vinland Saga”…')
               }
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -414,7 +422,7 @@ export function RollyMascot({
               type="submit"
               className="btn btn--primary btn--icon"
               disabled={loading || !input.trim()}
-              aria-label="Senden"
+              aria-label={tr('Senden', 'Send')}
             >
               {loading ? <Loader2 size={16} className="spin" /> : <Send size={15} />}
             </button>
@@ -428,7 +436,7 @@ export function RollyMascot({
         className={`rolly-fab ${open ? 'rolly-fab--open' : ''}`}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label="Rolly AI öffnen (⌘K)"
+        aria-label={tr('Rolly AI öffnen (⌘K)', 'Open Rolly AI (⌘K)')}
         title="Rolly AI (⌘K)"
       >
         {!open && (

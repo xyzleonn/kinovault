@@ -4,6 +4,7 @@ import {
   type CloudSyncProfile,
   type CloudSyncSnapshot,
 } from '../utils/syncSnapshotMerge';
+import { tr } from '../utils/i18n';
 
 export { mergeCloudSnapshots, sanitizeSyncSettings, type CloudSyncProfile, type CloudSyncSnapshot };
 
@@ -100,7 +101,7 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 4): Pro
     }
     await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
   }
-  throw lastError instanceof Error ? lastError : new Error('Cloud-Sync fehlgeschlagen.');
+  throw lastError instanceof Error ? lastError : new Error(tr('Cloud-Sync fehlgeschlagen.', 'Cloud sync failed.'));
 }
 
 /** Extracts a readable error from a response, including plain-text edge errors (e.g. 503/1102). */
@@ -119,7 +120,7 @@ async function responseErrorMessage(res: Response, fallback: string): Promise<st
 /** Account wurde gelöscht oder das Token ersetzt (HTTP 410). */
 export class AccountGoneError extends Error {
   constructor() {
-    super('Dieser Account wurde gelöscht oder sein Token ersetzt.');
+    super(tr('Dieser Account wurde gelöscht oder sein Token ersetzt.', 'This account was deleted or its token was replaced.'));
     this.name = 'AccountGoneError';
   }
 }
@@ -130,7 +131,7 @@ export async function pullCloudSnapshot(
 ): Promise<{ exists: boolean; snapshot?: CloudSyncSnapshot }> {
   const cleanCode = normalizeUserToken(syncCode);
   if (!cleanCode) {
-    throw new Error('Kein Sync-Code angegeben.');
+    throw new Error(tr('Kein Sync-Code angegeben.', 'No sync code provided.'));
   }
 
   const res = await fetchWithRetry(resolveSyncEndpoint(baseUrl), {
@@ -143,7 +144,7 @@ export async function pullCloudSnapshot(
 
   if (res.status === 410) throw new AccountGoneError();
   if (!res.ok) {
-    throw new Error(await responseErrorMessage(res, 'Cloud-Pull fehlgeschlagen'));
+    throw new Error(await responseErrorMessage(res, tr('Cloud-Pull fehlgeschlagen', 'Cloud pull failed')));
   }
 
   return (await res.json()) as { exists: boolean; snapshot?: CloudSyncSnapshot };
@@ -157,7 +158,7 @@ export async function pushCloudSnapshot(
 ): Promise<CloudSyncSnapshot> {
   const cleanCode = normalizeUserToken(syncCode);
   if (!cleanCode) {
-    throw new Error('Kein Sync-Code angegeben.');
+    throw new Error(tr('Kein Sync-Code angegeben.', 'No sync code provided.'));
   }
 
   const sanitized: CloudSyncSnapshot = {
@@ -177,7 +178,7 @@ export async function pushCloudSnapshot(
 
   if (res.status === 410) throw new AccountGoneError();
   if (!res.ok) {
-    throw new Error(await responseErrorMessage(res, 'Cloud-Push fehlgeschlagen'));
+    throw new Error(await responseErrorMessage(res, tr('Cloud-Push fehlgeschlagen', 'Cloud push failed')));
   }
 
   const data = (await res.json()) as { ok?: boolean; snapshot?: CloudSyncSnapshot };
@@ -200,7 +201,7 @@ export async function fetchCloudAccount(
 ): Promise<CloudAccountCheckResult> {
   const cleanToken = normalizeUserToken(token);
   if (!isValidUserToken(cleanToken)) {
-    throw new Error('Ungültiges User-Token (mindestens 12 Zeichen erforderlich).');
+    throw new Error(tr('Ungültiges User-Token (mindestens 12 Zeichen erforderlich).', 'Invalid user token (at least 12 characters required).'));
   }
 
   const res = await fetchWithRetry(resolveApiEndpoint(baseUrl, '/api/account'), {
@@ -212,7 +213,7 @@ export async function fetchCloudAccount(
   });
 
   if (!res.ok) {
-    throw new Error(await responseErrorMessage(res, 'Account-Prüfung fehlgeschlagen'));
+    throw new Error(await responseErrorMessage(res, tr('Account-Prüfung fehlgeschlagen', 'Account check failed')));
   }
 
   return (await res.json()) as CloudAccountCheckResult;
@@ -229,7 +230,7 @@ export async function registerCloudAccount(
 ): Promise<{ ok: boolean; userId: string; profile: CloudSyncProfile; snapshot: CloudSyncSnapshot }> {
   const cleanToken = normalizeUserToken(token);
   if (!isValidUserToken(cleanToken)) {
-    throw new Error('Ungültiges User-Token.');
+    throw new Error(tr('Ungültiges User-Token.', 'Invalid user token.'));
   }
 
   const sanitizedSnapshot = payload?.snapshot
@@ -255,7 +256,7 @@ export async function registerCloudAccount(
 
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Account-Registrierung fehlgeschlagen (HTTP ${res.status}).`);
+    throw new Error(err.error || tr(`Account-Registrierung fehlgeschlagen (HTTP ${res.status}).`, `Account registration failed (HTTP ${res.status}).`));
   }
 
   return (await res.json()) as {
@@ -274,7 +275,7 @@ export async function rotateCloudAccountToken(
   const cleanOld = normalizeUserToken(oldToken);
   const cleanNew = normalizeUserToken(newToken);
   if (!isValidUserToken(cleanOld) || !isValidUserToken(cleanNew)) {
-    throw new Error('Ungültiges Token-Format.');
+    throw new Error(tr('Ungültiges Token-Format.', 'Invalid token format.'));
   }
 
   const res = await fetch(resolveApiEndpoint(baseUrl, '/api/account/rotate'), {
@@ -288,7 +289,7 @@ export async function rotateCloudAccountToken(
 
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Token-Rotation fehlgeschlagen (HTTP ${res.status}).`);
+    throw new Error(err.error || tr(`Token-Rotation fehlgeschlagen (HTTP ${res.status}).`, `Token rotation failed (HTTP ${res.status}).`));
   }
 
   return (await res.json()) as {
@@ -305,7 +306,7 @@ export async function deleteCloudAccount(
 ): Promise<{ ok: boolean; deleted: boolean; userId: string }> {
   const cleanToken = normalizeUserToken(token);
   if (!isValidUserToken(cleanToken)) {
-    throw new Error('Ungültiges User-Token.');
+    throw new Error(tr('Ungültiges User-Token.', 'Invalid user token.'));
   }
 
   const res = await fetch(resolveApiEndpoint(baseUrl, '/api/account'), {
@@ -318,7 +319,7 @@ export async function deleteCloudAccount(
 
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `Cloud-Account konnte nicht gelöscht werden (HTTP ${res.status}).`);
+    throw new Error(err.error || tr(`Cloud-Account konnte nicht gelöscht werden (HTTP ${res.status}).`, `Could not delete the cloud account (HTTP ${res.status}).`));
   }
 
   return (await res.json()) as { ok: boolean; deleted: boolean; userId: string };

@@ -9,7 +9,8 @@ import {
   type WatchOrderStep,
 } from '../data/watchOrderGuides';
 import { findMatchingEntry } from '../utils/dedupe';
-import { WATCH_STATUS_LABELS } from '../utils/formatters';
+import { getWatchStatusLabel } from '../utils/formatters';
+import { getUiLanguage, tr } from '../utils/i18n';
 
 interface WatchOrderPanelProps {
   item: MediaItem;
@@ -35,6 +36,17 @@ interface DynamicWatchOrderResponse {
     importance: WatchOrderStep['importance'];
     note: string;
   }>;
+}
+
+function importanceLabel(importance: WatchOrderStep['importance']): string {
+  const english: Record<WatchOrderStep['importance'], string> = {
+    essential: 'Essential',
+    recommended: 'Recommended',
+    optional: 'Optional',
+    skipable: 'Recap / Skippable',
+    alternative: 'Alternative',
+  };
+  return tr(IMPORTANCE_META[importance].label, english[importance]);
 }
 
 function normalizeMatch(raw: string): string {
@@ -104,18 +116,24 @@ export function WatchOrderPanel({
           id: `anilist-rel-${item.id}`,
           franchise: data.anchorTitle || item.title,
           category: 'anime',
-          summary: 'Automatisch aus verknüpften Staffeln, Filmen & Recaps ermittelt (AniList).',
+          summary: tr(
+            'Automatisch aus verknüpften Staffeln, Filmen & Recaps ermittelt (AniList).',
+            'Built automatically from related seasons, movies & recaps (AniList).',
+          ),
           matchKeywords: [],
           variants: [
             {
               id: 'relations',
-              label: 'Verknüpfte Reihenfolge',
-              description: 'Prequels, Hauptserie, Sequels & markierte Recap-Specials.',
+              label: tr('Verknüpfte Reihenfolge', 'Related order'),
+              description: tr(
+                'Prequels, Hauptserie, Sequels & markierte Recap-Specials.',
+                'Prequels, main series, sequels & flagged recap specials.',
+              ),
               steps: data.entries.map((entry) => ({
                 id: `al-${entry.anilistId}`,
                 title: entry.title,
                 mediaType: 'anime',
-                formatLabel: `${entry.format}${entry.episodes ? ` · ${entry.episodes} F.` : ''}`,
+                formatLabel: `${entry.format}${entry.episodes ? ` · ${entry.episodes} ${tr('F.', 'ep.')}` : ''}`,
                 year: entry.year,
                 episodes: entry.episodes,
                 importance: entry.importance,
@@ -143,7 +161,7 @@ export function WatchOrderPanel({
     return (
       <div className="panel-box watchorder-panel">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-          <Loader2 size={14} className="spin" /> Prüfe zusammenhängende Staffeln &amp; Filme…
+          <Loader2 size={14} className="spin" /> {tr('Prüfe zusammenhängende Staffeln & Filme…', 'Checking related seasons & movies…')}
         </div>
       </div>
     );
@@ -175,13 +193,13 @@ export function WatchOrderPanel({
       <div className="watchorder-header">
         <div>
           <h2>
-            <ListOrdered size={15} /> Watch-Order Guide · {guide.franchise}
+            <ListOrdered size={15} /> {tr('Watch-Order Guide', 'Watch Order Guide')} · {guide.franchise}
           </h2>
           <p className="watchorder-sub">{guide.summary}</p>
         </div>
         {essentialSteps.length > 0 && (
           <div className="watchorder-progress-pill">
-            <strong>{essentialDone}/{essentialSteps.length}</strong> Pflicht gesehen
+            <strong>{essentialDone}/{essentialSteps.length}</strong> {tr('Pflicht gesehen', 'essentials watched')}
           </div>
         )}
       </div>
@@ -189,7 +207,7 @@ export function WatchOrderPanel({
       {/* Mode switcher (Release / Chronologisch / Essentials) */}
       <div className="watchorder-controls">
         {guide.variants.length > 1 && (
-          <div className="watchorder-variants" role="tablist" aria-label="Reihenfolge-Modus">
+          <div className="watchorder-variants" role="tablist" aria-label={tr('Reihenfolge-Modus', 'Order mode')}>
             {guide.variants.map((v, idx) => (
               <button
                 key={v.id}
@@ -209,9 +227,9 @@ export function WatchOrderPanel({
             type="button"
             className="btn btn--sm"
             onClick={handleBulkAddEssentials}
-            title="Alle Pflicht-Titel dieses Guides zur Watchlist hinzufügen"
+            title={tr('Alle Pflicht-Titel dieses Guides zur Watchlist hinzufügen', 'Add all essential titles of this guide to the watchlist')}
           >
-            <Plus size={13} /> Alle Pflicht-Titel auf Watchlist
+            <Plus size={13} /> {tr('Alle Pflicht-Titel auf Watchlist', 'Add all essentials to watchlist')}
           </button>
         )}
       </div>
@@ -241,19 +259,19 @@ export function WatchOrderPanel({
                     type="button"
                     className="watchorder-step__title"
                     onClick={() => onOpenItem?.(stepItem)}
-                    title={`${step.title} öffnen`}
+                    title={tr(`${step.title} öffnen`, `Open ${step.title}`)}
                   >
                     {step.title}
                   </button>
                   <span className={`importance-pill importance-pill--${impMeta.cssMod}`}>
-                    {impMeta.label}
+                    {importanceLabel(step.importance)}
                   </span>
                 </div>
                 <div className="watchorder-step__meta">
                   <span>{step.formatLabel}{step.year ? ` · ${step.year}` : ''}</span>
                   {matched && (
                     <span className="watchorder-step__status">
-                      · {WATCH_STATUS_LABELS[matched.watchStatus]}
+                      · {getWatchStatusLabel(matched.watchStatus, getUiLanguage())}
                     </span>
                   )}
                 </div>
@@ -268,10 +286,10 @@ export function WatchOrderPanel({
                     onClick={() => onToggleWatched(stepItem)}
                     title={
                       matched?.watchStatus === 'watched'
-                        ? 'Als gesehen markiert'
-                        : 'Als gesehen markieren'
+                        ? tr('Als gesehen markiert', 'Marked as watched')
+                        : tr('Als gesehen markieren', 'Mark as watched')
                     }
-                    aria-label={`${step.title} als gesehen markieren`}
+                    aria-label={tr(`${step.title} als gesehen markieren`, `Mark ${step.title} as watched`)}
                   >
                     {matched?.watchStatus === 'watched' ? <CheckCircle2 size={14} /> : <Check size={14} />}
                   </button>
@@ -281,8 +299,8 @@ export function WatchOrderPanel({
                     type="button"
                     className="btn btn--sm"
                     onClick={() => onQuickAdd(stepItem)}
-                    title="Zur Watchlist hinzufügen"
-                    aria-label={`${step.title} zur Watchlist hinzufügen`}
+                    title={tr('Zur Watchlist hinzufügen', 'Add to watchlist')}
+                    aria-label={tr(`${step.title} zur Watchlist hinzufügen`, `Add ${step.title} to watchlist`)}
                   >
                     <Plus size={14} />
                   </button>

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useId, useLayoutEffect, useMemo, useRef, use
 import { BookOpen, ChevronDown, ChevronUp, Filter, ListOrdered, Search, Sparkles, X } from 'lucide-react';
 import type { MediaItem, WatchlistEntry } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
+import { tr } from '../utils/i18n';
 import type { FillerGuide } from '../data/fillerGuides';
 import type { WatchOrderGuide } from '../data/watchOrderGuides';
 
@@ -126,11 +127,11 @@ export function GuidesBrowserSection({
       kind: 'order',
       id: `order-${g.id}`,
       title: g.franchise,
-      badge: g.category === 'anime' ? 'Anime Watch-Order' : 'Film/Serien Order',
+      badge: g.category === 'anime' ? 'Anime Watch-Order' : tr('Film/Serien Order', 'Movie/Series Order'),
       // Kürzeres Label für schmale Karten (2-spaltiges Mobile-Grid, ~320px),
       // sonst bricht das Badge zweizeilig um.
-      badgeShort: g.category === 'anime' ? 'Watch-Order' : 'Film Order',
-      sub: `${g.variants[0]?.steps.length ?? 0} Einträge · ${g.variants.length > 1 ? `${g.variants.length} Modi` : 'Standard'}`,
+      badgeShort: g.category === 'anime' ? 'Watch-Order' : tr('Film Order', 'Movie Order'),
+      sub: `${g.variants[0]?.steps.length ?? 0} ${tr('Einträge', 'entries')} · ${g.variants.length > 1 ? `${g.variants.length} ${tr('Modi', 'modes')}` : 'Standard'}`,
       order: g,
     }));
 
@@ -142,7 +143,7 @@ export function GuidesBrowserSection({
         title: f.title,
         badge: 'Filler-Guide',
         badgeShort: 'Filler-Guide',
-        sub: `${f.totalEpisodes} Folgen · ${s.fillerPercent}% Filler (~${s.hoursSavedTotal} Std.)`,
+        sub: `${f.totalEpisodes} ${tr('Folgen', 'episodes')} · ${s.fillerPercent}% Filler (~${s.hoursSavedTotal} ${tr('Std.', 'hrs')})`,
         filler: f,
       };
     });
@@ -185,7 +186,7 @@ export function GuidesBrowserSection({
         <div>
           <h2 className="section-title">
             <BookOpen size={18} color="var(--accent)" />
-            <span>Watch-Order &amp; Anime Filler-Guides</span>
+            <span>{tr('Watch-Order & Anime Filler-Guides', 'Watch Order & Anime Filler Guides')}</span>
             {filtered.length > 0 && (
               <span className="discover-section-count">
                 {visibleGuides.length} / {filtered.length}
@@ -193,7 +194,10 @@ export function GuidesBrowserSection({
             )}
           </h2>
           <p className="section-subtitle">
-            Reihenfolgen (z. B. Evangelion, Star Wars, MCU) &amp; skipbare Filler (Naruto, One Piece, Bleach …)
+            {tr(
+              'Reihenfolgen (z. B. Evangelion, Star Wars, MCU) & skipbare Filler (Naruto, One Piece, Bleach …)',
+              'Watch orders (e.g. Evangelion, Star Wars, MCU) & skippable filler (Naruto, One Piece, Bleach …)',
+            )}
           </p>
         </div>
         {canToggleGuides && (
@@ -212,11 +216,11 @@ export function GuidesBrowserSection({
           >
             {guidesExpanded ? (
               <>
-                Kompakt <ChevronUp size={15} />
+                {tr('Kompakt', 'Compact')} <ChevronUp size={15} />
               </>
             ) : (
               <>
-                Alle Guides ({filtered.length}) <ChevronDown size={15} />
+                {tr('Alle Guides', 'All guides')} ({filtered.length}) <ChevronDown size={15} />
               </>
             )}
           </button>
@@ -224,13 +228,13 @@ export function GuidesBrowserSection({
       </div>
 
       <div className="guides-browser-bar">
-        <div className="guides-filter-pills" role="group" aria-label="Guide-Kategorien">
+        <div className="guides-filter-pills" role="group" aria-label={tr('Guide-Kategorien', 'Guide categories')}>
           {(
             [
-              ['all', 'Alle Guides'],
+              ['all', tr('Alle Guides', 'All guides')],
               ['anime_order', 'Anime Watch-Order'],
-              ['movie_order', 'Film & Serien Order'],
-              ['filler', 'Anime Filler-Guides'],
+              ['movie_order', tr('Film & Serien Order', 'Movie & Series Order')],
+              ['filler', tr('Anime Filler-Guides', 'Anime Filler Guides')],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -249,7 +253,7 @@ export function GuidesBrowserSection({
           <input
             type="search"
             className="input"
-            placeholder="Guide suchen (z. B. Evangelion, MCU, Naruto)…"
+            placeholder={tr('Guide suchen (z. B. Evangelion, MCU, Naruto)…', 'Search guides (e.g. Evangelion, MCU, Naruto)…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -258,7 +262,7 @@ export function GuidesBrowserSection({
 
        {!guideData && (
          <div className="guides-empty-state" role="status">
-           Guides werden geladen…
+           {tr('Guides werden geladen…', 'Loading guides…')}
          </div>
        )}
        <div className="guides-grid" ref={gridRef}>
@@ -300,11 +304,11 @@ export function GuidesBrowserSection({
           >
             {guidesExpanded ? (
               <>
-                Kompakt anzeigen <ChevronUp size={15} />
+                {tr('Kompakt anzeigen', 'Show compact')} <ChevronUp size={15} />
               </>
             ) : (
               <>
-                Alle Guides anzeigen ({filtered.length}) <ChevronDown size={15} />
+                {tr('Alle Guides anzeigen', 'Show all guides')} ({filtered.length}) <ChevronDown size={15} />
               </>
             )}
           </button>
@@ -326,14 +330,14 @@ export function GuidesBrowserSection({
                 type="button"
                 className="btn btn--icon btn--ghost"
                 onClick={() => void requestClose()}
-                aria-label="Guide schließen"
+                aria-label={tr('Guide schließen', 'Close guide')}
               >
                 <X size={18} />
               </button>
             </div>
             <div className="dialog-body">
               {selected.kind === 'order' ? (
-                <Suspense fallback={<div className="guides-empty-state">Guide wird geladen…</div>}>
+                <Suspense fallback={<div className="guides-empty-state">{tr('Guide wird geladen…', 'Loading guide…')}</div>}>
                   <WatchOrderPanel
                   item={{
                     id: `guide-${selected.order.id}`,
@@ -353,7 +357,7 @@ export function GuidesBrowserSection({
                   />
                 </Suspense>
               ) : (
-                <Suspense fallback={<div className="guides-empty-state">Guide wird geladen…</div>}>
+                <Suspense fallback={<div className="guides-empty-state">{tr('Guide wird geladen…', 'Loading guide…')}</div>}>
                   <FillerGuidePanel
                   item={{
                     id: `guide-filler-${selected.filler.id}`,

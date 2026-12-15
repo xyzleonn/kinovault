@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import type { SyncSummary, WatchlistEntry } from '../types/media';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
 import { stampIfChanged } from '../utils/libraryChanges';
+import { tr } from '../utils/i18n';
 
 interface RssApiResponse {
   username: string;
@@ -77,7 +78,7 @@ export async function syncLetterboxdLive(
   const importReviews = Boolean(options.importReviews);
   const username = rawUsername.trim().replace(/^@/, '');
   if (!username) {
-    throw new Error('Bitte gib deinen Letterboxd-Benutzernamen ein.');
+    throw new Error(tr('Bitte gib deinen Letterboxd-Benutzernamen ein.', 'Please enter your Letterboxd username.'));
   }
 
   async function letterboxdJson(path: string): Promise<unknown> {
@@ -97,7 +98,7 @@ export async function syncLetterboxdLive(
       `/api/letterboxd/rss?username=${encodeURIComponent(username)}`,
     )) as RssApiResponse;
   } catch (err) {
-    throw new Error((err as Error)?.message || `Letterboxd-Sync fehlgeschlagen.`);
+    throw new Error((err as Error)?.message || tr('Letterboxd-Sync fehlgeschlagen.', 'Letterboxd sync failed.'));
   }
 
   let watchlistJson: WatchlistApiResponse = { username, items: [], privateWatchlist: false };
@@ -303,11 +304,11 @@ export async function importLetterboxdExportFile(
   } else if (file.name.toLowerCase().endsWith('.csv')) {
     filesMap.set(file.name.toLowerCase(), await file.text());
   } else {
-    throw new Error('Bitte lade eine Letterboxd .zip-Exportdatei oder eine .csv-Datei hoch.');
+    throw new Error(tr('Bitte lade eine Letterboxd .zip-Exportdatei oder eine .csv-Datei hoch.', 'Please upload a Letterboxd .zip export or a .csv file.'));
   }
 
   if (filesMap.size === 0) {
-    throw new Error('Keine Letterboxd CSV-Dateien (watchlist.csv, watched.csv, ratings.csv, diary.csv) gefunden.');
+    throw new Error(tr('Keine Letterboxd CSV-Dateien (watchlist.csv, watched.csv, ratings.csv, diary.csv) gefunden.', 'No Letterboxd CSV files (watchlist.csv, watched.csv, ratings.csv, diary.csv) found.'));
   }
 
   // Build rating & review lookup maps by normalized title+year

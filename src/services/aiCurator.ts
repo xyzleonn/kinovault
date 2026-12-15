@@ -18,6 +18,7 @@ import {
   resolveCardRating,
 } from '../utils/ratingsHelper';
 import { formatCountdown, formatGermanDate } from '../utils/formatters';
+import { tr } from '../utils/i18n';
 
 export interface AiRecommendationCard {
   item: MediaItem;
@@ -192,6 +193,27 @@ const MOOD_MAP: {
     label: 'Dokumentation & Geschichte',
   },
 ];
+
+const MOOD_LABELS_EN: Record<string, string> = {
+  'Schwarze Komödie & Satire': 'Dark comedy & satire',
+  'Leichte Komödie & Spaß': 'Light comedy & fun',
+  'Gemütlich & Feel-Good': 'Cozy & feel-good',
+  'Romantik & Date-Night': 'Romance & date night',
+  'Familie & Animation': 'Family & animation',
+  'Spannend & Mystery': 'Suspense & mystery',
+  'Sci-Fi & Mind-Bending': 'Sci-fi & mind-bending',
+  'Emotional & Tiefgründig': 'Emotional & profound',
+  'Action & Episch': 'Action & epic',
+  'Grusel & Horror': 'Spooky & horror',
+  'Dokumentation & Geschichte': 'Documentary & history',
+  'Buddy- & Gute-Laune-Komödie': 'Buddy & good-mood comedy',
+  'Feel-Good & Herz': 'Feel-good & heart',
+};
+
+/** Intern bleibt das Label deutsch; übersetzt wird erst bei der Ausgabe. */
+function moodText(label: string | undefined): string | undefined {
+  return label === undefined ? undefined : tr(label, MOOD_LABELS_EN[label] ?? label);
+}
 
 function normalizeKey(item: Pick<MediaItem, 'mediaType' | 'title'>): string {
   return `${item.mediaType}:${item.title.toLowerCase().replace(/[^a-z0-9äöüß]/g, '')}`;
@@ -411,7 +433,7 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
 
 export async function testGeminiApiKey(apiKey: string): Promise<{ ok: boolean; message: string }> {
   if (!apiKey.trim()) {
-    return { ok: false, message: 'Bitte einen Gemini API-Key eingeben.' };
+    return { ok: false, message: tr('Bitte einen Gemini API-Key eingeben.', 'Please enter a Gemini API key.') };
   }
   try {
     const res = await fetch('/api/ai/test', {
@@ -421,7 +443,7 @@ export async function testGeminiApiKey(apiKey: string): Promise<{ ok: boolean; m
     });
     return (await res.json()) as { ok: boolean; message: string };
   } catch {
-    return { ok: false, message: 'Netzwerkfehler beim Testen des Gemini-Keys.' };
+    return { ok: false, message: tr('Netzwerkfehler beim Testen des Gemini-Keys.', 'Network error while testing the Gemini key.') };
   }
 }
 
@@ -456,7 +478,7 @@ export async function askRollyAi(
   const trimmed = prompt.trim();
   if (!trimmed) {
     return {
-      reply: 'Frag mich einfach nach einem Vibe, einem Vergleichstitel (z. B. „ähnlich wie Drive“ oder „Anime wie Vinland Saga“) oder deiner Watchlist!',
+      reply: tr('Frag mich einfach nach einem Vibe, einem Vergleichstitel (z. B. „ähnlich wie Drive“ oder „Anime wie Vinland Saga“) oder deiner Watchlist!', 'Just ask me for a vibe, a comparison title (e.g. “similar to Drive” or “anime like Vinland Saga”) or your watchlist!'),
       picks: [],
       usedGemini: false,
       memory,
@@ -536,13 +558,16 @@ export async function askRollyAi(
         return {
           item,
           reason: r
-            ? `Top-Highlight auf deiner Watchlist (${r.shortLabel} ${r.displayValue})`
-            : 'Starkes Highlight auf deiner Watchlist',
+            ? tr(`Top-Highlight auf deiner Watchlist (${r.shortLabel} ${r.displayValue})`, `Top highlight on your watchlist (${r.shortLabel} ${r.displayValue})`)
+            : tr('Starkes Highlight auf deiner Watchlist', 'Strong highlight on your watchlist'),
           matchBadge: 'Watchlist',
         };
       });
 
-    const reply = `Du hast bisher ${profile.totalWatched} Titel gesehen (~${profile.totalHoursEstimated} Std.) und ${profile.totalWatchlist} auf deiner Watchlist. Deine Ø-Bewertung liegt bei ${profile.averageRating > 0 ? `${profile.averageRating.toFixed(1)}★` : 'noch offen'}${topGenres.length ? ` — deine Top-Genres sind ${topGenres.join(', ')}` : ''}. Diese 3 ungesehenen Perlen passen perfekt dazu:`;
+    const reply = tr(
+      `Du hast bisher ${profile.totalWatched} Titel gesehen (~${profile.totalHoursEstimated} Std.) und ${profile.totalWatchlist} auf deiner Watchlist. Deine Ø-Bewertung liegt bei ${profile.averageRating > 0 ? `${profile.averageRating.toFixed(1)}★` : 'noch offen'}${topGenres.length ? ` — deine Top-Genres sind ${topGenres.join(', ')}` : ''}. Diese 3 ungesehenen Perlen passen perfekt dazu:`,
+      `So far you have watched ${profile.totalWatched} titles (~${profile.totalHoursEstimated} h) and have ${profile.totalWatchlist} on your watchlist. Your average rating is ${profile.averageRating > 0 ? `${profile.averageRating.toFixed(1)}★` : 'still open'}${topGenres.length ? ` — your top genres are ${topGenres.join(', ')}` : ''}. These 3 unwatched gems match perfectly:`,
+    );
     return commitResponse(reply, unwatchedGems, false, false, [
       'Noch mehr Top-Watchlist-Tipps',
       'Kurzer Film unter 100 Min.',
@@ -573,16 +598,16 @@ export async function askRollyAi(
         return {
           item,
           reason: item.nextEpisode
-            ? `Folge ${item.nextEpisode.episode} · ${cd?.text ?? formatGermanDate(dateStr)}`
+            ? tr(`Folge ${item.nextEpisode.episode} · ${cd?.text ?? formatGermanDate(dateStr)}`, `Episode ${item.nextEpisode.episode} · ${cd?.text ?? formatGermanDate(dateStr)}`)
             : `Release ${formatGermanDate(dateStr)}${cd && !cd.isPast ? ` (${cd.text})` : ''}`,
-          matchBadge: entryByKey.has(normalizeKey(item)) ? 'Watchlist' : 'Bald neu',
+          matchBadge: entryByKey.has(normalizeKey(item)) ? 'Watchlist' : tr('Bald neu', 'Coming soon'),
         };
       });
 
     const reply =
       upcoming.length > 0
-        ? `Hier sind die nächsten ${upcoming.length} spannenden Releases & neuen Episoden:`
-        : 'Aktuell stehen keine baldigen Releases für diesen Filter an — schau mal in den Release-Kalender!';
+        ? tr(`Hier sind die nächsten ${upcoming.length} spannenden Releases & neuen Episoden:`, `Here are the next ${upcoming.length} exciting releases & new episodes:`)
+        : tr('Aktuell stehen keine baldigen Releases für diesen Filter an — schau mal in den Release-Kalender!', 'No upcoming releases for this filter right now — check the release calendar!');
     return commitResponse(reply, upcoming, false, false, [
       'Nur kommende Anime',
       'Nur kommende Filme',
@@ -612,21 +637,21 @@ export async function askRollyAi(
       const providersText =
         rich.providers.length > 0
           ? rich.providers.map((p) => p.name).join(', ')
-          : 'JustWatch / Details öffnen';
+          : tr('JustWatch / Details öffnen', 'JustWatch / open details');
       const financeText =
         rich.facts?.budgetUsd || rich.facts?.boxOfficeUsd
           ? `Budget: ${formatCurrencyCompact(rich.facts.budgetUsd)} · Box Office: ${formatCurrencyCompact(rich.facts.boxOfficeUsd)}`
-          : 'Finanzdaten leider nicht hinterlegt';
+          : tr('Finanzdaten leider nicht hinterlegt', 'Unfortunately no financial data available');
 
       let reply = '';
       if (intent.infoQueryKind === 'streaming') {
-        reply = `„${rich.title}“ (${rich.year ?? ''}) findest du aktuell über: ${providersText}. Klick auf Details für alle Kauf-/Leih-Links & JustWatch!`;
+        reply = tr(`„${rich.title}“ (${rich.year ?? ''}) findest du aktuell über: ${providersText}. Klick auf Details für alle Kauf-/Leih-Links & JustWatch!`, `“${rich.title}” (${rich.year ?? ''}) is currently available on: ${providersText}. Click details for all buy/rent links & JustWatch!`);
       } else if (intent.infoQueryKind === 'finance') {
-        reply = `Finanzen zu „${rich.title}“: ${financeText}.`;
+        reply = tr(`Finanzen zu „${rich.title}“: ${financeText}.`, `Financials for “${rich.title}”: ${financeText}.`);
       } else {
         reply = summary
-          ? `Kurz zu „${rich.title}“: ${summary.slice(0, 290)}${summary.length > 290 ? '…' : ''}`
-          : `Ich habe „${rich.title}“ gefunden — klick auf Details für alle Bewertungen, Trailer & Infos!`;
+          ? tr(`Kurz zu „${rich.title}“: ${summary.slice(0, 290)}${summary.length > 290 ? '…' : ''}`, `About “${rich.title}”: ${summary.slice(0, 290)}${summary.length > 290 ? '…' : ''}`)
+          : tr(`Ich habe „${rich.title}“ gefunden — klick auf Details für alle Bewertungen, Trailer & Infos!`, `I found “${rich.title}” — click details for all ratings, trailers & info!`);
       }
 
       return commitResponse(
@@ -637,8 +662,8 @@ export async function askRollyAi(
             reason:
               intent.infoQueryKind === 'finance'
                 ? financeText
-                : rich.genres.slice(0, 3).join(' · ') || 'Direkter Treffer',
-            matchBadge: entry ? 'In Liste' : 'Info',
+                : rich.genres.slice(0, 3).join(' · ') || tr('Direkter Treffer', 'Direct match'),
+            matchBadge: entry ? tr('In Liste', 'In list') : 'Info',
           },
         ],
         false,
@@ -717,7 +742,7 @@ export async function askRollyAi(
                   source: 'curated',
                 },
                 reason: rec.reason,
-                matchBadge: 'Gemini Tipp',
+                matchBadge: tr('Gemini Tipp', 'Gemini tip'),
               });
             }
           }
@@ -861,15 +886,15 @@ export async function askRollyAi(
 
       const picks: AiRecommendationCard[] = ranked.map(({ item, entry }) => {
         const parts: string[] = [];
-        if (entry?.watchStatus === 'watchlist') parts.push('Schon auf deiner Watchlist!');
-        else if (entry?.watchStatus === 'watched') parts.push('Bereits gesehen');
+        if (entry?.watchStatus === 'watchlist') parts.push(tr('Schon auf deiner Watchlist!', 'Already on your watchlist!'));
+        else if (entry?.watchStatus === 'watched') parts.push(tr('Bereits gesehen', 'Already watched'));
         parts.push(
           item.matchReason ||
             (wantsAnimeSim
-              ? `Top AniList-Match zu ${resolvedRefTitle}`
-              : `Ähnlich wie ${resolvedRefTitle}`),
+              ? tr(`Top AniList-Match zu ${resolvedRefTitle}`, `Top AniList match for ${resolvedRefTitle}`)
+              : tr(`Ähnlich wie ${resolvedRefTitle}`, `Similar to ${resolvedRefTitle}`)),
         );
-        if (item.runtimeMinutes) parts.push(`${item.runtimeMinutes} Min.`);
+        if (item.runtimeMinutes) parts.push(tr(`${item.runtimeMinutes} Min.`, `${item.runtimeMinutes} min`));
         return {
           item,
           reason: parts.slice(0, 2).join(' · '),
@@ -878,7 +903,7 @@ export async function askRollyAi(
               ? 'Watchlist'
               : wantsAnimeSim
                 ? 'AniList-Match'
-                : 'Recherchiert',
+                : tr('Recherchiert', 'Researched'),
         };
       });
 
@@ -888,17 +913,28 @@ export async function askRollyAi(
           : '';
 
       const reply = intent.isMoreFollowUp
-        ? `Hier sind ${picks.length} weitere Treffer ähnlich wie „${resolvedRefTitle}“` +
-          `${intent.maxRuntime ? ` (unter ${intent.maxRuntime} Min.)` : ''}:`
-        : `Zu „${resolvedRefTitle}“${shortRefBlurb} passen diese ${picks.length} recherchierten Empfehlungen:`;
+        ? tr(
+          `Hier sind ${picks.length} weitere Treffer ähnlich wie „${resolvedRefTitle}“` +
+            `${intent.maxRuntime ? ` (unter ${intent.maxRuntime} Min.)` : ''}:`,
+          `Here are ${picks.length} more matches similar to “${resolvedRefTitle}”` +
+            `${intent.maxRuntime ? ` (under ${intent.maxRuntime} min)` : ''}:`,
+        )
+        : tr(
+          `Zu „${resolvedRefTitle}“${shortRefBlurb} passen diese ${picks.length} recherchierten Empfehlungen:`,
+          `These ${picks.length} researched recommendations match “${resolvedRefTitle}”${shortRefBlurb}:`,
+        );
 
       return commitResponse(reply, picks, false, false);
     }
 
     // Never fall back to random genre-only catalog picks when the user explicitly asked for a specific title!
     return commitResponse(
-      `Ich konnte für „${resolvedRefTitle}“ gerade keine weiteren verifizierten Matches finden, die zu deinen Filtern passen. ` +
-        `Prüfe eventuell die Schreibweise oder hinterlege in den Einstellungen einen kostenlosen TMDB API-Key für noch tiefere Empfehlungen.`,
+      tr(
+        `Ich konnte für „${resolvedRefTitle}“ gerade keine weiteren verifizierten Matches finden, die zu deinen Filtern passen. ` +
+          `Prüfe eventuell die Schreibweise oder hinterlege in den Einstellungen einen kostenlosen TMDB API-Key für noch tiefere Empfehlungen.`,
+        `I could not find any more verified matches for “${resolvedRefTitle}” that fit your filters. ` +
+          `Check the spelling or add a free TMDB API key in the settings for deeper recommendations.`,
+      ),
       [],
       false,
       false,
@@ -987,27 +1023,27 @@ export async function askRollyAi(
     if (intent.isTopWatchlistRequest) {
       score += rating10 * 14;
       const r = resolveCardRating(item, entry, settings.preferredRatingSource);
-      if (r) reasons.push(`Top bewertet (${r.shortLabel} ${r.displayValue})`);
-      if (item.runtimeMinutes) reasons.push(`${item.runtimeMinutes} Min.`);
+      if (r) reasons.push(tr(`Top bewertet (${r.shortLabel} ${r.displayValue})`, `Top rated (${r.shortLabel} ${r.displayValue})`));
+      if (item.runtimeMinutes) reasons.push(tr(`${item.runtimeMinutes} Min.`, `${item.runtimeMinutes} min`));
     }
 
     if (intent.personQuery) {
       score += 80;
-      reasons.push(`Treffer für ${intent.personQuery}`);
+      reasons.push(tr(`Treffer für ${intent.personQuery}`, `Match for ${intent.personQuery}`));
     }
 
     const titleLower = item.title.toLowerCase();
     if (titleLower === lowerQ) {
       score += 130;
-      reasons.push('Exakter Treffer');
+      reasons.push(tr('Exakter Treffer', 'Exact match'));
     } else if (titleLower.includes(lowerQ) || item.originalTitle?.toLowerCase().includes(lowerQ)) {
       score += 90;
-      reasons.push('Direkter Suchtreffer');
+      reasons.push(tr('Direkter Suchtreffer', 'Direct search hit'));
     }
 
     if (isVibeItem(item) && intent.vibeCluster && item.vibeClusters.includes(intent.vibeCluster)) {
       score += 72;
-      reasons.push(intent.moodLabel ?? 'Perfekter Vibe-Match');
+      reasons.push(moodText(intent.moodLabel) ?? tr('Perfekter Vibe-Match', 'Perfect vibe match'));
       if (!matchBadge) matchBadge = 'Vibe-Match';
     }
 
@@ -1018,14 +1054,14 @@ export async function askRollyAi(
         const primaryMatched = wantedLower.includes(primaryGenre);
         score += primaryMatched ? 38 : 14;
         score += Math.max(0, matched.length - 1) * 12;
-        if (reasons.length === 0) reasons.push(intent.moodLabel ?? matched[0]);
+        if (reasons.length === 0) reasons.push(moodText(intent.moodLabel) ?? matched[0]);
       }
     }
 
     if (!looksLikeDirectTitleSearch && !intent.isTopWatchlistRequest) {
       if (entry?.watchStatus === 'watchlist') {
         score += 14;
-        if (!reasons.includes('Auf deiner Watchlist')) reasons.push('Auf deiner Watchlist');
+        if (!reasons.includes(tr('Auf deiner Watchlist', 'On your watchlist'))) reasons.push(tr('Auf deiner Watchlist', 'On your watchlist'));
       } else if (entry?.watchStatus === 'watched') {
         score -= 18;
       }
@@ -1038,7 +1074,7 @@ export async function askRollyAi(
     );
     if (ownedSub) {
       score += 8;
-      reasons.push(`Auf ${ownedSub.name}`);
+      reasons.push(tr(`Auf ${ownedSub.name}`, `On ${ownedSub.name}`));
     }
 
     if (intent.isRandomRequest) {
@@ -1055,7 +1091,7 @@ export async function askRollyAi(
       scored.push({
         item,
         score,
-        reason: reasons.slice(0, 2).join(' · ') || 'Top-Empfehlung nach deinem Geschmack',
+        reason: reasons.slice(0, 2).join(' · ') || tr('Top-Empfehlung nach deinem Geschmack', 'Top pick for your taste'),
         matchBadge,
       });
     }
@@ -1068,19 +1104,22 @@ export async function askRollyAi(
 
   let reply = '';
   if (topPicks.length === 0) {
-    reply = `Für „${trimmed}“ habe ich mit diesen engen Filtern keinen neuen Treffer gefunden. Probier ein anderes Stichwort, lockere den Filter oder dreh die Filmrolle im „Pick for Me“-Menü!`;
+    reply = tr(`Für „${trimmed}“ habe ich mit diesen engen Filtern keinen neuen Treffer gefunden. Probier ein anderes Stichwort, lockere den Filter oder dreh die Filmrolle im „Pick for Me“-Menü!`, `I found no new match for “${trimmed}” with these tight filters. Try another keyword, loosen the filter or spin the film reel in the “Pick for Me” menu!`);
   } else if (intent.personQuery) {
-    reply = `Hier sind passende Titel mit/von ${intent.personQuery} aus deiner Liste & Datenbank:`;
+    reply = tr(`Hier sind passende Titel mit/von ${intent.personQuery} aus deiner Liste & Datenbank:`, `Here are matching titles with/by ${intent.personQuery} from your list & database:`);
   } else if (intent.isTopWatchlistRequest) {
-    reply = `Das sind die ${topPicks.length} am höchsten bewerteten ungesehenen Titel auf deiner Watchlist:`;
+    reply = tr(`Das sind die ${topPicks.length} am höchsten bewerteten ungesehenen Titel auf deiner Watchlist:`, `These are the ${topPicks.length} highest-rated unwatched titles on your watchlist:`);
   } else if (looksLikeDirectTitleSearch) {
-    reply = `Hier sind die besten Treffer für „${trimmed}“ — klick auf Details für Summary, Box Office & Trailer:`;
+    reply = tr(`Hier sind die besten Treffer für „${trimmed}“ — klick auf Details für Summary, Box Office & Trailer:`, `Here are the best matches for “${trimmed}” — click details for summary, box office & trailer:`);
   } else if (intent.moodLabel) {
-    reply = `Für ${intent.moodLabel}${intent.maxRuntime ? ` (unter ${intent.maxRuntime} Min.)` : ''} habe ich diese ${topPicks.length} passenden Tipps:`;
+    reply = tr(
+      `Für ${intent.moodLabel}${intent.maxRuntime ? ` (unter ${intent.maxRuntime} Min.)` : ''} habe ich diese ${topPicks.length} passenden Tipps:`,
+      `For ${moodText(intent.moodLabel)}${intent.maxRuntime ? ` (under ${intent.maxRuntime} min)` : ''} I have these ${topPicks.length} tips:`,
+    );
   } else if (intent.isRandomRequest) {
-    reply = `Hier sind ${topPicks.length} handverlesene Überraschungs-Tipps für dich:`;
+    reply = tr(`Hier sind ${topPicks.length} handverlesene Überraschungs-Tipps für dich:`, `Here are ${topPicks.length} hand-picked surprise tips for you:`);
   } else {
-    reply = `Hier sind meine ${topPicks.length} besten Empfehlungen für „${trimmed}“:`;
+    reply = tr(`Hier sind meine ${topPicks.length} besten Empfehlungen für „${trimmed}“:`, `Here are my ${topPicks.length} best recommendations for “${trimmed}”:`);
   }
 
   return commitResponse(

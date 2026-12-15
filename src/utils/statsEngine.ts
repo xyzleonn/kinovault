@@ -1,6 +1,7 @@
 import type { MediaType, WatchlistEntry } from '../types/media';
 import { resolveMinutesPerEpisode, resolveTotalEpisodes } from './watchTime';
 import { resolveApiUrl } from './platform';
+import { getUiLanguage, tr } from './i18n';
 
 export interface HistogramBucket {
   stars: number;
@@ -60,6 +61,7 @@ export interface LibraryStats {
 }
 
 const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONTH_NAMES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const RATING_STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
 function extractWatchedYear(entry: WatchlistEntry): number | null {
@@ -207,14 +209,14 @@ export function computeLibraryStats(
     .map((decade) => {
       const count = decadeCounts.get(decade) ?? 0;
       return {
-        decade,
+        decade: getUiLanguage() === 'en' ? decade.replace(/er$/, 's') : decade,
         count,
         percentOfMax: Math.round((count / maxDecade) * 100),
       };
     });
 
   const maxMonth = Math.max(1, ...monthCounts);
-  const monthlyActivity: MonthBucket[] = MONTH_NAMES_DE.map((label, monthIndex) => ({
+  const monthlyActivity: MonthBucket[] = (getUiLanguage() === 'en' ? MONTH_NAMES_EN : MONTH_NAMES_DE).map((label, monthIndex) => ({
     monthIndex,
     label,
     count: monthCounts[monthIndex],
@@ -225,14 +227,14 @@ export function computeLibraryStats(
   const typeBreakdown: TypeBreakdownItem[] = [
     {
       type: 'movie',
-      label: 'Filme',
+      label: tr('Filme', 'Movies'),
       count: typeCounts.movie,
       hours: Math.round(typeMinutes.movie / 60),
       percentHours: Math.round((typeMinutes.movie / totalTypeMins) * 100),
     },
     {
       type: 'tv',
-      label: 'Serien',
+      label: tr('Serien', 'Series'),
       count: typeCounts.tv,
       hours: Math.round(typeMinutes.tv / 60),
       percentHours: Math.round((typeMinutes.tv / totalTypeMins) * 100),
@@ -383,17 +385,17 @@ export async function exportWrappedPng(
 
   // 4 Hero Stat Cards
   const kpis = [
-    { label: 'GESEHEN', value: String(stats.watchedCount), sub: `${stats.rewatchCount} Rewatches` },
-    { label: 'WATCHTIME', value: `${stats.watchedHours} Std.`, sub: `≈ ${stats.watchedDays} Tage` },
+    { label: tr('GESEHEN', 'WATCHED'), value: String(stats.watchedCount), sub: `${stats.rewatchCount} Rewatches` },
+    { label: 'WATCHTIME', value: `${stats.watchedHours} ${tr('Std.', 'hrs')}`, sub: `≈ ${stats.watchedDays} ${tr('Tage', 'days')}` },
     {
-      label: 'Ø BEWERTUNG',
+      label: tr('Ø BEWERTUNG', 'Ø RATING'),
       value: stats.averageRating > 0 ? `${stats.averageRating.toFixed(1)}★` : '–',
-      sub: `${stats.ratedCount} bewertet`,
+      sub: `${stats.ratedCount} ${tr('bewertet', 'rated')}`,
     },
     {
-      label: 'TOP-GENRE',
+      label: tr('TOP-GENRE', 'TOP GENRE'),
       value: stats.topGenres[0]?.name || '–',
-      sub: stats.topGenres[0] ? `${stats.topGenres[0].count} Titel` : '',
+      sub: stats.topGenres[0] ? `${stats.topGenres[0].count} ${tr('Titel', 'titles')}` : '',
     },
   ];
 
@@ -431,7 +433,7 @@ export async function exportWrappedPng(
 
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '700 24px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText('Bewertungs-Verteilung (0.5★ – 5.0★)', 112, 608);
+  ctx.fillText(tr('Bewertungs-Verteilung (0.5★ – 5.0★)', 'Rating distribution (0.5★ – 5.0★)'), 112, 608);
 
   stats.ratingHistogram.forEach((b, i) => {
     const bx = 118 + i * 86;
@@ -460,7 +462,7 @@ export async function exportWrappedPng(
 
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '700 24px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText(topFourIds.length > 0 ? 'Meine Top 4 Favoriten' : 'Top-Highlights', 80, 876);
+  ctx.fillText(topFourIds.length > 0 ? tr('Meine Top 4 Favoriten', 'My Top 4 favorites') : tr('Top-Highlights', 'Top highlights'), 80, 876);
 
   const loadedPosters = await Promise.all(
     topEntries.map((item) => (item.posterUrl ? loadCorsImage(item.posterUrl) : Promise.resolve(null))),
@@ -499,7 +501,7 @@ export async function exportWrappedPng(
 
   ctx.fillStyle = '#6b7890';
   ctx.font = '500 18px "JetBrains Mono", monospace';
-  ctx.fillText('Erstellt mit KinoVault', 80, 1312);
+  ctx.fillText(tr('Erstellt mit KinoVault', 'Made with KinoVault'), 80, 1312);
 
   const dataUrl = canvas.toDataURL('image/png');
   const link = document.createElement('a');

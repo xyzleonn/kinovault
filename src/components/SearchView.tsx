@@ -90,7 +90,7 @@ export function SearchView({
         </div>
 
         <button type="button" className="btn btn--sm" onClick={onOpenCustomAdd}>
-          <Plus size={14} /> Eigenen Titel anlegen
+          <Plus size={14} /> {tx(lang, 'Eigenen Titel anlegen', 'Add custom title')}
         </button>
       </div>
 
@@ -101,7 +101,7 @@ export function SearchView({
             type="search"
             className="input"
             style={{ paddingTop: '0.68rem', paddingBottom: '0.68rem', fontSize: '0.96rem' }}
-            placeholder="Film, Serie oder Anime suchen (z. B. Dune, Frieren, Severance)…"
+            placeholder={tx(lang, 'Film, Serie oder Anime suchen (z. B. Dune, Frieren, Severance)…', 'Search movie, series or anime (e.g. Dune, Frieren, Severance)…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
@@ -111,9 +111,9 @@ export function SearchView({
         <div className="toolbar-group">
           {(
             [
-              { id: 'all', label: 'Alle' },
-              { id: 'movie', label: 'Filme' },
-              { id: 'tv', label: 'Serien' },
+              { id: 'all', label: tx(lang, 'Alle', 'All') },
+              { id: 'movie', label: tx(lang, 'Filme', 'Movies') },
+              { id: 'tv', label: tx(lang, 'Serien', 'Series') },
               { id: 'anime', label: 'Anime' },
             ] as const
           ).map((t) => (
@@ -133,7 +133,7 @@ export function SearchView({
       {!query.trim() && (
         <div style={{ marginBottom: '1.5rem' }}>
           <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.55rem' }}>
-            Schnellsuche ausprobieren:
+            {tx(lang, 'Schnellsuche ausprobieren:', 'Try a quick search:')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
             {QUICK_SUGGESTIONS.map((term) => (
@@ -153,7 +153,7 @@ export function SearchView({
       {loading && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '2rem 0', color: 'var(--text-secondary)' }}>
           <Loader2 size={18} className="spin" />
-          Durchsuche Film-, Serien- &amp; Anime-Datenbanken…
+          {tx(lang, 'Durchsuche Film-, Serien- & Anime-Datenbanken…', 'Searching movie, series & anime databases…')}
         </div>
       )}
 
@@ -176,10 +176,10 @@ export function SearchView({
 
       {!loading && hasSearched && results.length === 0 && (
         <div className="empty-state">
-          <h3>Keine Treffer für „{query}“</h3>
-          <p>Probiere den Originaltitel (englisch/japanisch) oder lege den Titel direkt selbst an.</p>
+          <h3>{tx(lang, `Keine Treffer für „${query}“`, `No results for "${query}"`)}</h3>
+          <p>{tx(lang, 'Probiere den Originaltitel (englisch/japanisch) oder lege den Titel direkt selbst an.', 'Try the original title (English/Japanese) or add the title yourself.')}</p>
           <button type="button" className="btn btn--primary" onClick={onOpenCustomAdd}>
-            <Plus size={15} /> „{query}“ manuell hinzufügen
+            <Plus size={15} /> {tx(lang, `„${query}“ manuell hinzufügen`, `Add "${query}" manually`)}
           </button>
         </div>
       )}

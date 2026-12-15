@@ -1,4 +1,5 @@
 import type { MediaType, RatingSource, WatchlistEntry, WatchStatus } from '../types/media';
+import { tr } from './i18n';
 import { getSortScore, resolveCardRating } from './ratingsHelper';
 import { canPersistLocally, getScopedStorageKey } from '../services/storage';
 
@@ -62,34 +63,40 @@ export const SORT_OPTIONS: {
   descHint: string;
   ascHint: string;
 }[] = [
-  { id: 'updated', label: 'Zuletzt aktualisiert', defaultDir: 'desc', descHint: 'Neueste zuerst', ascHint: 'Älteste zuerst' },
-  { id: 'rating', label: 'Bewertung', defaultDir: 'desc', descHint: 'Beste zuerst', ascHint: 'Niedrigste zuerst' },
-  { id: 'release', label: 'Release / Jahr', defaultDir: 'desc', descHint: 'Neueste zuerst', ascHint: 'Älteste Klassiker zuerst' },
-  { id: 'added', label: 'Hinzugefügt am', defaultDir: 'desc', descHint: 'Neueste zuerst', ascHint: 'Älteste zuerst' },
-  { id: 'title', label: 'Titel', defaultDir: 'asc', descHint: 'Z → A', ascHint: 'A → Z' },
-  { id: 'runtime', label: 'Laufzeit', defaultDir: 'desc', descHint: 'Längste zuerst', ascHint: 'Kürzeste zuerst' },
-  { id: 'box_office', label: 'Einspielergebnis', defaultDir: 'desc', descHint: 'Höchstes zuerst', ascHint: 'Niedrigstes zuerst' },
+  { id: 'updated', get label() { return tr('Zuletzt aktualisiert', 'Recently updated'); }, defaultDir: 'desc', get descHint() { return tr('Neueste zuerst', 'Newest first'); }, get ascHint() { return tr('Älteste zuerst', 'Oldest first'); } },
+  { id: 'rating', get label() { return tr('Bewertung', 'Rating'); }, defaultDir: 'desc', get descHint() { return tr('Beste zuerst', 'Best first'); }, get ascHint() { return tr('Niedrigste zuerst', 'Lowest first'); } },
+  { id: 'release', get label() { return tr('Release / Jahr', 'Release / year'); }, defaultDir: 'desc', get descHint() { return tr('Neueste zuerst', 'Newest first'); }, get ascHint() { return tr('Älteste Klassiker zuerst', 'Oldest classics first'); } },
+  { id: 'added', get label() { return tr('Hinzugefügt am', 'Date added'); }, defaultDir: 'desc', get descHint() { return tr('Neueste zuerst', 'Newest first'); }, get ascHint() { return tr('Älteste zuerst', 'Oldest first'); } },
+  { id: 'title', get label() { return tr('Titel', 'Title'); }, defaultDir: 'asc', descHint: 'Z → A', ascHint: 'A → Z' },
+  { id: 'runtime', get label() { return tr('Laufzeit', 'Runtime'); }, defaultDir: 'desc', get descHint() { return tr('Längste zuerst', 'Longest first'); }, get ascHint() { return tr('Kürzeste zuerst', 'Shortest first'); } },
+  { id: 'box_office', get label() { return tr('Einspielergebnis', 'Box office'); }, defaultDir: 'desc', get descHint() { return tr('Höchstes zuerst', 'Highest first'); }, get ascHint() { return tr('Niedrigstes zuerst', 'Lowest first'); } },
 ];
 
 export const RATING_FILTER_OPTIONS: { id: RatingFilter; label: string; shortLabel: string }[] = [
-  { id: 'all', label: 'Alle', shortLabel: 'Alle' },
+  { id: 'all', get label() { return tr('Alle', 'All'); }, get shortLabel() { return tr('Alle', 'All'); } },
   { id: '4.5', label: '★ 4.5+ / 9.0+', shortLabel: '≥ 4.5★' },
   { id: '4.0', label: '★ 4.0+ / 8.0+', shortLabel: '≥ 4.0★' },
   { id: '3.5', label: '★ 3.5+ / 7.0+', shortLabel: '≥ 3.5★' },
   { id: '3.0', label: '★ 3.0+ / 6.0+', shortLabel: '≥ 3.0★' },
-  { id: 'rated', label: 'Nur bewertet', shortLabel: 'Bewertet' },
-  { id: 'unrated', label: 'Noch unbewertet', shortLabel: 'Unbewertet' },
+  { id: 'rated', get label() { return tr('Nur bewertet', 'Rated only'); }, get shortLabel() { return tr('Bewertet', 'Rated'); } },
+  { id: 'unrated', get label() { return tr('Noch unbewertet', 'Not yet rated'); }, get shortLabel() { return tr('Unbewertet', 'Unrated'); } },
 ];
 
 export const RELEASE_FILTER_OPTIONS: { id: ReleaseFilter; label: string }[] = [
-  { id: 'all', label: 'Alle Zeiten' },
-  { id: 'upcoming', label: 'Kommend / Bald' },
-  { id: 'recent', label: 'Neu (2025–2026)' },
-  { id: '2020s', label: '2020er' },
-  { id: '2010s', label: '2010er' },
-  { id: '2000s', label: '2000er' },
-  { id: '1990s', label: '1990er' },
-  { id: 'classic', label: 'Klassiker (< 1990)' },
+  { id: 'all', get label() { return tr('Alle Zeiten', 'All time'); } },
+  { id: 'upcoming', get label() { return tr('Kommend / Bald', 'Upcoming / soon'); } },
+  {
+    id: 'recent',
+    get label() {
+      const y = new Date().getFullYear();
+      return tr(`Neu (${y - 1}–${y})`, `New (${y - 1}–${y})`);
+    },
+  },
+  { id: '2020s', get label() { return tr('2020er', '2020s'); } },
+  { id: '2010s', get label() { return tr('2010er', '2010s'); } },
+  { id: '2000s', get label() { return tr('2000er', '2000s'); } },
+  { id: '1990s', get label() { return tr('1990er', '1990s'); } },
+  { id: 'classic', get label() { return tr('Klassiker (< 1990)', 'Classics (< 1990)'); } },
 ];
 
 export function loadSavedSort(): { sortBy: SortKey; sortDir: SortDirection } {
@@ -180,10 +187,10 @@ export function applyWatchlistFiltersAndSort(
       const isUpcoming =
         entry.statusTag === 'upcoming' ||
         Boolean(entry.releaseDate && entry.releaseDate > todayIso) ||
-        Boolean(yr && yr > 2026);
+        Boolean(yr && yr > new Date().getFullYear());
 
       if (state.releaseFilter === 'upcoming' && !isUpcoming) return false;
-      if (state.releaseFilter === 'recent' && (!yr || yr < 2025 || yr > 2026)) return false;
+      if (state.releaseFilter === 'recent' && (!yr || yr < new Date().getFullYear() - 1 || yr > new Date().getFullYear())) return false;
       if (state.releaseFilter === '2020s' && (!yr || yr < 2020 || yr > 2029)) return false;
       if (state.releaseFilter === '2010s' && (!yr || yr < 2010 || yr > 2019)) return false;
       if (state.releaseFilter === '2000s' && (!yr || yr < 2000 || yr > 2009)) return false;

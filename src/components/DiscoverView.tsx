@@ -11,13 +11,13 @@ import {
   fetchLiveSimilarMovies,
   fetchTmdbDiscoverPage,
 } from '../services/mediaApi';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 import { useDiscoverFeed, type DiscoverPageCursor } from '../hooks/useDiscoverFeed';
 import { AppSelect } from './AppSelect';
 import { ExpandableDiscoverSection } from './ExpandableDiscoverSection';
 import { MediaCard } from './MediaCard';
 import { GuidesBrowserSection } from './GuidesBrowserSection';
-import { formatCountdown, formatGermanDate, getMediaTypeLabel, MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { formatCountdown, formatGermanDate, getMediaTypeLabel } from '../utils/formatters';
 import { RATING_SOURCE_OPTIONS, resolveCardRating } from '../utils/ratingsHelper';
 import { createEntryMatcher, dedupeMediaList } from '../utils/dedupe';
 
@@ -597,20 +597,28 @@ export function DiscoverView({
   };
 
   const formatSectionCount = (visible: number, total: number, hasMore: boolean) =>
-    hasMore ? `${visible} von ${Math.max(total, visible)}+` : `${visible} / ${total}`;
+    hasMore ? `${visible} ${tr('von', 'of')} ${Math.max(total, visible)}+` : `${visible} / ${total}`;
 
   const forYouHeaderRight = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
       {loadingLive && (
         <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          Aktualisiere Live-Feeds…
+          {tr('Aktualisiere Live-Feeds…', 'Updating live feeds…')}
         </span>
       )}
       <AppSelect
-        ariaLabel="Bewertungsquelle auf Karten auswählen"
+        ariaLabel={tr('Bewertungsquelle auf Karten auswählen', 'Choose rating source on cards')}
         value={settings.preferredRatingSource}
         onChange={(v) => onChangeRatingSource(v as RatingSource)}
-        options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+        options={RATING_SOURCE_OPTIONS.map((opt) => ({
+          value: opt.id,
+          label:
+            opt.id === 'auto'
+              ? tr(opt.label, 'Rating: Auto')
+              : opt.id === 'user'
+                ? tr(opt.label, 'Own rating')
+                : opt.label,
+        }))}
       />
     </div>
   );
@@ -797,7 +805,7 @@ export function DiscoverView({
     const focusMeta =
       focusedCategory === 'for-you'
         ? {
-            title: 'Für dich — Neue Releases & Empfehlungen',
+            title: tr('Für dich — Neue Releases & Empfehlungen', 'For You — New Releases & Recommendations'),
             icon: <Sparkles size={17} color="var(--accent)" />,
             totalAvailable: forYouFeed.totalAvailable,
             countLabel: formatSectionCount(
@@ -809,7 +817,7 @@ export function DiscoverView({
           }
         : focusedCategory === 'movies-tv'
           ? {
-              title: 'Filme & Serien — Neu & Demnächst',
+              title: tr('Filme & Serien — Neu & Demnächst', 'Movies & Series — New & Upcoming'),
               icon: <Flame size={17} color="var(--movie-color)" />,
               totalAvailable: moviesTvFeed.totalAvailable,
               countLabel: formatSectionCount(
@@ -820,7 +828,7 @@ export function DiscoverView({
               extraControls: null,
             }
           : {
-              title: 'Aktuelle & Kommende Anime-Season',
+              title: tr('Aktuelle & Kommende Anime-Season', 'Current & Upcoming Anime Season'),
               icon: <Tv size={17} color="var(--anime-color)" />,
               totalAvailable: animeFeed.totalAvailable,
               countLabel: formatSectionCount(
@@ -832,15 +840,15 @@ export function DiscoverView({
             };
 
     return (
-      <section aria-label={`Entdecken Fokus-Ansicht: ${focusMeta.title}`}>
-        <div className="discover-focus-bar" role="region" aria-label="Fokus-Navigation">
+      <section aria-label={tr(`Entdecken Fokus-Ansicht: ${focusMeta.title}`, `Explore focus view: ${focusMeta.title}`)}>
+        <div className="discover-focus-bar" role="region" aria-label={tr('Fokus-Navigation', 'Focus navigation')}>
           <button
             type="button"
             className="btn btn--sm btn--pill discover-back-btn"
             onClick={() => exitCategoryFocus()}
           >
             <ArrowLeft size={16} />
-            <span>Zurück</span>
+            <span>{tr('Zurück', 'Back')}</span>
           </button>
 
           <div className="discover-focus-title">
@@ -858,10 +866,10 @@ export function DiscoverView({
                 type="button"
                 className="btn btn--sm btn--pill discover-top-btn"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                title="Ganz nach oben scrollen"
+                title={tr('Ganz nach oben scrollen', 'Scroll to top')}
               >
                 <ArrowUp size={15} />
-                <span>Oben</span>
+                <span>{tr('Oben', 'Top')}</span>
               </button>
             )}
           </div>
@@ -875,13 +883,13 @@ export function DiscoverView({
   }
 
   return (
-    <section aria-label="Entdecken und persönliche Empfehlungen">
+    <section aria-label={tr('Entdecken und persönliche Empfehlungen', 'Explore and personal recommendations')}>
       {/* Cinematic Hero Spotlight — LCP Image with fetchpriority="high" */}
       <div className="hero-spotlight">
         {(hero.backdropUrl || hero.posterUrl) && (
           <img
             src={hero.backdropUrl || hero.posterUrl}
-            alt={`Banner von ${hero.title}`}
+            alt={tr(`Banner von ${hero.title}`, `Banner of ${hero.title}`)}
             className="hero-backdrop"
             fetchPriority="high"
             width={1280}
@@ -893,7 +901,7 @@ export function DiscoverView({
         <div className="hero-body">
           <div className="hero-eyebrow">
             <Sparkles size={13} />
-            Spotlight · {MEDIA_TYPE_LABELS[hero.mediaType]}
+            Spotlight · {getMediaTypeLabel(hero.mediaType, lang)}
             {heroCountdown && !heroCountdown.isPast ? ` · ${heroCountdown.text}` : ''}
           </div>
 
@@ -938,7 +946,7 @@ export function DiscoverView({
                 className="btn btn--primary"
                 onClick={() => onOpenDetail(hero, true)}
               >
-                <Play size={16} fill="currentColor" /> Trailer-Preview ansehen
+                <Play size={16} fill="currentColor" /> {tr('Trailer-Preview ansehen', 'Watch trailer preview')}
               </button>
             )}
 
@@ -949,7 +957,7 @@ export function DiscoverView({
               onClick={() => (heroEntry ? onOpenDetail(hero, false) : onQuickAdd(hero))}
             >
               {heroEntry ? <Check size={16} /> : <Plus size={16} />}
-              {heroEntry ? 'In deiner Liste' : 'Auf Watchlist'}
+              {heroEntry ? tr('In deiner Liste', 'In your list') : tr('Auf Watchlist', 'Add to watchlist')}
             </button>
 
             <button
@@ -958,7 +966,7 @@ export function DiscoverView({
               style={{ color: '#dbe4f3' }}
               onClick={() => onOpenDetail(hero, false)}
             >
-              Wo streamen &amp; Details →
+              {tr('Wo streamen & Details →', 'Where to stream & details →')}
             </button>
           </div>
         </div>
@@ -1006,7 +1014,7 @@ export function DiscoverView({
           onClick={() => jumpToSection('discover-guides')}
         >
           <BookOpen size={14} color="var(--accent)" />
-          <span>Watch-Order &amp; Guides</span>
+          <span>{tr('Watch-Order & Guides', 'Watch Order & Guides')}</span>
         </button>
       </nav>
 

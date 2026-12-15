@@ -38,7 +38,7 @@ import type { AppLanguage } from '../types/media';
 import { useDialogModal } from '../hooks/useDialogModal';
 import { renderQrSvgDataUrl } from '../utils/qrCode';
 import { formatGermanDate } from '../utils/formatters';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -130,10 +130,10 @@ export function AccountModal({
     setStatusMsg(null);
     try {
       await onSyncNow();
-      setStatusMsg({ text: 'Cloud-Sync abgeschlossen ✓' });
+      setStatusMsg({ text: tr('Cloud-Sync abgeschlossen ✓', 'Cloud sync completed ✓') });
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : 'Sync fehlgeschlagen.',
+        text: err instanceof Error ? err.message : tr('Sync fehlgeschlagen.', 'Sync failed.'),
         isError: true,
       });
     } finally {
@@ -146,13 +146,13 @@ export function AccountModal({
     const normalized = normalizeUserToken(switchTokenInput);
     if (!isValidUserToken(normalized)) {
       setStatusMsg({
-        text: 'Bitte gib ein gültiges User-Token ein (mind. 12 Zeichen).',
+        text: tr('Bitte gib ein gültiges User-Token ein (mind. 12 Zeichen).', 'Please enter a valid user token (at least 12 characters).'),
         isError: true,
       });
       return;
     }
     if (normalized === session.token) {
-      setStatusMsg({ text: 'Du bist bereits mit diesem Token angemeldet.' });
+      setStatusMsg({ text: tr('Du bist bereits mit diesem Token angemeldet.', 'You are already signed in with this token.') });
       return;
     }
 
@@ -162,7 +162,7 @@ export function AccountModal({
       const result = await fetchCloudAccount(effectiveUrl, normalized);
       if (!result.exists) {
         setStatusMsg({
-          text: 'Kein Cloud-Account mit diesem Token gefunden.',
+          text: tr('Kein Cloud-Account mit diesem Token gefunden.', 'No cloud account found for this token.'),
           isError: true,
         });
         return;
@@ -179,7 +179,7 @@ export function AccountModal({
       void requestClose();
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : 'Account-Wechsel fehlgeschlagen.',
+        text: err instanceof Error ? err.message : tr('Account-Wechsel fehlgeschlagen.', 'Switching accounts failed.'),
         isError: true,
       });
     } finally {
@@ -202,11 +202,11 @@ export function AccountModal({
       downloadRecoveryTokenFile(nextSession);
       setRevealToken(true);
       setStatusMsg({
-        text: 'Token erfolgreich rotiert & neue Recovery-Datei heruntergeladen ✓',
+        text: tr('Token erfolgreich rotiert & neue Recovery-Datei heruntergeladen ✓', 'Token rotated successfully & new recovery file downloaded ✓'),
       });
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : 'Token-Rotation fehlgeschlagen.',
+        text: err instanceof Error ? err.message : tr('Token-Rotation fehlgeschlagen.', 'Token rotation failed.'),
         isError: true,
       });
     } finally {
@@ -223,7 +223,7 @@ export function AccountModal({
       void requestClose();
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : 'Cloud-Account konnte nicht gelöscht werden.',
+        text: err instanceof Error ? err.message : tr('Cloud-Account konnte nicht gelöscht werden.', 'The cloud account could not be deleted.'),
         isError: true,
       });
     } finally {
@@ -286,13 +286,13 @@ export function AccountModal({
                 type="text"
                 className="input"
                 maxLength={32}
-                placeholder="Anzeigename festlegen (z. B. Leon)"
+                placeholder={tr('Anzeigename festlegen (z. B. Leon)', 'Set display name (e.g. Leon)')}
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
               />
               <button type="submit" className="btn btn--sm">
                 {nameSaved ? <Check size={14} /> : null}
-                {nameSaved ? 'Gespeichert ✓' : 'Namen speichern'}
+                {nameSaved ? tr('Gespeichert ✓', 'Saved ✓') : tr('Namen speichern', 'Save name')}
               </button>
             </form>
           </div>
@@ -300,11 +300,10 @@ export function AccountModal({
           {/* 2. User-Token & Recovery */}
           <div className="panel-box">
             <h2>
-              <KeyRound size={15} /> Dein User-Token (Zugangsschlüssel)
+              <KeyRound size={15} /> {tr('Dein User-Token (Zugangsschlüssel)', 'Your user token (access key)')}
             </h2>
             <p className="account-desc">
-              Ohne E-Mail &amp; Passwort: Mit diesem Token meldest du dich auf anderen Geräten
-              (iPhone, Android, macOS, Windows) an.
+              {tr('Ohne E-Mail & Passwort: Mit diesem Token meldest du dich auf anderen Geräten (iPhone, Android, macOS, Windows) an.', 'No email & password: use this token to sign in on other devices (iPhone, Android, macOS, Windows).')}
             </p>
 
             <div className="account-token-display">
@@ -313,8 +312,8 @@ export function AccountModal({
                 type="button"
                 className="btn btn--icon btn--ghost"
                 onClick={() => setRevealToken((v) => !v)}
-                aria-label={revealToken ? 'Token verbergen' : 'Token anzeigen'}
-                title={revealToken ? 'Token verbergen' : 'Token anzeigen'}
+                aria-label={revealToken ? tr('Token verbergen', 'Hide token') : tr('Token anzeigen', 'Show token')}
+                title={revealToken ? tr('Token verbergen', 'Hide token') : tr('Token anzeigen', 'Show token')}
               >
                 {revealToken ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -331,21 +330,21 @@ export function AccountModal({
                 }}
               >
                 {copiedToken ? <Check size={13} /> : <Copy size={13} />}
-                {copiedToken ? 'Token kopiert ✓' : 'Token kopieren'}
+                {copiedToken ? tr('Token kopiert ✓', 'Token copied ✓') : tr('Token kopieren', 'Copy token')}
               </button>
               <button
                 type="button"
                 className="btn btn--sm"
                 onClick={() => downloadRecoveryTokenFile(session)}
               >
-                <Download size={13} /> Recovery-Datei (.txt)
+                <Download size={13} /> {tr('Recovery-Datei (.txt)', 'Recovery file (.txt)')}
               </button>
               <button
                 type="button"
                 className="btn btn--sm"
                 onClick={() => setShowQr((v) => !v)}
               >
-                <QrCode size={13} /> {showQr ? 'QR-Code ausblenden' : 'QR-Code für Handy'}
+                <QrCode size={13} /> {showQr ? tr('QR-Code ausblenden', 'Hide QR code') : tr('QR-Code für Handy', 'QR code for phone')}
               </button>
             </div>
 
@@ -354,14 +353,14 @@ export function AccountModal({
                 <div className="qr-card">
                   <img
                     src={qrDataUrl}
-                    alt="QR-Code für direkten KinoVault-Login"
+                    alt={tr('QR-Code für direkten KinoVault-Login', 'QR code for direct KinoVault sign-in')}
                     width={156}
                     height={156}
                   />
                 </div>
                 <div style={{ flex: 1, minWidth: 180 }}>
                   <p style={{ margin: '0 0 0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    Mit dem Handy scannen, um direkt in genau diesen Account einzuloggen.
+                    {tr('Mit dem Handy scannen, um direkt in genau diesen Account einzuloggen.', 'Scan with your phone to sign in directly to this exact account.')}
                   </p>
                   <button
                     type="button"
@@ -373,7 +372,7 @@ export function AccountModal({
                     }}
                   >
                     {copiedLink ? <Check size={13} /> : <Copy size={13} />}
-                    {copiedLink ? 'Login-Link kopiert ✓' : 'Login-Link kopieren'}
+                    {copiedLink ? tr('Login-Link kopiert ✓', 'Sign-in link copied ✓') : tr('Login-Link kopieren', 'Copy sign-in link')}
                   </button>
                 </div>
               </div>
@@ -383,13 +382,13 @@ export function AccountModal({
           {/* 3. Account wechseln / Abmelden */}
           <div className="panel-box">
             <h2>
-              <LogIn size={15} /> Account wechseln oder abmelden
+              <LogIn size={15} /> {tr('Account wechseln oder abmelden', 'Switch account or sign out')}
             </h2>
             <form className="cloud-manual-pair" onSubmit={(e) => void handleSwitchAccount(e)}>
               <input
                 type="text"
                 className="input"
-                placeholder="Anderes User-Token eingeben (KV-XXXX-...)"
+                placeholder={tr('Anderes User-Token eingeben (KV-XXXX-...)', 'Enter another user token (KV-XXXX-...)')}
                 value={switchTokenInput}
                 onChange={(e) => setSwitchTokenInput(e.target.value)}
                 spellCheck={false}
@@ -400,7 +399,7 @@ export function AccountModal({
                 className="btn btn--sm"
                 disabled={switchBusy || !switchTokenInput.trim()}
               >
-                {switchBusy ? 'Prüfe…' : 'Wechseln'}
+                {switchBusy ? tr('Prüfe…', 'Checking…') : tr('Wechseln', 'Switch')}
               </button>
             </form>
 
@@ -409,9 +408,9 @@ export function AccountModal({
                 <AppCheckbox
                   checked={wipeOnLogout}
                   onChange={(v) => setWipeOnLogout(v)}
-                  ariaLabel="Lokale Daten dieses Accounts auf diesem Gerät entfernen"
+                  ariaLabel={tr('Lokale Daten dieses Accounts auf diesem Gerät entfernen', 'Remove this account’s local data from this device')}
                 />
-                Lokale Daten dieses Accounts auf diesem Gerät entfernen
+                {tr('Lokale Daten dieses Accounts auf diesem Gerät entfernen', 'Remove this account’s local data from this device')}
               </label>
               <button
                 type="button"
@@ -421,7 +420,7 @@ export function AccountModal({
                   void requestClose();
                 }}
               >
-                <LogOut size={13} /> Abmelden
+                <LogOut size={13} /> {tr('Abmelden', 'Sign out')}
               </button>
             </div>
           </div>
@@ -437,7 +436,7 @@ export function AccountModal({
               }}
             >
               <span>
-                <Shield size={14} /> Sicherheit &amp; Gefahrenzone
+                <Shield size={14} /> {tr('Sicherheit & Gefahrenzone', 'Security & danger zone')}
               </span>
               <span>{showDangerZone ? '▲' : '▼'}</span>
             </button>
@@ -446,10 +445,9 @@ export function AccountModal({
               <div className="account-danger-body">
                 <div className="account-danger-item">
                   <div>
-                    <strong>User-Token rotieren</strong>
+                    <strong>{tr('User-Token rotieren', 'Rotate user token')}</strong>
                     <p>
-                      Erstellt ein neues Token, überträgt alle Cloud-Daten dorthin und macht das
-                      alte Token ungültig.
+                      {tr('Erstellt ein neues Token, überträgt alle Cloud-Daten dorthin und macht das alte Token ungültig.', 'Creates a new token, moves all cloud data to it and invalidates the old token.')}
                     </p>
                   </div>
                   <button
@@ -458,16 +456,15 @@ export function AccountModal({
                     disabled={dangerBusy}
                     onClick={() => void handleRotate()}
                   >
-                    <RefreshCw size={13} /> Token rotieren
+                    <RefreshCw size={13} /> {tr('Token rotieren', 'Rotate token')}
                   </button>
                 </div>
 
                 <div className="account-danger-item">
                   <div>
-                    <strong>Cloud-Account &amp; Daten löschen</strong>
+                    <strong>{tr('Cloud-Account & Daten löschen', 'Delete cloud account & data')}</strong>
                     <p>
-                      Löscht deinen gesamten Cloud-Vault dauerhaft. Kann nicht rückgängig gemacht
-                      werden.
+                      {tr('Löscht deinen gesamten Cloud-Vault dauerhaft. Kann nicht rückgängig gemacht werden.', 'Permanently deletes your entire cloud vault. This cannot be undone.')}
                     </p>
                   </div>
                   {!confirmDeleteStep ? (
@@ -477,7 +474,7 @@ export function AccountModal({
                       disabled={dangerBusy}
                       onClick={() => setConfirmDeleteStep(true)}
                     >
-                      <Trash2 size={13} /> Löschen…
+                      <Trash2 size={13} /> {tr('Löschen…', 'Delete…')}
                     </button>
                   ) : (
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -487,14 +484,14 @@ export function AccountModal({
                         disabled={dangerBusy}
                         onClick={() => void handleDeleteAccount()}
                       >
-                        <AlertTriangle size={13} /> Endgültig löschen
+                        <AlertTriangle size={13} /> {tr('Endgültig löschen', 'Delete permanently')}
                       </button>
                       <button
                         type="button"
                         className="btn btn--sm"
                         onClick={() => setConfirmDeleteStep(false)}
                       >
-                        Abbrechen
+                        {tr('Abbrechen', 'Cancel')}
                       </button>
                     </div>
                   )}

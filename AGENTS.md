@@ -187,6 +187,8 @@ Remaining: Electron menu runtime check, German-only tray menu). Do not add new n
 
 ## Working conventions
 
+- Every new UI string needs German and English: `tx(settings.language, de, en)` or `tr(de, en)`
+  from `src/utils/i18n.ts` (never at module level). Release data, catalog and guides stay German.
 - Keep diffs minimal and targeted; no drive-by refactors. Never mask layout problems with
   blanket `overflow: hidden`. Mobile changes belong in the mobile media queries; desktop
   layout/interactions stay unchanged.

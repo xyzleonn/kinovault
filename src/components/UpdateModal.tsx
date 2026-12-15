@@ -17,6 +17,7 @@ import { useDialogModal } from '../hooks/useDialogModal';
 import type { UpdaterStatus } from '../hooks/useAppUpdater';
 import type { AvailableUpdateInfo } from '../services/updateService';
 import { formatGermanDate } from '../utils/formatters';
+import { tr } from '../utils/i18n';
 
 interface UpdateModalProps {
   mode: 'update' | 'changelog' | null;
@@ -47,7 +48,7 @@ function HighlightBadge({ type }: { type: ReleaseHighlight['type'] }) {
   if (type === 'feature') {
     return (
       <span className="changelog-badge changelog-badge--feature">
-        <Sparkles size={11} /> Neu
+        <Sparkles size={11} /> {tr('Neu', 'New')}
       </span>
     );
   }
@@ -60,7 +61,7 @@ function HighlightBadge({ type }: { type: ReleaseHighlight['type'] }) {
   }
   return (
     <span className="changelog-badge changelog-badge--improvement">
-      <Zap size={11} /> Optimiert
+      <Zap size={11} /> {tr('Optimiert', 'Improved')}
     </span>
   );
 }
@@ -99,13 +100,13 @@ export function UpdateModal({
       <div className="dialog-header">
         <h1 id={titleId} className="dialog-title">
           <Sparkles size={18} color="var(--accent)" />
-          {isUpdateView ? 'KinoVault Update verfügbar' : 'Was ist neu & Versionsverlauf'}
+          {isUpdateView ? tr('KinoVault Update verfügbar', 'KinoVault update available') : tr('Was ist neu & Versionsverlauf', 'What’s new & version history')}
         </h1>
         <button
           type="button"
           className="btn btn--icon btn--ghost"
           onClick={() => void requestClose()}
-          aria-label="Update-Dialog schließen"
+          aria-label={tr('Update-Dialog schließen', 'Close update dialog')}
         >
           <X size={18} />
         </button>
@@ -120,7 +121,7 @@ export function UpdateModal({
                 <ArrowRight size={15} color="var(--text-muted)" />
                 <span className="update-ver-pill update-ver-pill--new">
                   v{updateInfo.latestVersion}
-                  {updateInfo.isBuildOnlyUpdate ? ' (Neuer Build)' : ''}
+                  {updateInfo.isBuildOnlyUpdate ? ` (${tr('Neuer Build', 'New build')})` : ''}
                 </span>
                 <span className="update-platform-tag">
                   {isDesktop
@@ -135,7 +136,8 @@ export function UpdateModal({
               <h2 style={{ margin: '0.6rem 0 0.25rem', fontSize: '1.05rem' }}>{updateInfo.title}</h2>
               {updateInfo.releasedAt && (
                 <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Veröffentlicht: {formatGermanDate(updateInfo.releasedAt)} · Quelle: {GITHUB_REPO}
+                  {tr('Veröffentlicht:', 'Released:')}{' '}
+                  {formatGermanDate(updateInfo.releasedAt)} · {tr('Quelle:', 'Source:')} {GITHUB_REPO}
                 </p>
               )}
               {updateInfo.summary && (
@@ -147,7 +149,7 @@ export function UpdateModal({
 
             {/* Grouped / Categorized Highlights */}
             <div className="panel-box">
-              <h2>Änderungen in diesem Update</h2>
+              <h2>{tr('Änderungen in diesem Update', 'Changes in this update')}</h2>
               <ul className="changelog-list">
                 {updateInfo.highlights.map((item, idx) => (
                   <li key={`${item.type}-${idx}`} className="changelog-item">
@@ -162,7 +164,12 @@ export function UpdateModal({
             {isDesktop && status === 'downloading' && progress && (
               <div className="panel-box">
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '0.45rem' }}>
-                  <span>Lade {updateInfo.assetName || 'Update-Paket'}…</span>
+                  <span>
+                    {tr(
+                      `Lade ${updateInfo.assetName || 'Update-Paket'}…`,
+                      `Downloading ${updateInfo.assetName || 'update package'}…`,
+                    )}
+                  </span>
                   <strong>
                     {progress.percent}%
                     {progress.totalBytes > 0
@@ -180,7 +187,7 @@ export function UpdateModal({
               <div className="alert alert--success">
                 <ShieldCheck size={16} />
                 <span>
-                  Download abgeschlossen{sha256Verified ? ' & SHA-256 verifiziert' : ''}. Watchlist-Backup wird vor dem Neustart automatisch gesichert.
+                  {tr('Download abgeschlossen', 'Download complete')}{sha256Verified ? tr(' & SHA-256 verifiziert', ' & SHA-256 verified') : ''}. {tr('Watchlist-Backup wird vor dem Neustart automatisch gesichert.', 'Your watchlist is backed up automatically before restarting.')}
                 </span>
               </div>
             )}
@@ -191,8 +198,7 @@ export function UpdateModal({
 
             {isAndroid && !isDesktop && (
               <div className="panel-box" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                Nach dem Download im Browser einmal auf die <strong>.apk</strong>-Datei tippen, um KinoVault
-                direkt zu aktualisieren (deine Watchlist &amp; Einstellungen bleiben erhalten).
+                {tr('Nach dem Download im Browser einmal auf die', 'After downloading, tap the')} <strong>.apk</strong>{tr('-Datei tippen, um KinoVault direkt zu aktualisieren (deine Watchlist & Einstellungen bleiben erhalten).', ' file in your browser to update KinoVault right away (your watchlist & settings are kept).')}
               </div>
             )}
 
@@ -206,7 +212,7 @@ export function UpdateModal({
                   className="btn btn--primary"
                 >
                   <Download size={15} />
-                  APK herunterladen
+                  {tr('APK herunterladen', 'Download APK')}
                   {updateInfo.assetSize ? ` (${formatBytesMb(updateInfo.assetSize)})` : ''}
                 </a>
               ) : !isDesktop ? (
@@ -218,11 +224,11 @@ export function UpdateModal({
                 >
                   {status === 'installing' ? (
                     <>
-                      <Loader2 size={15} className="spin-icon" /> Aktualisiere PWA…
+                      <Loader2 size={15} className="spin-icon" /> {tr('Aktualisiere PWA…', 'Updating PWA…')}
                     </>
                   ) : (
                     <>
-                      <RefreshCw size={15} /> Jetzt aktualisieren &amp; neu laden
+                      <RefreshCw size={15} /> {tr('Jetzt aktualisieren & neu laden', 'Update now & reload')}
                     </>
                   )}
                 </button>
@@ -232,7 +238,7 @@ export function UpdateModal({
                   className="btn btn--danger"
                   onClick={() => void onCancelDownload()}
                 >
-                  Download abbrechen
+                  {tr('Download abbrechen', 'Cancel download')}
                 </button>
               ) : status === 'ready_to_install' ? (
                 <button
@@ -241,7 +247,7 @@ export function UpdateModal({
                   disabled={status !== 'ready_to_install'}
                   onClick={() => void onInstallNow()}
                 >
-                  <RefreshCw size={15} /> Jetzt neu starten &amp; installieren
+                  <RefreshCw size={15} /> {tr('Jetzt neu starten & installieren', 'Restart & install now')}
                 </button>
               ) : updateInfo.assetUrl ? (
                 <button
@@ -251,7 +257,7 @@ export function UpdateModal({
                   onClick={() => void onDownloadDesktop()}
                 >
                   <Download size={15} />
-                  Herunterladen &amp; installieren
+                  {tr('Herunterladen & installieren', 'Download & install')}
                   {updateInfo.assetSize ? ` (${formatBytesMb(updateInfo.assetSize)})` : ''}
                 </button>
               ) : (
@@ -261,7 +267,7 @@ export function UpdateModal({
                   rel="noreferrer"
                   className="btn btn--primary"
                 >
-                  <ExternalLink size={15} /> Auf GitHub herunterladen
+                  <ExternalLink size={15} /> {tr('Auf GitHub herunterladen', 'Download on GitHub')}
                 </a>
               )}
 
@@ -270,7 +276,7 @@ export function UpdateModal({
                 className="btn"
                 onClick={() => void requestClose()}
               >
-                Später
+                {tr('Später', 'Later')}
               </button>
 
               {!updateInfo.isBuildOnlyUpdate && (
@@ -282,7 +288,7 @@ export function UpdateModal({
                     void requestClose();
                   }}
                 >
-                  Version überspringen
+                  {tr('Version überspringen', 'Skip this version')}
                 </button>
               )}
 
@@ -315,14 +321,14 @@ export function UpdateModal({
                     </span>
                     {status === 'up_to_date' && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: 'var(--accent)' }}>
-                        <CheckCircle2 size={14} /> Aktuellste Version
+                        <CheckCircle2 size={14} /> {tr('Aktuellste Version', 'Latest version')}
                       </span>
                     )}
                   </div>
                   <p style={{ margin: '0.35rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Quelle: {GITHUB_REPO}
+                    {tr('Quelle:', 'Source:')} {GITHUB_REPO}
                     {lastCheckedAt
-                      ? ` · Geprüft: ${new Date(lastCheckedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
+                      ? ` · ${tr('Geprüft', 'Checked')}: ${new Date(lastCheckedAt).toLocaleTimeString(tr('de-DE', 'en-GB'), { hour: '2-digit', minute: '2-digit' })}${tr(' Uhr', '')}`
                       : ''}
                   </p>
                 </div>
@@ -334,11 +340,11 @@ export function UpdateModal({
                 >
                   {status === 'checking' ? (
                     <>
-                      <Loader2 size={14} className="spin-icon" /> Prüfe…
+                      <Loader2 size={14} className="spin-icon" /> {tr('Prüfe…', 'Checking…')}
                     </>
                   ) : (
                     <>
-                      <RefreshCw size={14} /> Nach Updates suchen
+                      <RefreshCw size={14} /> {tr('Nach Updates suchen', 'Check for updates')}
                     </>
                   )}
                 </button>
