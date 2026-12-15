@@ -1,7 +1,6 @@
-const CACHE_NAME = 'kinovault-shell-v14';
+const CACHE_NAME = 'kinovault-shell-v15';
 const SHELL_ASSETS = [
   '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/apple-touch-icon.png',
   '/icon-192.png',
@@ -50,11 +49,11 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            void caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
           }
           return res;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match('/')),
     );
     return;
   }
@@ -64,7 +63,9 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((res) => {
-        if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png'))) {
+        // Niemals den HTML-Fallback unter einer Asset-URL cachen
+        const isHtml = (res.headers.get('content-type') || '').includes('text/html');
+        if (res.ok && !isHtml && (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png'))) {
           const copy = res.clone();
           void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }

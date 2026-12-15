@@ -356,7 +356,15 @@ export default {
         return jsonWithCors(request, { error: 'API-Endpunkt nicht gefunden.' }, 404);
       }
 
-      return await env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      // Fehlende Build-Assets dürfen nicht als 200-HTML (SPA-Fallback) ausgeliefert werden
+      if (
+        url.pathname.startsWith('/assets/') &&
+        assetRes.headers.get('content-type')?.includes('text/html')
+      ) {
+        return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      }
+      return assetRes;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unbekannter Serverfehler';
       console.error(

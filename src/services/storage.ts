@@ -7,9 +7,22 @@ import { normalizeCloudUrl } from './cloudSyncService';
 const CLEANUP_MIGRATION_KEY = 'kinovault-cleaned-v1';
 
 let activeStorageUserId: string | null = null;
+let guestStorageActive = false;
 
 export function setActiveStorageUserId(userId: string | null): void {
   activeStorageUserId = userId ? userId.trim() : null;
+  guestStorageActive = false;
+}
+
+/** Gast-Modus: Bibliothek unter den `kinovault:anon:*`-Keys speichern. */
+export function activateGuestStorage(): void {
+  activeStorageUserId = null;
+  guestStorageActive = true;
+}
+
+/** Ohne Account und ohne Gast-Modus (Welcome-Screen, Logout) wird nichts geschrieben. */
+export function canPersistLocally(): boolean {
+  return Boolean(activeStorageUserId) || guestStorageActive;
 }
 
 export function getActiveStorageUserId(): string | null {
@@ -280,7 +293,7 @@ export function loadEntries(): WatchlistEntry[] {
 }
 
 export function saveEntries(entries: WatchlistEntry[]): void {
-  if (!activeStorageUserId) return;
+  if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('entries'), JSON.stringify(entries));
   } catch {
@@ -314,7 +327,7 @@ export function saveSettings(settings: AppSettings): void {
   try {
     localStorage.setItem('kinovault-theme', settings.theme);
     localStorage.setItem('kinovault-language', settings.language === 'en' ? 'en' : 'de');
-    if (!activeStorageUserId) return;
+    if (!canPersistLocally()) return;
     localStorage.setItem(getScopedStorageKey('settings'), JSON.stringify(settings));
   } catch {
     // Ignore storage errors
@@ -454,7 +467,7 @@ export function loadDeletedIds(): Record<string, string> {
 }
 
 export function saveDeletedIds(map: Record<string, string>): void {
-  if (!activeStorageUserId) return;
+  if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('deleted'), JSON.stringify(pruneTombstones(map)));
   } catch {
