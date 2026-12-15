@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import type { SyncSummary, WatchlistEntry } from '../types/media';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
 import { stampIfChanged } from '../utils/libraryChanges';
@@ -293,6 +292,8 @@ export async function importLetterboxdExportFile(
   const filesMap = new Map<string, string>();
 
   if (file.name.toLowerCase().endsWith('.zip')) {
+    // Erst beim ZIP-Import laden, nicht beim App-Start
+    const { default: JSZip } = await import('jszip');
     const zip = await JSZip.loadAsync(file);
     for (const [path, entry] of Object.entries(zip.files)) {
       if (entry.dir) continue;
