@@ -187,6 +187,10 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
     });
 
     const mergedText = JSON.stringify(merged);
+    // Sonst wäre jeder folgende Push zu groß und der Vault dauerhaft blockiert
+    if (mergedText.length > MAX_SYNC_PAYLOAD_BYTES) {
+      return jsonWithCors(request, { error: 'Sync-Snapshot überschreitet 5 MB Limit.' }, 413);
+    }
     await env.KINOVAULT_SYNC.put(kvKey, mergedText);
     return textWithCors(request, `{"ok":true,"snapshot":${mergedText}}`);
   }

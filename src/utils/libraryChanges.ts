@@ -37,3 +37,13 @@ export function applySyncResult(
   );
   return changed || added.length > 0 ? [...added, ...kept] : current;
 }
+
+/** Stempelt `updatedAt` nur, wenn sich inhaltlich etwas geändert hat; sonst bleibt `previous`. */
+export function stampIfChanged(previous: WatchlistEntry, next: WatchlistEntry, now: string): WatchlistEntry {
+  const keys = new Set([...Object.keys(previous), ...Object.keys(next)]) as Set<keyof WatchlistEntry>;
+  keys.delete('updatedAt');
+  for (const key of keys) {
+    if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) return { ...next, updatedAt: now };
+  }
+  return previous;
+}

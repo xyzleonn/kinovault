@@ -255,3 +255,25 @@ export function mergeCloudSnapshots(
     ...(mergedProfile ? { profile: mergedProfile } : {}),
   };
 }
+
+/** JSON mit sortierten Schlüsseln; `undefined` entfällt wie bei `JSON.stringify`. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/** Inhaltlicher Fingerabdruck ohne Zeitstempel und Reihenfolge: gleich = nichts hochzuladen. */
+export function snapshotFingerprint(snap: CloudSyncSnapshot, includeApiKeys = false): string {
+  const byId = <T extends { id: string }>(items: T[]) => [...items].sort((a, b) => a.id.localeCompare(b.id));
+  return stableJson({
+    entries: byId(snap.entries ?? []),
+    customLists: byId(snap.customLists ?? []),
+    topFourIds: snap.topFourIds ?? [],
+    deletedIds: snap.deletedIds ?? {},
+    settings: sanitizeSyncSettings(snap.settings, includeApiKeys) ?? {},
+    displayName: snap.profile?.displayName?.trim() ?? '',
+  });
+}

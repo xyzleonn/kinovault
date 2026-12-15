@@ -7950,3 +7950,10 @@ button.histogram-col {
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
+
+/* Filmabend auf schmalen Phones: zwei Spalten statt riesiger Einzelposter */
+@media (max-width: 400px) {
+  .film-night-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

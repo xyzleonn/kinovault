@@ -1,6 +1,7 @@
 import type { StreamingProvider, SyncSummary, WatchlistEntry, WatchStatus } from '../types/media';
 import { dedupeWatchlistEntries, findMatchingEntry } from '../utils/dedupe';
 import { makeProvider, normalizeProviderName } from './streamingHelpers';
+import { stampIfChanged } from '../utils/libraryChanges';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 
@@ -294,7 +295,7 @@ export async function syncAniListLive(
       const matchIdx = matched ? next.findIndex((item) => item.id === matched.id) : -1;
       if (matchIdx >= 0) {
         const existing = next[matchIdx];
-        next[matchIdx] = {
+        next[matchIdx] = stampIfChanged(existing, {
           ...existing,
           ...candidate,
           id: existing.id,
@@ -306,7 +307,7 @@ export async function syncAniListLive(
           notes: existing.notes,
           addedAt: existing.addedAt,
           syncedFromAniList: true,
-        };
+        }, new Date().toISOString());
         updated++;
       } else {
         next.unshift(candidate);

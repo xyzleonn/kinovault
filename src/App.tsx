@@ -32,6 +32,7 @@ import {
   DEFAULT_SETTINGS,
   getScopedStorageKey,
   activateGuestStorage,
+  STORAGE_ERROR_EVENT,
   keepOnlyLetterboxdEntries,
   loadDeletedIds,
   loadEntriesWithDedupeInfo,
@@ -44,7 +45,7 @@ import {
   unrecordDeletedId,
 } from './services/storage';
 import { applySyncResult, reviveDeleted } from './utils/libraryChanges';
-import { TOP_FOUR_STAMP_KEY } from './utils/syncSnapshotMerge';
+import { snapshotFingerprint, TOP_FOUR_STAMP_KEY } from './utils/syncSnapshotMerge';
 import {
   DEFAULT_CLOUD_SYNC_URL,
   fetchCloudAccount,
@@ -94,7 +95,7 @@ import {
   isSameMediaItem,
   mergeMediaItems,
 } from './utils/dedupe';
-import { formatCountdown, setFormatLanguage } from './utils/formatters';
+import { formatCountdown, localDate, setFormatLanguage } from './utils/formatters';
 import { tx } from './utils/i18n';
 import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
@@ -343,6 +344,8 @@ export function App() {
   const entriesDirtyRef = useRef(false);
   const entriesSaveTimerRef = useRef<number | null>(null);
   const skipNextCloudPushRef = useRef(false);
+  /** Inhalt, den der Server nachweislich hat; spart Schreibzugriffe (KV-Tageskontingent). */
+  const syncedFingerprintRef = useRef<string | null>(null);
   const hasMountedSyncEffectRef = useRef(false);
   const lastCloudPullMsRef = useRef(0);
   const lastLocalMutationAtRef = useRef<string>(
@@ -492,6 +495,19 @@ export function App() {
     return () => globalThis.clearTimeout(timer);
   }, [rollyReady, rollyOpenSignal]);
 
+  useEffect(() => {
+    const onStorageError = () =>
+      setToast({
+        message: tx(
+          settingsRef.current.language,
+          'Speicher voll: Änderungen konnten auf diesem Gerät nicht gesichert werden.',
+          'Storage full: changes could not be saved on this device.',
+        ),
+      });
+    window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
+  }, []);
+
   const cancelPendingSaves = useCallback(() => {
     if (entriesSaveTimerRef.current !== null) {
       window.clearTimeout(entriesSaveTimerRef.current);
@@ -606,7 +622,15 @@ export function App() {
             ? mergeCloudSnapshots(localSnap, pulled.snapshot, { includeApiKeys: includeKeys })
             : localSnap;
 
-        const finalSnap = await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
+        const remote = pulled.exists ? pulled.snapshot : undefined;
+        const unchanged =
+          remote &&
+          snapshotFingerprint(mergedLocal, includeKeys) ===
+            snapshotFingerprint(mergeCloudSnapshots(remote, remote, { includeApiKeys: includeKeys }), includeKeys);
+        const finalSnap = unchanged
+          ? { ...mergedLocal, updatedAt: remote.updatedAt }
+          : await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
+        syncedFingerprintRef.current = snapshotFingerprint(finalSnap, includeKeys);
         // Logout oder Kontowechsel während des Syncs: Ergebnis gehört nicht mehr hierher
         if (sessionRef.current?.userId !== activeSession?.userId) return;
 
@@ -688,6 +712,7 @@ export function App() {
       if (isNewAccount) {
         migrateAnonymousDataToUser(nextSession.userId);
       }
+      syncedFingerprintRef.current = null;
       activateSessionStorage(nextSession);
       saveStoredSession(nextSession);
       localStorage.setItem('kinovault-cleaned-v1', 'done');
@@ -1062,6 +1087,23 @@ export function App() {
       return;
     }
 
+    const includeKeys = settingsRef.current.cloudSyncIncludeApiKeys;
+    const fingerprint = snapshotFingerprint(
+      {
+        version: 2,
+        updatedAt: '',
+        entries,
+        customLists,
+        topFourIds,
+        deletedIds,
+        settings: settingsRef.current,
+        profile: { displayName: session.displayName },
+      },
+      includeKeys,
+    );
+    // Keine inhaltliche Änderung (z. B. nur neu geladen): nichts hochladen
+    if (fingerprint === syncedFingerprintRef.current) return;
+
     const mutationAt = markLocalMutation();
 
     const timer = setTimeout(() => {
@@ -1082,8 +1124,11 @@ export function App() {
         },
       };
       setCloudSyncStatus('syncing');
+      // Während der Upload läuft, ist der Serverstand unbekannt
+      syncedFingerprintRef.current = null;
       void pushCloudSnapshot(url, code, snap, currentSettings.cloudSyncIncludeApiKeys)
         .then((pushed) => {
+          syncedFingerprintRef.current = fingerprint;
           setCloudSyncStatus('idle');
           markLocalMutation(pushed.updatedAt || mutationAt);
           setSettings((prev) => ({ ...prev, cloudSyncLastAt: new Date().toISOString() }));
@@ -1369,7 +1414,7 @@ export function App() {
       } else {
         upsertEntry(existing ?? item, {
           watchStatus: 'watched',
-          watchedAt: new Date().toISOString().slice(0, 10),
+          watchedAt: localDate(),
           watchedEpisodes: item.episodes ?? (item.mediaType === 'movie' ? 1 : existing?.watchedEpisodes ?? 1),
         });
         showToast(`„${item.title}“ als gesehen markiert ✓`);
@@ -1399,7 +1444,7 @@ export function App() {
         currentEpisodeInSeason:
           entry.episodeNumberingMode === 'absolute' ? nextEp : nextPos.episodeInSeason,
         watchStatus: completed ? 'watched' : 'watching',
-        ...(completed ? { watchedAt: new Date().toISOString().slice(0, 10) } : {}),
+        ...(completed ? { watchedAt: localDate() } : {}),
       });
       const posLabel =
         totalSeasons > 1 && entry.episodeNumberingMode !== 'absolute'

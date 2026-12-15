@@ -5,6 +5,7 @@ import { CURATED_CATALOG } from '../data/catalog';
 import { formatCountdown, formatGermanDate, getMediaTypeLabel } from '../utils/formatters';
 import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../utils/dedupe';
 import { tx } from '../utils/i18n';
+import { isNativeAndroid } from '../utils/platform';
 import { downloadCalendarEvent } from '../utils/calendar';
 
 interface ReleaseCalendarViewProps {
@@ -279,23 +280,25 @@ export function ReleaseCalendarView({
                             <Play size={12} fill="currentColor" /> Trailer
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="btn btn--sm"
-                          onClick={() => {
-                            downloadCalendarEvent(ev, language);
-                            setCalendarAddedId(ev.id);
-                            window.setTimeout(
-                              () => setCalendarAddedId((current) => (current === ev.id ? null : current)),
-                              2200,
-                            );
-                          }}
-                        >
-                          {calendarAddedId === ev.id ? <Check size={12} /> : <CalendarPlus size={12} />}
-                          {calendarAddedId === ev.id
-                            ? tx(language, 'Exportiert', 'Exported')
-                            : tx(language, 'Kalender', 'Calendar')}
-                        </button>
+                        {!isNativeAndroid() && (
+                          <button
+                            type="button"
+                            className="btn btn--sm"
+                            onClick={() => {
+                              downloadCalendarEvent(ev, language);
+                              setCalendarAddedId(ev.id);
+                              window.setTimeout(
+                                () => setCalendarAddedId((current) => (current === ev.id ? null : current)),
+                                2200,
+                              );
+                            }}
+                          >
+                            {calendarAddedId === ev.id ? <Check size={12} /> : <CalendarPlus size={12} />}
+                            {calendarAddedId === ev.id
+                              ? tx(language, 'Exportiert', 'Exported')
+                              : tx(language, 'Kalender', 'Calendar')}
+                          </button>
+                        )}
                         {ev.inWatchlist ? (
                           <span
                             className="chip chip--saved"

@@ -292,12 +292,14 @@ export function loadEntries(): WatchlistEntry[] {
   return loadEntriesWithDedupeInfo().entries;
 }
 
+export const STORAGE_ERROR_EVENT = 'kinovault:storage-error';
+
 export function saveEntries(entries: WatchlistEntry[]): void {
   if (!canPersistLocally()) return;
   try {
     localStorage.setItem(getScopedStorageKey('entries'), JSON.stringify(entries));
   } catch {
-    // Ignore quota errors gracefully
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(STORAGE_ERROR_EVENT));
   }
 }
 
