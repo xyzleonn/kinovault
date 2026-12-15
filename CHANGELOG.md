@@ -3,6 +3,24 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.9] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Englisch:** Die App-Oberfläche ist vollständig umschaltbar; Titel, Beschreibungen und Guides bleiben deutsch.
+- **Cloud-Sync:** Ein reines Neuladen schreibt nichts mehr; Letterboxd/AniList stempeln nur geänderte Titel.
+- **Android:** Der Kalender-Export wird ausgeblendet, da er dort nicht funktioniert.
+- **Sicherheit:** Server-Cache und Bild-Proxy gehärtet; der Desktop-Updater verlangt eine Prüfsumme.
+- **Kleinigkeiten:** korrektes „gesehen am“-Datum, Warnung bei vollem Speicher, bessere Filmabend-Ansicht auf schmalen Phones.
+
+### 🇬🇧 English
+- **English:** The whole app interface can be switched; titles, descriptions and guides stay German.
+- **Cloud sync:** Reloading no longer writes anything; Letterboxd/AniList only stamp changed titles.
+- **Android:** Calendar export is hidden because it does not work there.
+- **Security:** Server cache and image proxy hardened; the desktop updater requires a checksum.
+- **Small fixes:** correct watched date, warning when storage is full, better movie night layout on narrow phones.
+
+---
+
 ## [1.6.8] — 2026-12-16
 
 ### 🇩🇪 Deutsch
