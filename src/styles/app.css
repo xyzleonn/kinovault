@@ -3254,13 +3254,6 @@ dialog[open]:where(:not([data-closing])) {
   margin: 0;
 }
 
-.rolly-reply {
-  margin: 0 0 0.65rem;
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  line-height: 1.48;
-}
-
 .rolly-picks {
   display: flex;
   flex-direction: column;
@@ -3499,13 +3492,6 @@ dialog[open]:where(:not([data-closing])) {
 
 /* ==================== Studio Filter & Sort Command Bar ==================== */
 
-.filter-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  margin-bottom: 1.35rem;
-}
-
 .command-bar {
   display: flex;
   flex-wrap: wrap;
@@ -3614,7 +3600,6 @@ dialog[open]:where(:not([data-closing])) {
   }
 }
 
-.command-actions,
 .command-controls {
   display: flex;
   align-items: center;
@@ -3670,7 +3655,6 @@ dialog[open]:where(:not([data-closing])) {
   color: var(--accent);
 }
 
-.filter-count-badge,
 .filter-count-pill {
   display: inline-flex;
   align-items: center;
@@ -3809,15 +3793,6 @@ dialog[open]:where(:not([data-closing])) {
   color: var(--text-secondary);
 }
 
-.filter-section__hint {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-
 .filter-pills {
   display: flex;
   flex-wrap: wrap;
@@ -3828,12 +3803,6 @@ dialog[open]:where(:not([data-closing])) {
   padding: 0.28rem 0.64rem;
   font-size: 0.77rem;
   background: var(--bg-surface);
-}
-
-.chip-count {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  opacity: 0.68;
 }
 
 .active-filters-bar {
@@ -3849,13 +3818,11 @@ dialog[open]:where(:not([data-closing])) {
   font-size: 0.82rem;
 }
 
-.active-filters-count,
 .results-counter {
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.active-filters-chips,
 .active-filters-list {
   display: flex;
   flex-wrap: wrap;
@@ -5232,13 +5199,6 @@ button.histogram-col {
   flex: 1 1 220px;
 }
 
-.cloud-sync-qr-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-}
-
 .qr-card {
   padding: 0.45rem;
   border-radius: 14px;
@@ -5256,26 +5216,6 @@ button.histogram-col {
 .cloud-sync-meta {
   flex: 1 1 240px;
   min-width: 0;
-}
-
-.cloud-sync-code-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.cloud-sync-code-row code {
-  padding: 0.35rem 0.65rem;
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: 0.04em;
-  word-break: break-all;
 }
 
 /* ==================== Anime Filler-Guide Panel ==================== */
@@ -6259,9 +6199,6 @@ button.histogram-col {
   }
 
   /* Cloud sync QR card centered on mobile */
-  .cloud-sync-qr-wrap {
-    justify-content: center;
-  }
 
   .qr-card {
     margin: 0 auto;

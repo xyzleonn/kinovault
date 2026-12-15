@@ -64,8 +64,8 @@ function securityHeadersPlugin(): Plugin {
       const csp = [
         "default-src 'self'",
         `script-src 'self' ${hashes.join(' ')}`,
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' https: data: blob:",
         "media-src 'self' https: blob:",
         "connect-src 'self' https: data: blob:",
