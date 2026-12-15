@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import {
   ArrowDownCircle,
@@ -95,8 +95,8 @@ import {
   isSameMediaItem,
   mergeMediaItems,
 } from './utils/dedupe';
-import { formatCountdown, localDate, setFormatLanguage } from './utils/formatters';
-import { tx } from './utils/i18n';
+import { formatCountdown, localDate } from './utils/formatters';
+import { setUiLanguage, tx } from './utils/i18n';
 import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
 import { syncLetterboxdLive } from './services/letterboxdService';
@@ -379,7 +379,7 @@ export function App() {
   topFourIdsRef.current = topFourIds;
   const deletedIdsRef = useRef(deletedIds);
   deletedIdsRef.current = deletedIds;
-  setFormatLanguage(settings.language);
+  setUiLanguage(settings.language);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -2185,6 +2185,7 @@ export function App() {
       <main className="main-content">
         {/* Hidden probe so column measurement never depends on which view is mounted. */}
         <div className="media-grid grid-column-probe" aria-hidden="true" />
+        <Fragment key={settings.language}>
         {updater.hasVisibleUpdate && !updater.bannerDismissed && updater.updateInfo && (
           <div className="update-banner" role="region" aria-label="App-Update verfügbar">
             <div className="update-banner__text">
@@ -2349,6 +2350,7 @@ export function App() {
             )}
           </Suspense>
         )}
+        </Fragment>
       </main>
 
       {/* Lazy Native <dialog> Modals (mounted on demand for minimal initial memory & JS) */}

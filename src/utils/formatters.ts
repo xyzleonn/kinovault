@@ -1,4 +1,5 @@
 import type { AppLanguage, MediaType, WatchStatus } from '../types/media';
+import { getUiLanguage } from './i18n';
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   movie: 'Film',
@@ -42,14 +43,7 @@ export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-let formatLanguage: AppLanguage = 'de';
-
-/** Von App beim Rendern gesetzt, damit Datums- und Countdown-Texte der UI-Sprache folgen. */
-export function setFormatLanguage(lang: AppLanguage): void {
-  formatLanguage = lang;
-}
-
-export function formatGermanDate(isoDate?: string, lang: AppLanguage = formatLanguage): string {
+export function formatGermanDate(isoDate?: string, lang: AppLanguage = getUiLanguage()): string {
   if (!isoDate) return 'TBA';
   const d = new Date(isoDate);
   if (Number.isNaN(d.getTime())) return isoDate;
@@ -62,7 +56,7 @@ export function formatGermanDate(isoDate?: string, lang: AppLanguage = formatLan
 
 export function formatCountdown(
   isoDate?: string,
-  lang: AppLanguage = formatLanguage,
+  lang: AppLanguage = getUiLanguage(),
 ): { text: string; isPast: boolean; daysAway: number } | null {
   if (!isoDate) return null;
   const en = lang === 'en';
