@@ -116,6 +116,14 @@ async function responseErrorMessage(res: Response, fallback: string): Promise<st
   return snippet ? `${fallback} (HTTP ${res.status}: ${snippet})` : `${fallback} (HTTP ${res.status}).`;
 }
 
+/** Account wurde gelöscht oder das Token ersetzt (HTTP 410). */
+export class AccountGoneError extends Error {
+  constructor() {
+    super('Dieser Account wurde gelöscht oder sein Token ersetzt.');
+    this.name = 'AccountGoneError';
+  }
+}
+
 export async function pullCloudSnapshot(
   baseUrl: string,
   syncCode: string,
@@ -133,6 +141,7 @@ export async function pullCloudSnapshot(
     },
   });
 
+  if (res.status === 410) throw new AccountGoneError();
   if (!res.ok) {
     throw new Error(await responseErrorMessage(res, 'Cloud-Pull fehlgeschlagen'));
   }
@@ -166,6 +175,7 @@ export async function pushCloudSnapshot(
     body: JSON.stringify({ snapshot: sanitized, includeApiKeys }),
   });
 
+  if (res.status === 410) throw new AccountGoneError();
   if (!res.ok) {
     throw new Error(await responseErrorMessage(res, 'Cloud-Push fehlgeschlagen'));
   }

@@ -81,6 +81,22 @@ async function derivePublicUserId(token: string): Promise<string> {
   return `u_${hex.slice(0, 12)}`;
 }
 
+// Markierung für gelöschte/ersetzte Tokens, damit alte Geräte den Vault nicht neu anlegen
+const GONE_TTL_SECONDS = 365 * 24 * 60 * 60;
+
+async function isGone(env: Env, kvKey: string): Promise<boolean> {
+  return Boolean(await env.KINOVAULT_SYNC.get(`gone:${kvKey}`, 'text'));
+}
+
+async function removeVault(env: Env, kvKey: string): Promise<void> {
+  await env.KINOVAULT_SYNC.put(`gone:${kvKey}`, '1', { expirationTtl: GONE_TTL_SECONDS });
+  await env.KINOVAULT_SYNC.delete(kvKey);
+}
+
+function goneResponse(request: Request): Response {
+  return jsonWithCors(request, { error: 'Dieser Account wurde gelöscht oder sein Token ersetzt.' }, 410);
+}
+
 function extractRequestToken(request: Request, headerName = 'X-KinoVault-Token'): string {
   const primary = (request.headers.get(headerName) ?? '').trim();
   if (primary) return primary;
@@ -111,6 +127,7 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
   }
 
   const kvKey = await hashSyncKey(syncKey);
+  if (await isGone(env, kvKey)) return goneResponse(request);
 
   if (request.method === 'GET') {
     // Pass the stored JSON through untouched: parsing + re-stringifying a
@@ -174,6 +191,8 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
 
   const kvKey = await hashSyncKey(token);
   const userId = await derivePublicUserId(token);
+  // DELETE bleibt idempotent
+  if (request.method !== 'DELETE' && (await isGone(env, kvKey))) return goneResponse(request);
 
   if (pathname === '/api/account' && request.method === 'GET') {
     const raw = (await env.KINOVAULT_SYNC.get(kvKey, 'text')) as string | null;
@@ -291,6 +310,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
       );
     }
 
+    if (await isGone(env, newKvKey)) return goneResponse(request);
     const collision = await env.KINOVAULT_SYNC.get(newKvKey, 'text');
     if (collision) {
       return jsonWithCors(
@@ -308,7 +328,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
 
     const rotatedText = JSON.stringify(rotatedSnapshot);
     await env.KINOVAULT_SYNC.put(newKvKey, rotatedText);
-    await env.KINOVAULT_SYNC.delete(kvKey);
+    await removeVault(env, kvKey);
 
     return textWithCors(
       request,
@@ -317,7 +337,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
   }
 
   if (pathname === '/api/account' && request.method === 'DELETE') {
-    await env.KINOVAULT_SYNC.delete(kvKey);
+    await removeVault(env, kvKey);
     return jsonWithCors(request, { ok: true, deleted: true, userId });
   }
 

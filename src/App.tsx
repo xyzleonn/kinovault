@@ -37,11 +37,14 @@ import {
   loadEntriesWithDedupeInfo,
   loadSettings,
   recordDeletedId,
+  recordDeletedIds,
   saveDeletedIds,
   saveEntries,
   saveSettings,
   unrecordDeletedId,
 } from './services/storage';
+import { applySyncResult, reviveDeleted } from './utils/libraryChanges';
+import { TOP_FOUR_STAMP_KEY } from './utils/syncSnapshotMerge';
 import {
   DEFAULT_CLOUD_SYNC_URL,
   fetchCloudAccount,
@@ -52,6 +55,7 @@ import {
   normalizeUserToken,
   pullCloudSnapshot,
   pushCloudSnapshot,
+  AccountGoneError,
   registerCloudAccount,
   type CloudAccountCheckResult,
   type CloudSyncSnapshot,
@@ -562,6 +566,10 @@ export function App() {
     return () => clearTimeout(timer);
   }, [session?.userId, entries, customLists, topFourIds, settings]);
 
+  const accountOpenRef = useRef(accountOpen);
+  accountOpenRef.current = accountOpen;
+  const accountGoneRef = useRef<(token: string) => void>(() => {});
+
   const performCloudSync = useCallback(
     async (overrideCode?: string, overrideUrl?: string) => {
       const activeSession = sessionRef.current;
@@ -598,6 +606,8 @@ export function App() {
             : localSnap;
 
         const finalSnap = await pushCloudSnapshot(url, code, mergedLocal, includeKeys);
+        // Logout oder Kontowechsel während des Syncs: Ergebnis gehört nicht mehr hierher
+        if (sessionRef.current?.userId !== activeSession?.userId) return;
 
         if (sessionRef.current && finalSnap.profile?.displayName !== undefined) {
           const cloudName = finalSnap.profile.displayName.trim();
@@ -609,18 +619,42 @@ export function App() {
           }
         }
 
-        skipNextCloudPushRef.current = true;
-        markLocalMutation(finalSnap.updatedAt);
-        setEntries(finalSnap.entries);
-        setCustomLists(finalSnap.customLists);
-        setTopFourIds(finalSnap.topFourIds);
-        if (finalSnap.deletedIds) {
-          setDeletedIds(finalSnap.deletedIds);
-          saveDeletedIds(finalSnap.deletedIds);
+        // Änderungen, die während der Requests passiert sind, nicht überschreiben
+        const changedMeanwhile =
+          entriesRef.current !== localSnap.entries ||
+          customListsRef.current !== localSnap.customLists ||
+          topFourIdsRef.current !== localSnap.topFourIds ||
+          deletedIdsRef.current !== localSnap.deletedIds ||
+          settingsRef.current !== localSnap.settings;
+        const applied = changedMeanwhile
+          ? mergeCloudSnapshots(
+              {
+                ...localSnap,
+                updatedAt: new Date().toISOString(),
+                entries: entriesRef.current,
+                customLists: customListsRef.current,
+                topFourIds: topFourIdsRef.current,
+                deletedIds: deletedIdsRef.current,
+                settings: settingsRef.current,
+              },
+              finalSnap,
+              { includeApiKeys: includeKeys },
+            )
+          : finalSnap;
+
+        // Bei eingemischten Änderungen muss der Push-Effekt sie noch hochladen
+        skipNextCloudPushRef.current = !changedMeanwhile;
+        markLocalMutation(applied.updatedAt);
+        setEntries(applied.entries);
+        setCustomLists(applied.customLists);
+        setTopFourIds(applied.topFourIds);
+        if (applied.deletedIds) {
+          setDeletedIds(applied.deletedIds);
+          saveDeletedIds(applied.deletedIds);
         }
         setSettings((prev) => ({
           ...prev,
-          ...(finalSnap.settings ?? {}),
+          ...(applied.settings ?? {}),
           cloudSyncEnabled: true,
           cloudSyncCode: code,
           cloudSyncUrl: url,
@@ -630,6 +664,7 @@ export function App() {
         setCloudSyncStatus('idle');
       } catch (err) {
         setCloudSyncStatus('error');
+        if (err instanceof AccountGoneError) accountGoneRef.current(code);
         throw err;
       }
     },
@@ -824,6 +859,16 @@ export function App() {
     },
     [cancelPendingSaves],
   );
+
+  accountGoneRef.current = (token: string) => {
+    // Im Account-Dialog laufen Löschen/Rotation selbst; veraltete Requests ignorieren
+    if (accountOpenRef.current || sessionRef.current?.token !== token) return;
+    saveEntries(entriesRef.current);
+    handleLogout(false);
+    setInitialAuthError(
+      'Dieser Account wurde gelöscht oder sein Token ersetzt. Melde dich mit dem neuen Token an.',
+    );
+  };
 
   const handleUpdateDisplayName = useCallback(
     (rawName: string) => {
@@ -1031,8 +1076,9 @@ export function App() {
           markLocalMutation(pushed.updatedAt || mutationAt);
           setSettings((prev) => ({ ...prev, cloudSyncLastAt: new Date().toISOString() }));
         })
-        .catch(() => {
+        .catch((err) => {
           setCloudSyncStatus('error');
+          if (err instanceof AccountGoneError) accountGoneRef.current(code);
         });
     }, 1500);
 
@@ -1189,7 +1235,9 @@ export function App() {
       }
 
       if (!cancelled) {
-        if (current !== entries) setEntries(current);
+        if (current !== entries) {
+          setEntries((prev) => applySyncResult(prev, entries, current, loadDeletedIds()));
+        }
         if (notices.length > 0) {
           showToast(`Auto-Sync: ${notices.join(' · ')} neue Titel synchronisiert.`);
         }
@@ -1357,13 +1405,25 @@ export function App() {
   const handleIncrementEpisodeRef = useRef<(entryId: string) => void>(() => {});
   handleIncrementEpisodeRef.current = handleIncrementEpisode;
 
+  const undoMembershipRef = useRef<{ id: string; listIds: string[]; topFour: boolean } | null>(null);
+
+  const touchTopFour = useCallback(() => {
+    setDeletedIds(recordDeletedId(TOP_FOUR_STAMP_KEY));
+  }, []);
+
   const handleRemoveEntry = useCallback(
     (id: string) => {
       const target = entries.find((e) => e.id === id);
       if (!target) return;
+      undoMembershipRef.current = {
+        id,
+        listIds: customListsRef.current.filter((l) => l.itemIds.includes(id)).map((l) => l.id),
+        topFour: topFourIdsRef.current.includes(id),
+      };
       setEntries((prev) => prev.filter((e) => e.id !== id));
       setCustomLists((prev) => removeEntryFromAllLists(prev, id));
       setTopFourIds((prev) => prev.filter((tid) => tid !== id));
+      if (undoMembershipRef.current.topFour) recordDeletedId(TOP_FOUR_STAMP_KEY);
       setDeletedIds(recordDeletedId(id));
       showToast(`„${target.title}“ entfernt.`, target);
     },
@@ -1382,6 +1442,7 @@ export function App() {
   const handleDeleteList = useCallback(
     (listId: string) => {
       setCustomLists((prev) => prev.filter((l) => l.id !== listId));
+      setDeletedIds(recordDeletedId(listId));
       showToast('Liste gelöscht.');
     },
     [showToast],
@@ -1393,7 +1454,8 @@ export function App() {
 
   const handleToggleTopFourById = useCallback((entryId: string) => {
     setTopFourIds((prev) => toggleTopFour(prev, entryId));
-  }, []);
+    touchTopFour();
+  }, [touchTopFour]);
 
   const handleToggleTopFourItem = useCallback(
     (item: MediaItem) => {
@@ -1403,8 +1465,9 @@ export function App() {
       }
       const targetId = existing ? existing.id : item.id;
       setTopFourIds((prev) => toggleTopFour(prev, targetId));
+      touchTopFour();
     },
-    [findEntryForItem, upsertEntry],
+    [findEntryForItem, upsertEntry, touchTopFour],
   );
 
   const handleToggleItemInList = useCallback(
@@ -1447,7 +1510,7 @@ export function App() {
         updateSettings({ anilistUsername: resolvedUsername, anilistLastSync: new Date().toISOString() });
         parts.push(`AniList +${summary.added}/${summary.updated} upd`);
       }
-      setEntries(current);
+      setEntries((prev) => applySyncResult(prev, entries, current, loadDeletedIds()));
       showToast(`Sync abgeschlossen: ${parts.join(' · ')}`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
@@ -1457,7 +1520,7 @@ export function App() {
   };
 
   const handleSyncComplete = (nextEntries: WatchlistEntry[], summary: SyncSummary) => {
-    setEntries(nextEntries);
+    setEntries(reviveDeleted(nextEntries, loadDeletedIds()));
     showToast(`Sync abgeschlossen: +${summary.added} neu, ${summary.updated} aktualisiert.`);
   };
 
@@ -1494,7 +1557,14 @@ export function App() {
 
   const handleKeepOnlyLetterboxd = useCallback(() => {
     const res = keepOnlyLetterboxdEntries(entries);
-    setEntries(res.entries);
+    const now = new Date().toISOString();
+    const before = new Map(entries.map((e) => [e.id, JSON.stringify(e)]));
+    setEntries(
+      res.entries.map((e) => (before.get(e.id) === JSON.stringify(e) ? e : { ...e, updatedAt: now })),
+    );
+    // Zusammengeführte Duplikate nicht markieren, sonst verschwindet auch der Überlebende
+    const gone = entries.filter((e) => !res.entries.some((kept) => isSameMediaItem(kept, e)));
+    setDeletedIds(recordDeletedIds(gone.map((e) => e.id)));
     showToast(
       `Nur Letterboxd behalten: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt ✓`,
     );
@@ -1513,11 +1583,13 @@ export function App() {
   }, [entries, showToast]);
 
   const handleResetLibrary = useCallback(() => {
+    const now = new Date().toISOString();
+    setDeletedIds(recordDeletedIds([...entries.map((e) => e.id), TOP_FOUR_STAMP_KEY]));
     setEntries([]);
     setTopFourIds([]);
-    setCustomLists((prev) => prev.map((l) => ({ ...l, itemIds: [] })));
+    setCustomLists((prev) => prev.map((l) => ({ ...l, itemIds: [], updatedAt: now })));
     showToast('Komplette Bibliothek auf 0 Einträge zurückgesetzt.');
-  }, [showToast]);
+  }, [entries, showToast]);
 
   // Sync macOS Menu Bar Tray & Global Rolly Shortcut
   useEffect(() => {
@@ -2291,9 +2363,13 @@ export function App() {
             onResetLibrary={handleResetLibrary}
             onRestoreBackup={(restored, restoredLists, restoredTop4) => {
               const { entries: cleaned } = dedupeWatchlistEntries(restored);
-              setEntries(cleaned);
-              if (Array.isArray(restoredLists)) setCustomLists(restoredLists);
-              if (Array.isArray(restoredTop4)) setTopFourIds(restoredTop4);
+              const deleted = loadDeletedIds();
+              setEntries(reviveDeleted(cleaned, deleted));
+              if (Array.isArray(restoredLists)) setCustomLists(reviveDeleted(restoredLists, deleted));
+              if (Array.isArray(restoredTop4)) {
+                setTopFourIds(restoredTop4);
+                touchTopFour();
+              }
               showToast(`${cleaned.length} Einträge wiederhergestellt.`);
             }}
           />
@@ -2432,8 +2508,26 @@ export function App() {
               onClick={() => {
                 if (toast.undoEntry) {
                   const restored = toast.undoEntry;
+                  // Neues `updatedAt`, damit die schon synchronisierte Löschung nicht gewinnt
+                  const now = new Date().toISOString();
                   setDeletedIds(unrecordDeletedId(restored.id));
-                  setEntries((prev) => [restored, ...prev]);
+                  setEntries((prev) => [{ ...restored, updatedAt: now }, ...prev]);
+                  const membership = undoMembershipRef.current;
+                  if (membership?.id === restored.id) {
+                    setCustomLists((prev) =>
+                      prev.map((l) =>
+                        membership.listIds.includes(l.id) && !l.itemIds.includes(restored.id)
+                          ? { ...l, itemIds: [...l.itemIds, restored.id], updatedAt: now }
+                          : l,
+                      ),
+                    );
+                    if (membership.topFour) {
+                      setTopFourIds((prev) =>
+                        prev.includes(restored.id) ? prev : toggleTopFour(prev, restored.id),
+                      );
+                      touchTopFour();
+                    }
+                  }
                 }
                 setToast(null);
               }}
