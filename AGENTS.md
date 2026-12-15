@@ -41,6 +41,13 @@ Targets: Web/PWA (Cloudflare Worker), Capacitor Android, Electron desktop (macOS
 
 Both workers currently share the same KV namespace id from `wrangler.jsonc`.
 
+## Security headers
+
+`vite.config.ts` (`securityHeadersPlugin`) generates `dist/_headers` incl. the CSP. A new
+external script, style, font or iframe source must be added there, otherwise it is blocked
+in production only (`npm run dev` sends no CSP; verify with `wrangler dev`). Write rate
+limits (`WRITE_LIMIT`, `CREATE_LIMIT`) live in `wrangler.jsonc`.
+
 ## Release process (learned the hard way)
 
 Version truth lives in **four places that must move together**:
@@ -79,7 +86,7 @@ Workflow behavior encoded in `release.yml`:
   `curl https://<domain>/version.json` (beta domain for betas, production for stable).
   Tag/branch pushes alone do **not** create a visible GitHub Release if the creating job fails.
 
-Current state (2026-12-16): stable `v1.6.6` is the latest release (all 4 assets present,
+Current state (2026-12-16): stable `v1.6.7` is the latest release (all 4 assets present,
 production `/version.json` verified) — always re-verify the release
 page/assets and the deployed `/version.json` before trusting this. Previous betas
 `v1.6.0-beta.1` … `beta.1.5` live on the beta site. `v1.6.0-beta.1.5`'s Android APK is
