@@ -947,7 +947,18 @@ export function App() {
                 createdAt: check.profile?.createdAt || new Date().toISOString(),
                 cloudUrl: targetUrl,
               };
-              if (!cancelled) {
+              const current = sessionRef.current;
+              const confirmed =
+                !current ||
+                current.token === rawCode ||
+                window.confirm(
+                  tx(
+                    settingsRef.current.language,
+                    'Dieser Link meldet dich mit einem ANDEREN KinoVault-Account an.\n\nÖffne ihn nur, wenn er von dir selbst stammt. Ohne dein bisheriges Token kommst du nicht mehr in deinen jetzigen Account.\n\nAccount wechseln?',
+                    'This link signs you in to a DIFFERENT KinoVault account.\n\nOnly continue if you created it yourself. Without your current token you cannot get back into your current account.\n\nSwitch account?',
+                  ),
+                );
+              if (!cancelled && confirmed) {
                 setInitialAuthError(null);
                 await activateAuthenticatedSession(nextSess, check);
                 setToast({ message: 'Mit KinoVault User-Token angemeldet & synchronisiert ✓' });
