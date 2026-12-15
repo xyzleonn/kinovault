@@ -3,6 +3,22 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.6] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Gelöschtes bleibt gelöscht:** Entfernte Bewertungen und Notizen, gelöschte Listen, geleerte Top 4 und eine zurückgesetzte Bibliothek kommen nicht mehr über den Sync zurück.
+- **Rückgängig repariert:** Wiederhergestellte Titel bleiben erhalten, inklusive Listen- und Top-4-Zugehörigkeit.
+- **Keine überschriebenen Änderungen:** Was du während eines laufenden Syncs oder Imports änderst, bleibt erhalten.
+- **Gelöschte Accounts & ersetzte Tokens:** Andere Geräte melden sich ab, statt den alten Account neu anzulegen.
+
+### 🇬🇧 English
+- **Deleted stays deleted:** Removed ratings and notes, deleted lists, an emptied Top 4 and a reset library no longer come back through sync.
+- **Undo fixed:** Restored titles stay, including their list and Top 4 membership.
+- **No more overwritten edits:** Changes made while a sync or import is running are kept.
+- **Deleted accounts & replaced tokens:** Other devices sign out instead of re-creating the old account.
+
+---
+
 ## [1.6.5] — 2026-12-16
 
 ### 🇩🇪 Deutsch
