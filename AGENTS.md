@@ -86,7 +86,7 @@ Workflow behavior encoded in `release.yml`:
   `curl https://<domain>/version.json` (beta domain for betas, production for stable).
   Tag/branch pushes alone do **not** create a visible GitHub Release if the creating job fails.
 
-Current state (2026-12-16): stable `v1.6.10` is the latest release (all 4 assets present,
+Current state (2026-12-16): stable `v1.6.11` is the latest release (all 4 assets present,
 production `/version.json` verified) — always re-verify the release
 page/assets and the deployed `/version.json` before trusting this. Previous betas
 `v1.6.0-beta.1` … `beta.1.5` live on the beta site. `v1.6.0-beta.1.5`'s Android APK is

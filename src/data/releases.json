@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.11",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.6.11 — Rolly auf Englisch",
+      "summary": "Rolly versteht englische Fragen und antwortet in der App-Sprache.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Rolly versteht und beantwortet jetzt auch englische Fragen."
+        },
+        {
+          "type": "fix",
+          "text": "Der Streaming-Vorschlag sucht wieder den richtigen Titel."
+        }
+      ]
+    },
+    {
       "version": "1.6.10",
       "date": "2026-12-16",
       "title": "KinoVault v1.6.10 — Schnellerer Start",
