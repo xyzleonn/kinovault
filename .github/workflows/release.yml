@@ -225,7 +225,7 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           if [[ "$TAG" == *-* ]]; then
-            npx wrangler deploy --name app-beta
+            npx wrangler deploy --env beta
           else
             npx wrangler deploy
           fi

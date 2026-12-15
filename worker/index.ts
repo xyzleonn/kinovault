@@ -1,19 +1,13 @@
 import { handleApiRequest } from '../server/apiCore';
-import { mergeCloudSnapshots, type CloudSyncSnapshot } from '../src/utils/syncSnapshotMerge';
+import { MAX_SYNC_PAYLOAD_BYTES, VaultDO, type VaultResult } from './vault';
 
-interface KvPutOptions {
-  expirationTtl?: number;
-}
-
-interface WorkerKVNamespace {
-  get(key: string, type?: 'text' | 'json'): Promise<unknown>;
-  put(key: string, value: string, options?: KvPutOptions): Promise<void>;
-  delete(key: string): Promise<void>;
-}
+export { VaultDO };
 
 interface WorkerAssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
+
+type VaultStub = Pick<VaultDO, 'read' | 'account' | 'merge' | 'register' | 'rotate' | 'adopt' | 'remove'>;
 
 interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -21,12 +15,13 @@ interface RateLimiter {
 
 interface Env {
   ASSETS: WorkerAssetsFetcher;
-  KINOVAULT_SYNC: WorkerKVNamespace;
+  VAULT: {
+    idFromName(name: string): unknown;
+    get(id: unknown): VaultStub;
+  };
   WRITE_LIMIT?: RateLimiter;
   CREATE_LIMIT?: RateLimiter;
 }
-
-const MAX_SYNC_PAYLOAD_BYTES = 5 * 1024 * 1024;
 
 function buildCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
@@ -87,22 +82,6 @@ async function derivePublicUserId(token: string): Promise<string> {
   return `u_${hex.slice(0, 12)}`;
 }
 
-// Markierung für gelöschte/ersetzte Tokens, damit alte Geräte den Vault nicht neu anlegen
-const GONE_TTL_SECONDS = 365 * 24 * 60 * 60;
-
-async function isGone(env: Env, kvKey: string): Promise<boolean> {
-  return Boolean(await env.KINOVAULT_SYNC.get(`gone:${kvKey}`, 'text'));
-}
-
-async function removeVault(env: Env, kvKey: string): Promise<void> {
-  await env.KINOVAULT_SYNC.put(`gone:${kvKey}`, '1', { expirationTtl: GONE_TTL_SECONDS });
-  await env.KINOVAULT_SYNC.delete(kvKey);
-}
-
-function goneResponse(request: Request): Response {
-  return jsonWithCors(request, { error: 'Dieser Account wurde gelöscht oder sein Token ersetzt.' }, 410);
-}
-
 // Pro IP und Cloudflare-Standort, nur näherungsweise: bremst Missbrauch, ist keine harte Quote
 async function isLimited(limiter: RateLimiter | undefined, request: Request): Promise<boolean> {
   if (!limiter) return false;
@@ -112,6 +91,14 @@ async function isLimited(limiter: RateLimiter | undefined, request: Request): Pr
 
 function tooManyRequests(request: Request): Response {
   return jsonWithCors(request, { error: 'Zu viele Anfragen. Bitte kurz warten.' }, 429);
+}
+
+function vaultFor(env: Env, kvKey: string): VaultStub {
+  return env.VAULT.get(env.VAULT.idFromName(kvKey));
+}
+
+function relay(request: Request, result: VaultResult): Response {
+  return textWithCors(request, result.body, result.status);
 }
 
 function extractRequestToken(request: Request, headerName = 'X-KinoVault-Token'): string {
@@ -144,16 +131,10 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
   }
 
   const kvKey = await hashSyncKey(syncKey);
-  if (await isGone(env, kvKey)) return goneResponse(request);
+  const vault = vaultFor(env, kvKey);
 
   if (request.method === 'GET') {
-    // Pass the stored JSON through untouched: parsing + re-stringifying a
-    // multi-MB snapshot exceeds the free-plan CPU budget (503 / error 1102).
-    const raw = (await env.KINOVAULT_SYNC.get(kvKey, 'text')) as string | null;
-    if (!raw) {
-      return jsonWithCors(request, { exists: false });
-    }
-    return textWithCors(request, `{"exists":true,"snapshot":${raw}}`);
+    return relay(request, await vault.read(kvKey));
   }
 
   if (request.method === 'PUT') {
@@ -168,31 +149,13 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
       return jsonWithCors(request, { error: 'Sync-Snapshot überschreitet 5 MB Limit.' }, 413);
     }
 
-    let body: { snapshot?: CloudSyncSnapshot; includeApiKeys?: boolean } = {};
-    try {
-      body = JSON.parse(rawText) as { snapshot?: CloudSyncSnapshot; includeApiKeys?: boolean };
-    } catch {
-      return jsonWithCors(request, { error: 'Ungültiges JSON-Format.' }, 400);
+    // Parsen und Mergen passiert im Durable Object (eigenes, größeres CPU-Budget)
+    let merged = await vault.merge(kvKey, rawText, false);
+    if (merged.needsCreate) {
+      if (await isLimited(env.CREATE_LIMIT, request)) return tooManyRequests(request);
+      merged = await vault.merge(kvKey, rawText, true);
     }
-
-    const incoming = body.snapshot;
-    if (!incoming || !Array.isArray(incoming.entries)) {
-      return jsonWithCors(request, { error: 'Ungültiger Snapshot.' }, 400);
-    }
-
-    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
-    if (!existing && (await isLimited(env.CREATE_LIMIT, request))) return tooManyRequests(request);
-    const merged = mergeCloudSnapshots(incoming, existing, {
-      includeApiKeys: Boolean(body.includeApiKeys),
-    });
-
-    const mergedText = JSON.stringify(merged);
-    // Sonst wäre jeder folgende Push zu groß und der Vault dauerhaft blockiert
-    if (mergedText.length > MAX_SYNC_PAYLOAD_BYTES) {
-      return jsonWithCors(request, { error: 'Sync-Snapshot überschreitet 5 MB Limit.' }, 413);
-    }
-    await env.KINOVAULT_SYNC.put(kvKey, mergedText);
-    return textWithCors(request, `{"ok":true,"snapshot":${mergedText}}`);
+    return relay(request, merged);
   }
 
   return jsonWithCors(request, { error: 'Methode nicht erlaubt.' }, 405);
@@ -214,156 +177,40 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
 
   const kvKey = await hashSyncKey(token);
   const userId = await derivePublicUserId(token);
-  // DELETE bleibt idempotent
-  if (request.method !== 'DELETE' && (await isGone(env, kvKey))) return goneResponse(request);
+  const vault = vaultFor(env, kvKey);
 
   if (pathname === '/api/account' && request.method === 'GET') {
-    const raw = (await env.KINOVAULT_SYNC.get(kvKey, 'text')) as string | null;
-    if (!raw) {
-      return jsonWithCors(request, { exists: false, userId });
-    }
-    // Parse only for the small meta fields; embed the snapshot raw so the
-    // multi-MB payload is not re-serialized (free-plan CPU budget, see above).
-    const existing = JSON.parse(raw) as CloudSyncSnapshot;
-    const meta = {
-      exists: true as const,
-      userId,
-      profile: existing.profile ?? {},
-      itemCount: Array.isArray(existing.entries) ? existing.entries.length : 0,
-      listCount: Array.isArray(existing.customLists) ? existing.customLists.length : 0,
-      updatedAt: existing.updatedAt,
-    };
-    return textWithCors(
-      request,
-      `${JSON.stringify(meta).slice(0, -1)},"snapshot":${raw}}`,
-    );
+    return relay(request, await vault.account(kvKey, userId));
   }
 
   if (pathname === '/api/account/register' && request.method === 'POST') {
     if (await isLimited(env.CREATE_LIMIT, request)) return tooManyRequests(request);
-    const existing = await env.KINOVAULT_SYNC.get(kvKey, 'text');
-    if (existing) {
-      return jsonWithCors(
-        request,
-        { error: 'Token ist bereits vergeben.', exists: true, userId },
-        409,
-      );
-    }
-
     const rawText = await request.text();
     if (rawText.length > MAX_SYNC_PAYLOAD_BYTES) {
       return jsonWithCors(request, { error: 'Payload überschreitet 5 MB Limit.' }, 413);
     }
-
-    let body: {
-      displayName?: string;
-      snapshot?: CloudSyncSnapshot;
-      includeApiKeys?: boolean;
-    } = {};
-    if (rawText.trim()) {
-      try {
-        body = JSON.parse(rawText) as typeof body;
-      } catch {
-        return jsonWithCors(request, { error: 'Ungültiges JSON-Format.' }, 400);
-      }
-    }
-
-    const now = new Date().toISOString();
-    const displayName = (body.displayName ?? body.snapshot?.profile?.displayName ?? '')
-      .trim()
-      .slice(0, 32);
-
-    const baseSnapshot: CloudSyncSnapshot =
-      body.snapshot && Array.isArray(body.snapshot.entries)
-        ? body.snapshot
-        : {
-            version: 2,
-            updatedAt: now,
-            entries: [],
-            customLists: [],
-            topFourIds: [],
-            deletedIds: {},
-          };
-
-    const initialSnapshot = mergeCloudSnapshots(
-      {
-        ...baseSnapshot,
-        updatedAt: baseSnapshot.updatedAt || now,
-        profile: {
-          ...(displayName ? { displayName } : {}),
-          createdAt: baseSnapshot.profile?.createdAt || now,
-        },
-      },
-      null,
-      { includeApiKeys: Boolean(body.includeApiKeys) },
-    );
-
-    const initialText = JSON.stringify(initialSnapshot);
-    await env.KINOVAULT_SYNC.put(kvKey, initialText);
-    return textWithCors(
-      request,
-      `{"ok":true,"userId":${JSON.stringify(userId)},"profile":${JSON.stringify(initialSnapshot.profile ?? { createdAt: now })},"snapshot":${initialText}}`,
-    );
+    return relay(request, await vault.register(kvKey, userId, rawText));
   }
 
   if (pathname === '/api/account/rotate' && request.method === 'POST') {
     if (await isLimited(env.CREATE_LIMIT, request)) return tooManyRequests(request);
     const newToken = extractRequestToken(request, 'X-KinoVault-New-Token');
     if (!isValidTokenLength(newToken)) {
-      return jsonWithCors(
-        request,
-        { error: 'Ungültiges oder fehlendes neues User-Token.' },
-        400,
-      );
+      return jsonWithCors(request, { error: 'Ungültiges oder fehlendes neues User-Token.' }, 400);
     }
 
     const newKvKey = await hashSyncKey(newToken);
     if (newKvKey === kvKey) {
-      return jsonWithCors(
-        request,
-        { error: 'Das neue Token muss sich vom bisherigen unterscheiden.' },
-        400,
-      );
-    }
-
-    const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
-    if (!existing) {
-      return jsonWithCors(
-        request,
-        { error: 'Bisheriger Account wurde in der Cloud nicht gefunden.' },
-        404,
-      );
-    }
-
-    if (await isGone(env, newKvKey)) return goneResponse(request);
-    const collision = await env.KINOVAULT_SYNC.get(newKvKey, 'text');
-    if (collision) {
-      return jsonWithCors(
-        request,
-        { error: 'Das neue Token ist bereits vergeben.' },
-        409,
-      );
+      return jsonWithCors(request, { error: 'Das neue Token muss sich vom bisherigen unterscheiden.' }, 400);
     }
 
     const newUserId = await derivePublicUserId(newToken);
-    const rotatedSnapshot: CloudSyncSnapshot = {
-      ...existing,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const rotatedText = JSON.stringify(rotatedSnapshot);
-    await env.KINOVAULT_SYNC.put(newKvKey, rotatedText);
-    await removeVault(env, kvKey);
-
-    return textWithCors(
-      request,
-      `{"ok":true,"userId":${JSON.stringify(newUserId)},"profile":${JSON.stringify(rotatedSnapshot.profile ?? {})},"snapshot":${rotatedText}}`,
-    );
+    return relay(request, await vault.rotate(kvKey, newKvKey, newUserId, vaultFor(env, newKvKey)));
   }
 
   if (pathname === '/api/account' && request.method === 'DELETE') {
-    await removeVault(env, kvKey);
-    return jsonWithCors(request, { ok: true, deleted: true, userId });
+    if (await isLimited(env.WRITE_LIMIT, request)) return tooManyRequests(request);
+    return relay(request, await vault.remove(kvKey, userId));
   }
 
   return jsonWithCors(request, { error: 'Account-Endpunkt oder Methode nicht erlaubt.' }, 405);
