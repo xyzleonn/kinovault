@@ -29,8 +29,8 @@ export function downloadCalendarEvent(event: ReleaseEvent, language: AppLanguage
   const isAllDay = !event.isEpisode;
   const uid = `${event.id.replace(/[^a-zA-Z0-9._-]/g, '-')}-${start.getTime()}@kinovault`;
   const description = language === 'de'
-    ? `${event.label}\\nKinoVault Release-Kalender`
-    : `${event.label}\\nKinoVault release calendar`;
+    ? `${event.label}\nKinoVault Release-Kalender`
+    : `${event.label}\nKinoVault release calendar`;
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -65,6 +65,9 @@ export function downloadCalendarEvent(event: ReleaseEvent, language: AppLanguage
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `KinoVault-${event.media.title.replace(/[^a-zA-Z0-9äöüÄÖÜß]+/g, '-')}.ics`;
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  // Sofortiges Freigeben bricht den Download in manchen Browsern ab
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

@@ -53,9 +53,10 @@ function stripHtml(raw?: string | null): string {
 }
 
 function formatAniListDate(date?: { year?: number; month?: number; day?: number } | null): string | undefined {
-  if (!date?.year) return undefined;
-  const m = String(date.month ?? 1).padStart(2, '0');
-  const d = String(date.day ?? 1).padStart(2, '0');
+  // Ohne Monat und Tag kein erfundenes Datum (sonst „1. Januar“ im Kalender)
+  if (!date?.year || !date.month || !date.day) return undefined;
+  const m = String(date.month).padStart(2, '0');
+  const d = String(date.day).padStart(2, '0');
   return `${date.year}-${m}-${d}`;
 }
 

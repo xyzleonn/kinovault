@@ -735,6 +735,7 @@ a {
   }
 }
 
+.chip--saved,
 .chip[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface));
   color: var(--accent);

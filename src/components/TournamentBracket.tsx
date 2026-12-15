@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Clock, Dices, Play, RotateCcw, Trophy, Tv } from 'lucide-react';
 import type { AppSettings, MediaItem, WatchlistEntry } from '../types/media';
-import { MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { getMediaTypeLabel } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 import { resolveCardRating } from '../utils/ratingsHelper';
 
 interface TournamentBracketProps {
@@ -15,11 +16,11 @@ interface TournamentBracketProps {
   onRestartSeed: () => void;
 }
 
-function getRoundName(matchCount: number): string {
-  if (matchCount >= 8) return 'Achtelfinale';
-  if (matchCount === 4) return 'Viertelfinale';
-  if (matchCount === 2) return 'Halbfinale';
-  return 'Finale';
+function getRoundName(matchCount: number, en: boolean): string {
+  if (matchCount >= 8) return en ? 'Round of 16' : 'Achtelfinale';
+  if (matchCount === 4) return en ? 'Quarter-final' : 'Viertelfinale';
+  if (matchCount === 2) return en ? 'Semi-final' : 'Halbfinale';
+  return en ? 'Final' : 'Finale';
 }
 
 function buildMatches(items: MediaItem[]): [MediaItem, MediaItem][] {
@@ -69,11 +70,18 @@ export function TournamentBracket({
     setChampion(null);
   }, [initialContenders]);
 
+  const t = (de: string, en: string) => tx(settings.language, de, en);
+
   if (effectiveSize < 2) {
     return (
       <div className="empty-state" style={{ marginTop: '1rem' }}>
-        <h3>Mindestens 2 Titel fürs Turnier nötig</h3>
-        <p>Lockere einen Filter oder stelle die Quelle auf „Neue Entdeckungen“, um das KO-Turnier zu starten.</p>
+        <h3>{t('Mindestens 2 Titel fürs Turnier nötig', 'The tournament needs at least 2 titles')}</h3>
+        <p>
+          {t(
+            'Lockere einen Filter oder stelle die Quelle auf „Neue Entdeckungen“, um das KO-Turnier zu starten.',
+            'Loosen a filter or switch the source to “New Discoveries” to start the knockout tournament.',
+          )}
+        </p>
       </div>
     );
   }
@@ -105,17 +113,17 @@ export function TournamentBracket({
         {champion.posterUrl && (
           <img
             src={champion.posterUrl}
-            alt={`Poster von ${champion.title}`}
+            alt={t(`Poster von ${champion.title}`, `Poster of ${champion.title}`)}
             className="pick-winner-card__poster"
           />
         )}
         <div className="pick-winner-card__body">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
             <span className="hero-eyebrow" style={{ marginBottom: 0 }}>
-              <Trophy size={13} /> Turnier-Sieger
+              <Trophy size={13} /> {t('Turnier-Sieger', 'Tournament winner')}
             </span>
             <span className={`type-badge type-badge--${champion.mediaType}`}>
-              {MEDIA_TYPE_LABELS[champion.mediaType]}
+              {getMediaTypeLabel(champion.mediaType, settings.language)}
             </span>
             {champRating && (
               <span className={`score-pill score-pill--${champRating.source}`}>
@@ -132,7 +140,7 @@ export function TournamentBracket({
           <p className="pick-winner-card__summary">
             {champion.summaryDe ||
               champion.overview ||
-              'Dein Turnier-Champion steht fest — bereit für den Filmabend!'}
+              t('Dein Turnier-Champion steht fest — bereit für den Filmabend!', 'Your champion is decided — ready for movie night!')}
           </p>
 
           <div className="pick-winner-card__actions">
@@ -142,7 +150,7 @@ export function TournamentBracket({
                 className="btn btn--primary"
                 onClick={() => onOpenDetail(champion, true)}
               >
-                <Play size={15} fill="currentColor" /> Trailer ansehen
+                <Play size={15} fill="currentColor" /> {t('Trailer ansehen', 'Watch trailer')}
               </button>
             )}
             <button
@@ -153,14 +161,14 @@ export function TournamentBracket({
                 onOpenDetail(champion, false);
               }}
             >
-              <Check size={15} /> Perfekt! Jetzt schauen
+              <Check size={15} /> {t('Perfekt! Jetzt schauen', 'Perfect! Watch now')}
             </button>
             <button type="button" className="btn" onClick={onRestartSeed}>
-              <Dices size={15} /> Neues Turnier starten
+              <Dices size={15} /> {t('Neues Turnier starten', 'Start a new tournament')}
             </button>
             {!champEntry && (
               <button type="button" className="btn" onClick={() => onQuickAdd(champion)}>
-                Auf Watchlist
+                {t('Auf Watchlist', 'Add to watchlist')}
               </button>
             )}
           </div>
@@ -172,14 +180,14 @@ export function TournamentBracket({
   const currentPair = matches[matchIndex];
   if (!currentPair) return null;
 
-  const roundName = getRoundName(matches.length);
+  const roundName = getRoundName(matches.length, settings.language === 'en');
 
   return (
     <div className="tournament-wrap">
       <div className="tournament-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <span className="hero-eyebrow" style={{ marginBottom: 0 }}>
-            <Trophy size={13} /> {roundName} · Duell {matchIndex + 1} von {matches.length}
+            <Trophy size={13} /> {roundName} · {t('Duell', 'Duel')} {matchIndex + 1} {t('von', 'of')} {matches.length}
           </span>
           <div style={{ display: 'inline-flex', gap: '0.3rem' }}>
             <button
@@ -188,7 +196,7 @@ export function TournamentBracket({
               aria-pressed={requestedSize === 8}
               onClick={() => setRequestedSize(8)}
             >
-              8er-Turnier
+              {t('8er-Turnier', 'Top 8')}
             </button>
             <button
               type="button"
@@ -196,15 +204,15 @@ export function TournamentBracket({
               aria-pressed={requestedSize === 16}
               disabled={pool.length < 16}
               onClick={() => setRequestedSize(16)}
-              title={pool.length < 16 ? 'Mindestens 16 passende Titel nötig' : '16er-Turnier starten'}
+              title={pool.length < 16 ? t('Mindestens 16 passende Titel nötig', 'Needs at least 16 matching titles') : t('16er-Turnier starten', 'Start a top-16 tournament')}
             >
-              16er-Turnier
+              {t('16er-Turnier', 'Top 16')}
             </button>
           </div>
         </div>
 
         <button type="button" className="btn btn--sm" onClick={onRestartSeed}>
-          <RotateCcw size={13} /> Neu auslosen
+          <RotateCcw size={13} /> {t('Neu auslosen', 'Redraw')}
         </button>
       </div>
 
@@ -224,7 +232,7 @@ export function TournamentBracket({
                   )}
                   <div className="media-card__badges-top">
                     <span className={`type-badge type-badge--${contender.mediaType}`}>
-                      {MEDIA_TYPE_LABELS[contender.mediaType]}
+                      {getMediaTypeLabel(contender.mediaType, settings.language)}
                     </span>
                     {rating && (
                       <span className={`score-pill score-pill--${rating.source}`}>
@@ -244,12 +252,12 @@ export function TournamentBracket({
                   <div className="duel-meta">
                     {contender.runtimeMinutes && (
                       <span>
-                        <Clock size={13} /> {contender.runtimeMinutes} Min.
+                        <Clock size={13} /> {contender.runtimeMinutes} {t('Min.', 'min')}
                       </span>
                     )}
                     {contender.episodes && (
                       <span>
-                        <Tv size={13} /> {contender.episodes} Folgen
+                        <Tv size={13} /> {contender.episodes} {t('Folgen', 'episodes')}
                       </span>
                     )}
                     {contender.genres.slice(0, 2).map((g) => (
@@ -262,7 +270,7 @@ export function TournamentBracket({
                   <p className="duel-summary">
                     {contender.summaryDe ||
                       contender.overview ||
-                      'Klicke auf Details für Summary, Bewertungen & Streaming-Anbieter.'}
+                      t('Klicke auf Details für Summary, Bewertungen & Streaming-Anbieter.', 'Open details for summary, ratings and streaming providers.')}
                   </p>
 
                   <div className="duel-actions">
@@ -272,7 +280,7 @@ export function TournamentBracket({
                       style={{ flex: 1 }}
                       onClick={() => handleChooseWinner(contender)}
                     >
-                      Diesen wählen →
+                      {t('Diesen wählen', 'Pick this')} →
                     </button>
                     {hasTrailer && (
                       <button
