@@ -105,6 +105,9 @@ const MOOD_MAP: {
       'makaber',
       'schwarzer humor',
       'horror-komödie',
+      'black comedy',
+      'dark humor',
+      'dark humour',
     ],
     genres: ['Comedy', 'Komödie', 'Thriller', 'Crime'],
     label: 'Schwarze Komödie & Satire',
@@ -124,6 +127,8 @@ const MOOD_MAP: {
       'locker',
       'albern',
       'buddy',
+      'hilarious',
+      'laugh',
     ],
     genres: ['Comedy', 'Komödie'],
     forbiddenGenres: ['Thriller', 'Horror', 'Crime', 'Krimi', 'War', 'Krieg', 'Dark Fantasy'],
@@ -143,6 +148,12 @@ const MOOD_MAP: {
       'ruhig',
       'wohlfühl',
       'herzerwärmend',
+      'relaxed',
+      'comforting',
+      'calm',
+      'lighthearted',
+      'light-hearted',
+      'heartwarming',
     ],
     genres: ['Comedy', 'Komödie', 'Romantik', 'Romance', 'Familie', 'Family', 'Animation', 'Slice of Life'],
     forbiddenGenres: ['Horror', 'Thriller', 'War', 'Krieg'],
@@ -150,49 +161,58 @@ const MOOD_MAP: {
     cluster: 'feelgood_comedy',
   },
   {
-    keywords: ['romantisch', 'romantik', 'liebesfilm', 'date night', 'romance', 'romcom'],
+    keywords: ['romantisch', 'romantik', 'liebesfilm', 'date night', 'romance', 'romcom', 'romantic', 'love story'],
     genres: ['Romantik', 'Romance', 'Comedy', 'Komödie'],
     forbiddenGenres: ['Horror', 'War', 'Krieg'],
     label: 'Romantik & Date-Night',
   },
   {
-    keywords: ['familie', 'familienfilm', 'kinder', 'family', 'animation', 'zeichentrick', 'pixar', 'ghibli'],
+    keywords: ['familie', 'familienfilm', 'kinder', 'family', 'animation', 'zeichentrick', 'pixar', 'ghibli', 'kids', 'cartoon'],
     genres: ['Familie', 'Family', 'Animation', 'Abenteuer', 'Adventure', 'Fantasy'],
     forbiddenGenres: ['Horror', 'Thriller', 'Crime'],
     label: 'Familie & Animation',
   },
   {
-    keywords: ['spannend', 'thriller', 'nervenkitzel', 'packend', 'düster', 'dark', 'mystery', 'krimi', 'crime', 'plot twist', 'twist'],
+    keywords: ['spannend', 'thriller', 'nervenkitzel', 'packend', 'düster', 'dark', 'mystery', 'krimi', 'crime', 'plot twist', 'twist', 'suspense', 'thrilling', 'gripping'],
     genres: ['Thriller', 'Mystery', 'Krimi', 'Crime', 'Horror', 'Dark Fantasy'],
     label: 'Spannend & Mystery',
   },
   {
-    keywords: ['sci-fi', 'scifi', 'science fiction', 'mindfuck', 'mind-bending', 'weltraum', 'space', 'zukunft', 'cyberpunk', 'zeitreise'],
+    keywords: ['sci-fi', 'scifi', 'science fiction', 'mindfuck', 'mind-bending', 'weltraum', 'space', 'zukunft', 'cyberpunk', 'zeitreise', 'time travel', 'future'],
     genres: ['Sci-Fi', 'Science Fiction', 'Sci-Fi & Fantasy', 'Mystery', 'Thriller'],
     label: 'Sci-Fi & Mind-Bending',
     cluster: 'mindbending_scifi',
   },
   {
-    keywords: ['traurig', 'emotional', 'heulen', 'tiefgründig', 'drama', 'berührend', 'herz'],
+    keywords: ['traurig', 'emotional', 'heulen', 'tiefgründig', 'drama', 'berührend', 'herz', 'sad', 'cry', 'deep', 'moving'],
     genres: ['Drama', 'Romantik', 'Romance'],
     label: 'Emotional & Tiefgründig',
   },
   {
-    keywords: ['action', 'adrenalin', 'kampf', 'explosiv', 'episch', 'abenteuer', 'superhelden'],
+    keywords: ['action', 'adrenalin', 'kampf', 'explosiv', 'episch', 'abenteuer', 'superhelden', 'epic', 'fight', 'superhero', 'adventure'],
     genres: ['Action', 'Abenteuer', 'Adventure', 'Action & Abenteuer'],
     label: 'Action & Episch',
   },
   {
-    keywords: ['horror', 'grusel', 'scary', 'halloween', 'angst', 'schocker'],
+    keywords: ['horror', 'grusel', 'scary', 'halloween', 'angst', 'schocker', 'creepy'],
     genres: ['Horror', 'Thriller', 'Mystery', 'Supernatural'],
     label: 'Grusel & Horror',
   },
   {
-    keywords: ['doku', 'dokumentation', 'documentary', 'wahre geschichte'],
+    keywords: ['doku', 'dokumentation', 'documentary', 'wahre geschichte', 'true story'],
     genres: ['Doku', 'Documentary', 'History', 'Geschichte'],
     label: 'Dokumentation & Geschichte',
   },
 ];
+
+/** Kurze englische Wörter nur als ganzes Wort („cry“ nicht in „Crystal“). */
+const WHOLE_WORD_KEYWORDS = new Set([
+  'laugh', 'calm', 'kids', 'cartoon', 'future', 'sad', 'cry', 'deep', 'moving', 'epic', 'fight', 'creepy',
+]);
+
+function mentions(query: string, keyword: string): boolean {
+  return WHOLE_WORD_KEYWORDS.has(keyword) ? new RegExp(`\\b${keyword}\\b`).test(query) : query.includes(keyword);
+}
 
 const MOOD_LABELS_EN: Record<string, string> = {
   'Schwarze Komödie & Satire': 'Dark comedy & satire',
@@ -223,12 +243,12 @@ function cleanExtractedTitle(raw: string): string {
   return raw
     .replace(/[?!.,;:„“"']+$/g, '')
     .replace(/^[„“"']+/g, '')
-    .replace(/\b(bitte|oder so|halt|einfach|mal|streamen|schauen|sehen|gibt es|auf netflix|auf prime)\b/gi, '')
+    .replace(/\b(bitte|oder so|halt|einfach|mal|streamen|schauen|sehen|gibt es|auf netflix|auf prime|please|stream|watch|online|on netflix|on prime)\b/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): ParsedIntent {
+export function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): ParsedIntent {
   const q = rawPrompt.toLowerCase().trim();
   const intent: ParsedIntent = {
     moodGenres: [],
@@ -240,7 +260,7 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
   // Detect pure "give me more / other ones" follow-up
   if (
     memory.lastIntent &&
-    /^(mehr|noch mehr|noch andere|andere|weitere|noch welche|kenne ich schon|andere bitte|mehr davon|noch ein paar|gib mir andere)/i.test(
+    /^(mehr|noch mehr|noch andere|andere|weitere|noch welche|kenne ich schon|andere bitte|mehr davon|noch ein paar|gib mir andere|more\b|show me more|some more|another\b|others?\b|different ones|give me (more|others))/i.test(
       q,
     )
   ) {
@@ -250,40 +270,40 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
   // Detect refinement follow-up ("aber kürzer", "nur auf netflix", "nur watchlist", "etwas neueres", "lieber als serie")
   if (
     memory.lastIntent &&
-    (/^(aber|und|nur|lieber|eher|etwas|bitte nur|gib mir nur)/i.test(q) || intent.isMoreFollowUp)
+    (/^(aber|und|nur|lieber|eher|etwas|bitte nur|gib mir nur|(but|and|only|just|rather|instead|something)\b)/i.test(q) || intent.isMoreFollowUp)
   ) {
     intent.isRefinementFollowUp = true;
   }
 
   if (/\banime\b/.test(q)) intent.mediaType = 'anime';
-  else if (/\b(serie|serien|series|show|sitcom|binge)\b/.test(q)) intent.mediaType = 'tv';
-  else if (/\b(film|filme|movie|kino)\b/.test(q)) intent.mediaType = 'movie';
+  else if (/\b(serie|serien|series|show|shows|tv|sitcom|binge)\b/.test(q)) intent.mediaType = 'tv';
+  else if (/\b(film|filme|films|movie|movies|kino)\b/.test(q)) intent.mediaType = 'movie';
 
   // Runtime constraints
-  const minMatch = q.match(/(?:unter|max|bis|<|kürzer als)\s*(\d{2,3})\s*(?:min|minuten)/);
+  const minMatch = q.match(/(?:unter|max|bis|<|kürzer als|under|below|up to|shorter than|less than)\s*(\d{2,3})\s*(?:min|minuten|minutes)/);
   if (minMatch) intent.maxRuntime = Number.parseInt(minMatch[1], 10);
-  else if (/(?:unter|max|bis|kürzer als)\s*2\s*(?:h|std|stunden)/.test(q)) intent.maxRuntime = 120;
-  else if (/(?:unter|max|bis|kürzer als)\s*1[.,]5\s*(?:h|std|stunden)/.test(q)) intent.maxRuntime = 95;
-  else if (/\b(kurz|kurzer|kurze|kürzer|kürzeres|schnell|short)\b/.test(q)) intent.maxRuntime = 100;
-  else if (/\b(epos|lang|langer|längere|überlänge)\b/.test(q)) intent.minRuntime = 140;
+  else if (/(?:unter|max|bis|kürzer als|under|below|up to|shorter than|less than)\s*2\s*(?:h|std|stunden|hr|hours)/.test(q)) intent.maxRuntime = 120;
+  else if (/(?:unter|max|bis|kürzer als|under|below|up to|shorter than|less than)\s*1[.,]5\s*(?:h|std|stunden|hr|hours)/.test(q)) intent.maxRuntime = 95;
+  else if (/\b(kurz|kurzer|kurze|kürzer|kürzeres|schnell|short|shorter|quick)\b/.test(q)) intent.maxRuntime = 100;
+  else if (/\b(epos|lang|langer|längere|überlänge|long|longer)\b/.test(q)) intent.minRuntime = 140;
 
   // Era / year constraints
-  if (/\b(neu|neuer|neueres|aktuell|aktuelle|modern|2020er|ab 2020)\b/.test(q)) {
+  if (/\b(neu|neuer|neueres|aktuell|aktuelle|modern|2020er|ab 2020|new|newer|recent|latest|since 2020)\b/.test(q)) {
     intent.minYear = 2020;
-  } else if (/\b(klassiker|alt|älter|ältere|retro|90er|80er)\b/.test(q)) {
+  } else if (/\b(klassiker|alt|älter|ältere|retro|90er|80er|classic|classics|old|older|90s|80s)\b/.test(q)) {
     intent.maxYear = 1999;
   }
-  const yearMatch = q.match(/(?:ab|nach|seit)\s*(19\d\d|20\d\d)/);
+  const yearMatch = q.match(/(?:\bab|nach|seit|after|since|from)\s*(19\d\d|20\d\d)/);
   if (yearMatch) intent.minYear = Number.parseInt(yearMatch[1], 10);
 
-  if (/\b(top|beste|bester|bestbewertet|bestbewertete|bestbewerteter|meisterwerk|hoch bewertet|über 4|über 8|gut bewertet)\b/.test(q)) {
+  if (/\b(top|beste|bester|bestbewertet|bestbewertete|bestbewerteter|meisterwerk|hoch bewertet|über 4|über 8|gut bewertet|best|top rated|highly rated|masterpiece|above 4|over 4)\b/.test(q)) {
     intent.minRating10 = 8.0;
   }
 
-  if (/\b(watchlist|meine liste|ungesehen|ungesehene|ungesehener|meiner liste)\b/.test(q)) {
+  if (/\b(watchlist|meine liste|ungesehen|ungesehene|ungesehener|meiner liste|my list|unwatched)\b/.test(q)) {
     intent.onlyWatchlist = true;
   }
-  if (/\b(mein abo|meinen abos|meine abos|sofort streamen)\b/.test(q)) {
+  if (/\b(mein abo|meinen abos|meine abos|sofort streamen|my subscriptions?|my services|stream now)\b/.test(q)) {
     intent.onlyMySubs = true;
   }
 
@@ -296,9 +316,10 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
   else if (q.includes('mubi')) intent.providerId = 'mubi';
 
   // Direct Q&A modes: Info / Summary / Streaming / Budget
-  const summaryQ = rawPrompt.match(/(?:worum geht es in|worum gehts in|handlung von|summary von|erzähl mir über|was ist)\s+(.+)/i);
-  const streamQ = rawPrompt.match(/(?:wo kann ich|wo läuft|wo streamt|wo gibt es)\s+(.+)/i);
-  const financeQ = rawPrompt.match(/(?:budget von|einnahmen von|box office von|wie viel hat)\s+(.+)/i);
+  const summaryQ = rawPrompt.match(/(?:worum geht es in|worum gehts in|handlung von|summary von|erzähl mir über|was ist|summary of|tell me about|plot of)\s+(.+)/i) ??
+    rawPrompt.match(/what(?:'s|’s| is)\s+(.+?)\s+about\b/i);
+  const streamQ = rawPrompt.match(/(?:wo kann ich|wo läuft|wo streamt|wo gibt es|where can i (?:watch|stream)|where to (?:watch|stream)|where is)\s+(.+?)(?:\s+streaming\??)?$/i);
+  const financeQ = rawPrompt.match(/(?:budget von|einnahmen von|box office von|wie viel hat|budget of|box office of|how much did)\s+(.+?)(?:\s+(?:make|earn|gross)\??)?$/i);
   if (summaryQ?.[1]) {
     intent.infoQueryTitle = cleanExtractedTitle(summaryQ[1]);
     intent.infoQueryKind = 'summary';
@@ -311,28 +332,28 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
   }
 
   // Personal Stats / Taste Profile Q&A
-  if (/(mein geschmack|meinen geschmack|meine statistik|statistiken|wie viel habe ich|was schaue ich am liebsten|analyse meiner liste)/i.test(q)) {
+  if (/(mein geschmack|meinen geschmack|meine statistik|statistiken|wie viel habe ich|was schaue ich am liebsten|analyse meiner liste|my taste|my stats|statistics|how much have i watched|what do i watch most)/i.test(q)) {
     intent.isStatsRequest = true;
   }
 
   // Upcoming Releases Q&A
-  if (/(was kommt bald|neue releases|erscheint bald|bald im kino|kommende filme|kommende anime|release kalender)/i.test(q)) {
+  if (/(was kommt bald|neue releases|erscheint bald|bald im kino|kommende filme|kommende anime|release kalender|coming (?:out )?soon|new releases|upcoming|release calendar)/i.test(q)) {
     intent.isUpcomingRequest = true;
   }
 
   // Top Unwatched Watchlist Q&A
   if (
-    /(bestbewertet|beste|bester|höchstbewertet|was soll ich als nächstes|welchen film.*watchlist|top.*watchlist)/i.test(q) &&
+    /(bestbewertet|beste|bester|höchstbewertet|was soll ich als nächstes|welchen film.*watchlist|top.*watchlist|\bbest\b|highest.rated|what should i watch next)/i.test(q) &&
     !intent.infoQueryTitle
   ) {
     intent.isTopWatchlistRequest = true;
   }
 
   // Person / Director / Actor / Studio query ("Filme von Christopher Nolan", "mit Ryan Gosling")
-  const personMatch = rawPrompt.match(/(?:filme von|serien von|anime von|regie|von regisseur|mit schauspieler|filme mit|mit)\s+([A-ZÄÖÜa-zäöüß0-9\s.-]{3,32})/i);
+  const personMatch = rawPrompt.match(/(?:filme von|serien von|anime von|regie|von regisseur|mit schauspieler|filme mit|\bmit|movies by|films by|series by|anime by|directed by|starring|movies with|films with)\s+([A-ZÄÖÜa-zäöüß0-9\s.-]{3,32})/i);
   if (
     personMatch?.[1] &&
-    !/(mir|dir|uns|freunden|familie|guter|hoher|trailer|viel|wenig|komödie|action|horror|thriller)/i.test(
+    !/(mir|dir|uns|freunden|familie|guter|hoher|trailer|viel|wenig|komödie|action|horror|thriller|\bme\b|\bus\b|friends|family|\bgood\b|\bhigh\b|comedy)/i.test(
       personMatch[1].trim(),
     )
   ) {
@@ -340,12 +361,12 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
   }
 
   // Dark comedy check first
-  if (/(schwarze komödie|dark comedy|satire|makaber|schwarzer humor|horror-komödie)/i.test(q)) {
+  if (/(schwarze komödie|dark comedy|black comedy|dark humou?r|satire|makaber|schwarzer humor|horror-komödie)/i.test(q)) {
     intent.wantsDarkComedy = true;
   }
 
   for (const mood of MOOD_MAP) {
-    if (mood.keywords.some((kw) => q.includes(kw))) {
+    if (mood.keywords.some((kw) => mentions(q, kw))) {
       if (mood.lightComedy && intent.wantsDarkComedy) continue;
       intent.moodGenres.push(...mood.genres);
       if (mood.forbiddenGenres && !intent.wantsDarkComedy) {
@@ -399,7 +420,7 @@ function parseUserIntent(rawPrompt: string, memory: RollyConversationMemory): Pa
     intent.vibeCluster = 'sitcom_comedy';
   }
 
-  if (/\b(zufall|überrasch|egal|pick for me|würfel|roll|irgendwas)\b/.test(q)) {
+  if (/\b(zufall|überrasch|egal|pick for me|würfel|roll|irgendwas|random|surprise|anything|whatever)/.test(q)) {
     intent.isRandomRequest = true;
   }
 
@@ -453,17 +474,21 @@ function isVibeItem(item: MediaItem): item is CuratedVibeItem {
 
 function buildFollowUps(intent: ParsedIntent, hasPicks: boolean): string[] {
   if (!hasPicks) {
-    return ['Komödie ähnlich wie Kindsköpfe', 'Bester Film auf meiner Watchlist', 'Was kommt bald raus?'];
+    return [
+      tr('Komödie ähnlich wie Kindsköpfe', 'Comedy similar to Grown Ups'),
+      tr('Bester Film auf meiner Watchlist', 'Best movie on my watchlist'),
+      tr('Was kommt bald raus?', 'What is coming soon?'),
+    ];
   }
   const chips: string[] = [];
   if (intent.referenceTitle) {
-    chips.push(`Noch andere wie ${intent.referenceTitle}`);
+    chips.push(tr(`Noch andere wie ${intent.referenceTitle}`, `More like ${intent.referenceTitle}`));
   } else {
-    chips.push('Noch andere Vorschläge');
+    chips.push(tr('Noch andere Vorschläge', 'More suggestions'));
   }
-  if (!intent.onlyWatchlist) chips.push('Nur aus meiner Watchlist');
-  if (!intent.maxRuntime) chips.push('Aber kürzer als 100 Min.');
-  if (!intent.onlyMySubs && !intent.providerId) chips.push('Nur in meinen Abos');
+  if (!intent.onlyWatchlist) chips.push(tr('Nur aus meiner Watchlist', 'Only from my watchlist'));
+  if (!intent.maxRuntime) chips.push(tr('Aber kürzer als 100 Min.', 'But shorter than 100 min'));
+  if (!intent.onlyMySubs && !intent.providerId) chips.push(tr('Nur in meinen Abos', 'Only on my subscriptions'));
   return chips.slice(0, 3);
 }
 
@@ -569,9 +594,9 @@ export async function askRollyAi(
       `So far you have watched ${profile.totalWatched} titles (~${profile.totalHoursEstimated} h) and have ${profile.totalWatchlist} on your watchlist. Your average rating is ${profile.averageRating > 0 ? `${profile.averageRating.toFixed(1)}★` : 'still open'}${topGenres.length ? ` — your top genres are ${topGenres.join(', ')}` : ''}. These 3 unwatched gems match perfectly:`,
     );
     return commitResponse(reply, unwatchedGems, false, false, [
-      'Noch mehr Top-Watchlist-Tipps',
-      'Kurzer Film unter 100 Min.',
-      'Komödie ähnlich wie Kindsköpfe',
+      tr('Noch mehr Top-Watchlist-Tipps', 'More top watchlist tips'),
+      tr('Kurzer Film unter 100 Min.', 'Short movie under 100 min'),
+      tr('Komödie ähnlich wie Kindsköpfe', 'Comedy similar to Grown Ups'),
     ]);
   }
 
@@ -609,9 +634,9 @@ export async function askRollyAi(
         ? tr(`Hier sind die nächsten ${upcoming.length} spannenden Releases & neuen Episoden:`, `Here are the next ${upcoming.length} exciting releases & new episodes:`)
         : tr('Aktuell stehen keine baldigen Releases für diesen Filter an — schau mal in den Release-Kalender!', 'No upcoming releases for this filter right now — check the release calendar!');
     return commitResponse(reply, upcoming, false, false, [
-      'Nur kommende Anime',
-      'Nur kommende Filme',
-      'Bester Film auf meiner Watchlist',
+      tr('Nur kommende Anime', 'Only upcoming anime'),
+      tr('Nur kommende Filme', 'Only upcoming movies'),
+      tr('Bester Film auf meiner Watchlist', 'Best movie on my watchlist'),
     ]);
   }
 
@@ -668,7 +693,11 @@ export async function askRollyAi(
         ],
         false,
         false,
-        [`Ähnlich wie ${rich.title}`, 'Wo kann ich das streamen?', 'Bester Film auf meiner Watchlist'],
+        [
+          tr(`Ähnlich wie ${rich.title}`, `Similar to ${rich.title}`),
+          tr(`Wo läuft ${rich.title}`, `Where to watch ${rich.title}`),
+          tr('Bester Film auf meiner Watchlist', 'Best movie on my watchlist'),
+        ],
       );
     }
   }
@@ -703,6 +732,7 @@ export async function askRollyAi(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           apiKey: settings.geminiApiKey.trim(),
+          language: settings.language,
           prompt:
             intent.isMoreFollowUp && memory.lastReferenceTitle
               ? `Gib mir weitere andere Empfehlungen ähnlich wie ${memory.lastReferenceTitle} (nicht: ${Array.from(shownSet).slice(0, 10).join(', ')})`

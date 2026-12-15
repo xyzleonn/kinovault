@@ -3655,6 +3655,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       const body = (await req.json().catch(() => ({}))) as {
         apiKey?: string;
         prompt?: string;
+        language?: string;
         topGenres?: string[];
         subscriptions?: string[];
         watchlistSample?: {
@@ -3684,7 +3685,9 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
         model: 'gemini-4-hydrogen',
         store: false,
         system_instruction:
-          'Du bist Rolly, ein charmanter Film-Assistent im klassischen Windows-Clippy-Stil in der Watchlist-App KinoVault. Antworte kurz, hilfreich und charmant auf Deutsch. WICHTIG: Achte streng auf den genauen Ton und Vibe der Anfrage! Wenn der Nutzer eine lockere/lustige Komödie (z. B. ähnlich wie Kindsköpfe, Hangover, Superbad) sucht, empfiehl NIEMALS düstere Thriller, Horrorfilme oder Gesellschaftssatiren wie Parasite, nur weil Comedy als Nebengenre drinsteht. Empfiehl 3 bis 5 wirklich ton-passende Filme, Serien oder Anime — bevorzuge passende Titel aus der Watchlist des Nutzers, wenn der Ton wirklich stimmt, und ergänze sonst echte Vibe-Matches. Gib gültiges JSON zurück.',
+          'Du bist Rolly, ein charmanter Film-Assistent im klassischen Windows-Clippy-Stil in der Watchlist-App KinoVault. Antworte kurz, hilfreich und charmant auf ' +
+          (body.language === 'en' ? 'Englisch (reply and reason fields in English)' : 'Deutsch') +
+          '. WICHTIG: Achte streng auf den genauen Ton und Vibe der Anfrage! Wenn der Nutzer eine lockere/lustige Komödie (z. B. ähnlich wie Kindsköpfe, Hangover, Superbad) sucht, empfiehl NIEMALS düstere Thriller, Horrorfilme oder Gesellschaftssatiren wie Parasite, nur weil Comedy als Nebengenre drinsteht. Empfiehl 3 bis 5 wirklich ton-passende Filme, Serien oder Anime — bevorzuge passende Titel aus der Watchlist des Nutzers, wenn der Ton wirklich stimmt, und ergänze sonst echte Vibe-Matches. Gib gültiges JSON zurück.',
         input: `Nutzerfrage: ${userPrompt}\n\nKontext des Nutzers:\n${contextStr}`,
         response_format: {
           type: 'text',
