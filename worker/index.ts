@@ -15,9 +15,15 @@ interface WorkerAssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface Env {
   ASSETS: WorkerAssetsFetcher;
   KINOVAULT_SYNC: WorkerKVNamespace;
+  WRITE_LIMIT?: RateLimiter;
+  CREATE_LIMIT?: RateLimiter;
 }
 
 const MAX_SYNC_PAYLOAD_BYTES = 5 * 1024 * 1024;
@@ -97,6 +103,17 @@ function goneResponse(request: Request): Response {
   return jsonWithCors(request, { error: 'Dieser Account wurde gelöscht oder sein Token ersetzt.' }, 410);
 }
 
+// Pro IP und Cloudflare-Standort, nur näherungsweise: bremst Missbrauch, ist keine harte Quote
+async function isLimited(limiter: RateLimiter | undefined, request: Request): Promise<boolean> {
+  if (!limiter) return false;
+  const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  return !(await limiter.limit({ key })).success;
+}
+
+function tooManyRequests(request: Request): Response {
+  return jsonWithCors(request, { error: 'Zu viele Anfragen. Bitte kurz warten.' }, 429);
+}
+
 function extractRequestToken(request: Request, headerName = 'X-KinoVault-Token'): string {
   const primary = (request.headers.get(headerName) ?? '').trim();
   if (primary) return primary;
@@ -140,6 +157,7 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
   }
 
   if (request.method === 'PUT') {
+    if (await isLimited(env.WRITE_LIMIT, request)) return tooManyRequests(request);
     const contentLength = Number.parseInt(request.headers.get('Content-Length') ?? '0', 10);
     if (contentLength > MAX_SYNC_PAYLOAD_BYTES) {
       return jsonWithCors(request, { error: 'Sync-Snapshot überschreitet 5 MB Limit.' }, 413);
@@ -163,6 +181,7 @@ async function handleCloudSync(request: Request, env: Env): Promise<Response> {
     }
 
     const existing = (await env.KINOVAULT_SYNC.get(kvKey, 'json')) as CloudSyncSnapshot | null;
+    if (!existing && (await isLimited(env.CREATE_LIMIT, request))) return tooManyRequests(request);
     const merged = mergeCloudSnapshots(incoming, existing, {
       includeApiKeys: Boolean(body.includeApiKeys),
     });
@@ -217,6 +236,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
   }
 
   if (pathname === '/api/account/register' && request.method === 'POST') {
+    if (await isLimited(env.CREATE_LIMIT, request)) return tooManyRequests(request);
     const existing = await env.KINOVAULT_SYNC.get(kvKey, 'text');
     if (existing) {
       return jsonWithCors(
@@ -283,6 +303,7 @@ async function handleAccountEndpoint(request: Request, env: Env, pathname: strin
   }
 
   if (pathname === '/api/account/rotate' && request.method === 'POST') {
+    if (await isLimited(env.CREATE_LIMIT, request)) return tooManyRequests(request);
     const newToken = extractRequestToken(request, 'X-KinoVault-New-Token');
     if (!isValidTokenLength(newToken)) {
       return jsonWithCors(
@@ -367,6 +388,8 @@ export default {
           for (const [key, value] of Object.entries(buildCorsHeaders(request))) {
             headers.set(key, value);
           }
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
           return new Response(apiRes.body, {
             status: apiRes.status,
             statusText: apiRes.statusText,
