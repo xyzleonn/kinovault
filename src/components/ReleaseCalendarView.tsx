@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Bell, Calendar, CalendarPlus, Check, Clock, Play, Plus } from 'lucide-react';
 import type { AppLanguage, MediaItem, MediaType, ReleaseEvent, WatchlistEntry } from '../types/media';
 import { CURATED_CATALOG } from '../data/catalog';
-import { formatCountdown, formatGermanDate, getMediaTypeLabel, MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { formatCountdown, formatGermanDate, getMediaTypeLabel } from '../utils/formatters';
 import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../utils/dedupe';
 import { tx } from '../utils/i18n';
 import { downloadCalendarEvent } from '../utils/calendar';
@@ -33,19 +33,21 @@ export function ReleaseCalendarView({
   const [calendarAddedId, setCalendarAddedId] = useState<string | null>(null);
 
   const events = useMemo(() => {
-    const now = Date.now() - 24 * 60 * 60 * 1000; // Include today
+    const startOfToday = new Date().setHours(0, 0, 0, 0);
     const list: ReleaseEvent[] = [];
     const seen = new Set<string>();
 
     const pushEvent = (ev: ReleaseEvent) => {
       const ts = new Date(ev.date).getTime();
-      if (Number.isNaN(ts) || ts < now) return;
+      if (Number.isNaN(ts) || ts < startOfToday) return;
       const baseKeys = getSeriesBaseTitleKeys(ev.media);
       const dedupeKeys = baseKeys.map((k) => `${k}::${ev.isEpisode ? ev.label : 'release'}`);
       if (dedupeKeys.some((k) => seen.has(k))) return;
       for (const k of dedupeKeys) seen.add(k);
       list.push({
         ...ev,
+        // Live-Feeds liefern das Label deutsch („Folge 3“)
+        label: language === 'en' ? ev.label.replace(/\bFolge\b/g, 'Episode') : ev.label,
         inWatchlist: Boolean(findMatchingEntry(entries, ev.media)),
       });
     };
@@ -58,16 +60,20 @@ export function ReleaseCalendarView({
           media: entry,
           date: entry.nextEpisode.airingAt,
           label: entry.nextEpisode.season
-            ? `S${entry.nextEpisode.season} · Folge ${entry.nextEpisode.episode}`
-            : `Folge ${entry.nextEpisode.episode}`,
+            ? `S${entry.nextEpisode.season} · ${tx(language, 'Folge', 'Episode')} ${entry.nextEpisode.episode}`
+            : `${tx(language, 'Folge', 'Episode')} ${entry.nextEpisode.episode}`,
           isEpisode: true,
         });
-      } else if (entry.releaseDate) {
+      } else if (
+        entry.releaseDate &&
+        // Alte Letterboxd-Importe: `JJJJ-01-01` war nur das Jahr
+        !(entry.syncedFromLetterboxd && entry.releaseDate.endsWith('-01-01'))
+      ) {
         pushEvent({
           id: `entry-rel-${entry.id}`,
           media: entry,
           date: `${entry.releaseDate}T12:00:00Z`,
-          label: entry.mediaType === 'movie' ? 'Kinostart / Release' : 'Serienstart',
+          label: entry.mediaType === 'movie' ? tx(language, 'Kinostart / Release', 'Theatrical release') : tx(language, 'Serienstart', 'Series premiere'),
         });
       }
     }
@@ -90,8 +96,8 @@ export function ReleaseCalendarView({
           media: item,
           date: item.nextEpisode.airingAt,
           label: item.nextEpisode.season
-            ? `S${item.nextEpisode.season} · Folge ${item.nextEpisode.episode}`
-            : `Folge ${item.nextEpisode.episode}`,
+            ? `S${item.nextEpisode.season} · ${tx(language, 'Folge', 'Episode')} ${item.nextEpisode.episode}`
+            : `${tx(language, 'Folge', 'Episode')} ${item.nextEpisode.episode}`,
           isEpisode: true,
         });
       } else if (item.releaseDate) {
@@ -99,7 +105,7 @@ export function ReleaseCalendarView({
           id: `cat-rel-${item.id}`,
           media: item,
           date: `${item.releaseDate}T12:00:00Z`,
-          label: item.mediaType === 'movie' ? 'Kinostart / Release' : 'Premiere',
+          label: item.mediaType === 'movie' ? tx(language, 'Kinostart / Release', 'Theatrical release') : 'Premiere',
         });
       }
     }
@@ -119,6 +125,7 @@ export function ReleaseCalendarView({
     liveTmdbUpcoming,
     onlyMine,
     typeFilter,
+    language,
   ]);
 
   // Group into This Week, This Month, Coming Soon
@@ -200,7 +207,7 @@ export function ReleaseCalendarView({
               setTypeFilter('all');
             }}
           >
-            Alle Releases anzeigen
+            {tx(language, 'Alle Releases anzeigen', 'Show all releases')}
           </button>
         </div>
       ) : (
@@ -220,7 +227,7 @@ export function ReleaseCalendarView({
                     {ev.media.posterUrl ? (
                       <img
                         src={ev.media.posterUrl}
-                        alt={`Poster von ${ev.media.title}`}
+                        alt={tx(language, `Poster von ${ev.media.title}`, `Poster of ${ev.media.title}`)}
                         className="calendar-poster"
                         loading="lazy"
                       />
@@ -234,7 +241,7 @@ export function ReleaseCalendarView({
                           color: 'var(--text-muted)',
                         }}
                       >
-                        {MEDIA_TYPE_LABELS[ev.media.mediaType]}
+                        {getMediaTypeLabel(ev.media.mediaType, language)}
                       </div>
                     )}
 
@@ -242,7 +249,7 @@ export function ReleaseCalendarView({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <span className="calendar-countdown">{cd?.text ?? formatGermanDate(ev.date)}</span>
                         <span className={`type-badge type-badge--${ev.media.mediaType}`}>
-                          {MEDIA_TYPE_LABELS[ev.media.mediaType]}
+                          {getMediaTypeLabel(ev.media.mediaType, language)}
                         </span>
                       </div>
 
@@ -250,7 +257,9 @@ export function ReleaseCalendarView({
 
                       <div className="calendar-meta">
                         <strong>{ev.label}</strong> · {formatGermanDate(ev.date)}
-                        {ev.media.providers[0] ? ` · ${ev.media.providers[0].name}` : ''}
+                        {ev.media.providers[0]
+                          ? ` · ${ev.media.providers[0].accessType === 'cinema' ? tx(language, 'Im Kino', 'In cinemas') : ev.media.providers[0].name}`
+                          : ''}
                       </div>
 
                       <div className="calendar-actions">
@@ -289,11 +298,10 @@ export function ReleaseCalendarView({
                         </button>
                         {ev.inWatchlist ? (
                           <span
-                            className="chip"
-                            aria-pressed="true"
+                            className="chip chip--saved"
                             style={{ cursor: 'default', padding: '0.28rem 0.6rem', fontSize: '0.76rem' }}
                           >
-                            <Check size={12} /> Gemerkt
+                            <Check size={12} /> {tx(language, 'Gemerkt', 'Saved')}
                           </span>
                         ) : (
                           <button
@@ -301,7 +309,7 @@ export function ReleaseCalendarView({
                             className="btn btn--sm btn--primary"
                             onClick={() => onQuickAdd(ev.media)}
                           >
-                            <Plus size={12} /> Merken
+                            <Plus size={12} /> {tx(language, 'Merken', 'Save')}
                           </button>
                         )}
                       </div>

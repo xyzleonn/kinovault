@@ -94,7 +94,7 @@ import {
   isSameMediaItem,
   mergeMediaItems,
 } from './utils/dedupe';
-import { formatCountdown } from './utils/formatters';
+import { formatCountdown, setFormatLanguage } from './utils/formatters';
 import { tx } from './utils/i18n';
 import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
@@ -376,6 +376,7 @@ export function App() {
   topFourIdsRef.current = topFourIds;
   const deletedIdsRef = useRef(deletedIds);
   deletedIdsRef.current = deletedIds;
+  setFormatLanguage(settings.language);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 

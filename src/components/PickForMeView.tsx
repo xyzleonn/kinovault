@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { AppSettings, MediaItem, MediaType, WatchlistEntry } from '../types/media';
 import { CURATED_CATALOG } from '../data/catalog';
-import { MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { getMediaTypeLabel } from '../utils/formatters';
 import { getSortScore, resolveCardRating } from '../utils/ratingsHelper';
 import { extractLibraryGenres } from '../utils/filterSort';
 import { dedupeMediaList, findMatchingEntry } from '../utils/dedupe';
@@ -38,14 +38,14 @@ type EraFilter = 'any' | 'new' | '2000s' | 'classic';
 type VibeFilter = 'any' | 'thrilling' | 'cozy' | 'mindbending' | 'emotional' | 'action' | 'funny' | 'spooky';
 type PickMode = 'single' | 'triple' | 'tournament' | 'pair';
 
-const VIBE_GENRES: Record<Exclude<VibeFilter, 'any'>, { label: string; genres: string[] }> = {
-  thrilling: { label: 'Spannend', genres: ['Thriller', 'Mystery', 'Krimi', 'Crime'] },
-  cozy: { label: 'Gemütlich', genres: ['Komödie', 'Comedy', 'Animation', 'Familie', 'Family', 'Romantik', 'Romance', 'Fantasy'] },
-  mindbending: { label: 'Mind-Bending', genres: ['Sci-Fi', 'Science Fiction', 'Sci-Fi & Fantasy', 'Mystery', 'Thriller'] },
-  emotional: { label: 'Emotional', genres: ['Drama', 'Romantik', 'Romance', 'Geschichte'] },
-  action: { label: 'Action', genres: ['Action', 'Abenteuer', 'Adventure', 'Action & Abenteuer'] },
-  funny: { label: 'Lustig', genres: ['Komödie', 'Comedy'] },
-  spooky: { label: 'Grusel', genres: ['Horror', 'Supernatural', 'Dark Fantasy', 'Thriller'] },
+const VIBE_GENRES: Record<Exclude<VibeFilter, 'any'>, { label: string; labelEn: string; genres: string[] }> = {
+  thrilling: { label: 'Spannend', labelEn: 'Suspenseful', genres: ['Thriller', 'Mystery', 'Krimi', 'Crime'] },
+  cozy: { label: 'Gemütlich', labelEn: 'Cozy', genres: ['Komödie', 'Comedy', 'Animation', 'Familie', 'Family', 'Romantik', 'Romance', 'Fantasy'] },
+  mindbending: { label: 'Mind-Bending', labelEn: 'Mind-Bending', genres: ['Sci-Fi', 'Science Fiction', 'Sci-Fi & Fantasy', 'Mystery', 'Thriller'] },
+  emotional: { label: 'Emotional', labelEn: 'Emotional', genres: ['Drama', 'Romantik', 'Romance', 'Geschichte'] },
+  action: { label: 'Action', labelEn: 'Action', genres: ['Action', 'Abenteuer', 'Adventure', 'Action & Abenteuer'] },
+  funny: { label: 'Lustig', labelEn: 'Funny', genres: ['Komödie', 'Comedy'] },
+  spooky: { label: 'Grusel', labelEn: 'Spooky', genres: ['Horror', 'Supernatural', 'Dark Fantasy', 'Thriller'] },
 };
 
 const FRAME_WIDTH_PX = 136;
@@ -485,6 +485,7 @@ export function PickForMeView({
     : null;
 
   const lang = settings.language;
+  const t = (de: string, en: string) => tx(lang, de, en);
 
   return (
     <section aria-label={tx(lang, 'Pick for Me Zufalls-Auswahl', 'Pick for Me Randomizer')}>
@@ -546,7 +547,7 @@ export function PickForMeView({
                 aria-pressed={pickMode === 'single'}
                 onClick={() => setPickMode('single')}
               >
-                🎬 1 Filmrolle drehen
+                {t('🎬 1 Filmrolle drehen', '🎬 Spin 1 reel')}
               </button>
               <button
                 type="button"
@@ -554,7 +555,7 @@ export function PickForMeView({
                 aria-pressed={pickMode === 'triple'}
                 onClick={() => setPickMode('triple')}
               >
-                🃏 3 Kandidaten ziehen
+                {t('🃏 3 Kandidaten ziehen', '🃏 Draw 3 candidates')}
               </button>
               <button
                 type="button"
@@ -565,7 +566,7 @@ export function PickForMeView({
                   setTournamentSeed((s) => s + 1);
                 }}
               >
-                🏆 Turnier (KO-Runde)
+                {t('🏆 Turnier (KO-Runde)', '🏆 Tournament (knockout)')}
               </button>
               <button
                 type="button"
@@ -576,24 +577,24 @@ export function PickForMeView({
                   setPairSeed((s) => s + 1);
                 }}
               >
-                👥 Filmabend für zwei
+                {t('👥 Filmabend für zwei', '👥 Movie night for two')}
               </button>
             </div>
           </div>
 
           {/* Media Type */}
           <div className="filter-section">
-            <div className="filter-section__title">Typ (Film / Serie / Anime)</div>
+            <div className="filter-section__title">{t('Typ (Film / Serie / Anime)', 'Type (Movie / Series / Anime)')}</div>
             <div className="filter-pills">
-              {(['movie', 'tv', 'anime'] as MediaType[]).map((t) => (
+              {(['movie', 'tv', 'anime'] as MediaType[]).map((type) => (
                 <button
-                  key={t}
+                  key={type}
                   type="button"
                   className="chip"
-                  aria-pressed={selectedTypes.includes(t)}
-                  onClick={() => toggleType(t)}
+                  aria-pressed={selectedTypes.includes(type)}
+                  onClick={() => toggleType(type)}
                 >
-                  {MEDIA_TYPE_LABELS[t]}
+                  {getMediaTypeLabel(type, lang)}
                 </button>
               ))}
             </div>
@@ -604,14 +605,14 @@ export function PickForMeView({
                 aria-pressed={onlyMySubs}
                 onClick={() => setOnlyMySubs((v) => !v)}
               >
-                <Sparkles size={13} /> Nur in meinen Streaming-Abos
+                <Sparkles size={13} /> {t('Nur in meinen Streaming-Abos', 'Only on my streaming services')}
               </button>
             </div>
           </div>
 
           {/* Vibe / Mood */}
           <div className="filter-section">
-            <div className="filter-section__title">Stimmung / Vibe</div>
+            <div className="filter-section__title">{t('Stimmung / Vibe', 'Mood / Vibe')}</div>
             <div className="filter-pills">
               <button
                 type="button"
@@ -619,7 +620,7 @@ export function PickForMeView({
                 aria-pressed={vibe === 'any'}
                 onClick={() => setVibe('any')}
               >
-                Egal
+                {t('Egal', 'Any')}
               </button>
               {(Object.keys(VIBE_GENRES) as Exclude<VibeFilter, 'any'>[]).map((v) => (
                 <button
@@ -629,7 +630,7 @@ export function PickForMeView({
                   aria-pressed={vibe === v}
                   onClick={() => setVibe(v)}
                 >
-                  {VIBE_GENRES[v].label}
+                  {t(VIBE_GENRES[v].label, VIBE_GENRES[v].labelEn)}
                 </button>
               ))}
             </div>
@@ -637,14 +638,14 @@ export function PickForMeView({
 
           {/* Length, Min Rating & Era */}
           <div className="filter-section">
-            <div className="filter-section__title">Länge, Bewertung &amp; Ära</div>
+            <div className="filter-section__title">{t('Länge, Bewertung & Ära', 'Length, Rating & Era')}</div>
             <div className="filter-pills">
               {(
                 [
-                  { id: 'any', label: 'Länge: Egal' },
-                  { id: 'short', label: 'Kurz (≤ 100 Min.)' },
+                  { id: 'any', label: t('Länge: Egal', 'Length: Any') },
+                  { id: 'short', label: t('Kurz (≤ 100 Min.)', 'Short (≤ 100 min)') },
                   { id: 'standard', label: 'Standard' },
-                  { id: 'epic', label: 'Epos (130+ Min.)' },
+                  { id: 'epic', label: t('Epos (130+ Min.)', 'Epic (130+ min)') },
                 ] as const
               ).map((l) => (
                 <button
@@ -660,7 +661,7 @@ export function PickForMeView({
             </div>
             <div className="filter-pills" style={{ marginTop: '0.45rem' }}>
               {[
-                { val: 0, label: 'Wertung: Egal' },
+                { val: 0, label: t('Wertung: Egal', 'Rating: Any') },
                 { val: 7.0, label: '≥ 3.5★' },
                 { val: 8.0, label: '≥ 4.0★' },
                 { val: 9.0, label: '≥ 4.5★' },
@@ -677,10 +678,10 @@ export function PickForMeView({
               ))}
               {(
                 [
-                  { id: 'any', label: 'Ära: Egal' },
+                  { id: 'any', label: t('Ära: Egal', 'Era: Any') },
                   { id: 'new', label: '2020+' },
                   { id: '2000s', label: '2000–19' },
-                  { id: 'classic', label: 'Klassiker' },
+                  { id: 'classic', label: t('Klassiker', 'Classics') },
                 ] as const
               ).map((e) => (
                 <button
@@ -699,7 +700,7 @@ export function PickForMeView({
 
         {/* Genre Multi-Select Row */}
         <div className="filter-section" style={{ marginTop: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-subtle)' }}>
-          <div className="filter-section__title">Genres (optional mehrfach wählbar)</div>
+          <div className="filter-section__title">{t('Genres (optional mehrfach wählbar)', 'Genres (optional, multiple)')}</div>
           <div className="filter-pills">
             {genreChoices.map((g) => (
               <button
@@ -725,12 +726,12 @@ export function PickForMeView({
           >
             <Dices size={18} className={spinning ? 'spin' : ''} />
             {spinning
-              ? 'Filmrolle läuft…'
+              ? t('Filmrolle läuft…', 'Reel spinning…')
               : pickMode === 'triple'
-                ? '3 Kandidaten ziehen!'
+                ? t('3 Kandidaten ziehen!', 'Draw 3 candidates!')
                 : pickMode === 'tournament'
-                  ? 'Turnier neu starten!'
-                  : 'Filmrolle drehen!'}
+                  ? t('Turnier neu starten!', 'Restart tournament!')
+                  : t('Filmrolle drehen!', 'Spin the reel!')}
           </button>}
 
           {excludedIds.length > 0 && (
@@ -739,7 +740,7 @@ export function PickForMeView({
               className="btn btn--sm"
               onClick={() => setExcludedIds([])}
             >
-              <RotateCcw size={13} /> {excludedIds.length} Ausgeschlossene zurücksetzen
+              <RotateCcw size={13} /> {excludedIds.length} {t('Ausgeschlossene zurücksetzen', 'excluded — reset')}
             </button>
           )}
 
@@ -748,14 +749,14 @@ export function PickForMeView({
             className="btn btn--sm"
             onClick={() => setSoundEnabled((v) => !v)}
             aria-pressed={soundEnabled}
-            title={soundEnabled ? 'Filmrollen-Sound ausschalten' : 'Filmrollen-Sound einschalten'}
+            title={soundEnabled ? t('Filmrollen-Sound ausschalten', 'Turn reel sound off') : t('Filmrollen-Sound einschalten', 'Turn reel sound on')}
           >
             {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            {soundEnabled ? 'Sound an' : 'Stumm'}
+            {soundEnabled ? t('Sound an', 'Sound on') : t('Stumm', 'Muted')}
           </button>
 
           <button type="button" className="btn btn--ghost btn--sm" onClick={resetAllSettings}>
-            Settings zurücksetzen
+            {t('Settings zurücksetzen', 'Reset settings')}
           </button>
         </div>
       </div>
@@ -825,7 +826,7 @@ export function PickForMeView({
           {winner.posterUrl && (
             <img
               src={winner.posterUrl}
-              alt={`Poster von ${winner.title}`}
+              alt={t(`Poster von ${winner.title}`, `Poster of ${winner.title}`)}
               className="pick-winner-card__poster"
             />
           )}
@@ -833,10 +834,10 @@ export function PickForMeView({
           <div className="pick-winner-card__body">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
               <span className="hero-eyebrow" style={{ marginBottom: 0 }}>
-                🎉 Dein Match für heute
+                {t('🎉 Dein Match für heute', '🎉 Your match for tonight')}
               </span>
               <span className={`type-badge type-badge--${winner.mediaType}`}>
-                {MEDIA_TYPE_LABELS[winner.mediaType]}
+                {getMediaTypeLabel(winner.mediaType, lang)}
               </span>
               {winnerRating && (
                 <span className={`score-pill score-pill--${winnerRating.source}`}>
@@ -853,12 +854,12 @@ export function PickForMeView({
             <div className="pick-winner-card__meta">
               {winner.runtimeMinutes && (
                 <span>
-                  <Clock size={14} /> {winner.runtimeMinutes} Min.
+                  <Clock size={14} /> {winner.runtimeMinutes} {t('Min.', 'min')}
                 </span>
               )}
               {winner.episodes && (
                 <span>
-                  <Tv size={14} /> {winner.episodes} Folgen
+                  <Tv size={14} /> {winner.episodes} {t('Folgen', 'episodes')}
                 </span>
               )}
               {winner.genres.slice(0, 3).map((g) => (
@@ -871,7 +872,10 @@ export function PickForMeView({
             <p className="pick-winner-card__summary">
               {winner.summaryDe ||
                 winner.overview ||
-                'Klicke auf Details, um Zusammenfassung, Bewertungen und Streaming-Anbieter zu laden.'}
+                t(
+                  'Klicke auf Details, um Zusammenfassung, Bewertungen und Streaming-Anbieter zu laden.',
+                  'Open details to load the summary, ratings and streaming providers.',
+                )}
             </p>
 
             {winner.providers.length > 0 && (
@@ -892,7 +896,7 @@ export function PickForMeView({
                   className="btn btn--primary"
                   onClick={() => onOpenDetail(winner, true)}
                 >
-                  <Play size={15} fill="currentColor" /> Trailer ansehen
+                  <Play size={15} fill="currentColor" /> {t('Trailer ansehen', 'Watch trailer')}
                 </button>
               )}
               <button
@@ -903,7 +907,7 @@ export function PickForMeView({
                   onOpenDetail(winner, false);
                 }}
               >
-                <Check size={15} /> Perfekt! Jetzt schauen
+                <Check size={15} /> {t('Perfekt! Jetzt schauen', 'Perfect! Watch now')}
               </button>
               <button
                 type="button"
@@ -911,11 +915,11 @@ export function PickForMeView({
                 onClick={() => handleRoll(true)}
                 disabled={eligiblePool.length <= 1}
               >
-                <Dices size={15} /> Nochmal rollen
+                <Dices size={15} /> {t('Nochmal rollen', 'Roll again')}
               </button>
               {!winnerEntry && (
                 <button type="button" className="btn" onClick={() => onQuickAdd(winner)}>
-                  Auf Watchlist
+                  {t('Auf Watchlist', 'Add to watchlist')}
                 </button>
               )}
             </div>
@@ -927,9 +931,9 @@ export function PickForMeView({
       {pickMode !== 'pair' && triplePicks.length > 0 && (
         <div className="triple-picks-wrap">
           <div className="section-header">
-            <h2 className="section-title">🃏 3 Kandidaten — Streicht weg, was rausfliegt!</h2>
+            <h2 className="section-title">{t('🃏 3 Kandidaten — Streicht weg, was rausfliegt!', '🃏 3 candidates — cross out what has to go!')}</h2>
             <button type="button" className="btn btn--sm" onClick={() => handleRoll(false)}>
-              <Dices size={14} /> Neue 3 ziehen
+              <Dices size={14} /> {t('Neue 3 ziehen', 'Draw 3 new')}
             </button>
           </div>
           <div className="triple-picks-grid">
@@ -946,7 +950,7 @@ export function PickForMeView({
                   <div className="triple-card__body">
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
                       <span className={`type-badge type-badge--${cand.mediaType}`}>
-                        {MEDIA_TYPE_LABELS[cand.mediaType]}
+                        {getMediaTypeLabel(cand.mediaType, lang)}
                       </span>
                       {r && (
                         <span className={`score-pill score-pill--${r.source}`}>
@@ -963,7 +967,7 @@ export function PickForMeView({
                         className="btn btn--sm btn--primary"
                         onClick={() => onOpenDetail(cand, false)}
                       >
-                        Details &amp; Trailer
+                        {t('Details & Trailer', 'Details & trailer')}
                       </button>
                       <button
                         type="button"
@@ -972,7 +976,7 @@ export function PickForMeView({
                           setTriplePicks((prev) => prev.filter((item) => item.id !== cand.id))
                         }
                       >
-                        <X size={13} /> Streichen
+                        <X size={13} /> {t('Streichen', 'Cross out')}
                       </button>
                     </div>
                   </div>
@@ -1009,15 +1013,17 @@ export function PickForMeView({
         />
       )}
 
-      {eligiblePool.length === 0 && (
+      {eligiblePool.length === 0 && pickMode !== 'pair' && (
         <div className="empty-state" style={{ marginTop: '1.25rem' }}>
-          <h3>Kein Titel passt zu dieser Kombination</h3>
+          <h3>{t('Kein Titel passt zu dieser Kombination', 'No title matches this combination')}</h3>
           <p>
-            Lockere einen Filter (z. B. Stimmung, Genre oder „Nur in meinen Abos“) oder wechsle die Quelle
-            auf „Neue Entdeckungen“.
+            {t(
+              'Lockere einen Filter (z. B. Stimmung, Genre oder „Nur in meinen Abos“) oder wechsle die Quelle auf „Neue Entdeckungen“.',
+              'Loosen a filter (e.g. mood, genre or “Only on my services”) or switch the source to “New Discoveries”.',
+            )}
           </p>
           <button type="button" className="btn btn--primary" onClick={resetAllSettings}>
-            Filter zurücksetzen
+            {t('Filter zurücksetzen', 'Reset filters')}
           </button>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { ArrowRight, Check, LockKeyhole, RotateCcw, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppSettings, MediaItem, WatchlistEntry } from '../types/media';
-import { MEDIA_TYPE_LABELS } from '../utils/formatters';
+import { getMediaTypeLabel } from '../utils/formatters';
+import { tx } from '../utils/i18n';
 import { TournamentBracket } from './TournamentBracket';
 
 interface FilmNightPairProps {
@@ -16,9 +17,10 @@ interface FilmNightPairProps {
 
 type Phase = 'player-one' | 'handoff' | 'player-two' | 'results';
 
-function chooseCandidates(pool: MediaItem[], seed: number): MediaItem[] {
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, Math.min(12, Math.max(4, seed > 0 ? 12 : pool.length)));
+const MAX_CANDIDATES = 12;
+
+function chooseCandidates(pool: MediaItem[]): MediaItem[] {
+  return [...pool].sort(() => Math.random() - 0.5).slice(0, MAX_CANDIDATES);
 }
 
 export function FilmNightPair({
@@ -36,14 +38,30 @@ export function FilmNightPair({
   const [playerOneIds, setPlayerOneIds] = useState<string[]>([]);
   const [playerTwoIds, setPlayerTwoIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (seed <= 0) return;
-    setCandidates(chooseCandidates(pool, seed));
+  const t = (de: string, en: string) => tx(settings.language, de, en);
+
+  const restart = () => {
+    setCandidates(chooseCandidates(pool));
     setPhase('player-one');
     setSelectedIds([]);
     setPlayerOneIds([]);
     setPlayerTwoIds([]);
-  }, [pool, seed]);
+  };
+
+  // Neu auslosen bei neuem Seed; bei geänderten Filtern nur, solange noch niemand gewählt hat.
+  // Datenupdates (Merken, Poster, Feed) dürfen eine laufende Runde nicht zurücksetzen.
+  const dealtSeedRef = useRef(0);
+  useEffect(() => {
+    if (seed <= 0) return;
+    const poolIds = new Set(pool.map((item) => item.id));
+    const stale =
+      phase === 'player-one' &&
+      selectedIds.length === 0 &&
+      (candidates.length === 0 ? pool.length > 0 : candidates.some((c) => !poolIds.has(c.id)));
+    if (dealtSeedRef.current === seed && !stale) return;
+    dealtSeedRef.current = seed;
+    restart();
+  }, [pool, seed, phase, selectedIds, candidates]);
 
   const sharedPicks = useMemo(
     () => candidates.filter((item) => playerOneIds.includes(item.id) && playerTwoIds.includes(item.id)),
@@ -54,9 +72,12 @@ export function FilmNightPair({
     return (
       <div className="film-night-card">
         <Users size={24} color="var(--accent)" />
-        <h2>Keine Titel für den Filmabend</h2>
+        <h2>{t('Keine Titel für den Filmabend', 'No titles for movie night')}</h2>
         <p>
-          Füge zuerst Titel zur Watchlist hinzu oder wechsle oben die Quelle zu „Neue Entdeckungen“.
+          {t(
+            'Füge zuerst Titel zur Watchlist hinzu oder wechsle oben die Quelle zu „Neue Entdeckungen“.',
+            'Add titles to your watchlist first, or switch the source above to “New Discoveries”.',
+          )}
         </p>
       </div>
     );
@@ -86,13 +107,15 @@ export function FilmNightPair({
     return (
       <div className="film-night-card film-night-card--handoff">
         <LockKeyhole size={24} color="var(--accent)" />
-        <h2>Jetzt ist die andere Person dran</h2>
+        <h2>{t('Jetzt ist die andere Person dran', 'Now it is the other person’s turn')}</h2>
         <p>
-          Die erste Auswahl bleibt verborgen. Übergib das Gerät, ohne zurückzuscrollen, und lass die
-          zweite Person ihre Favoriten markieren.
+          {t(
+            'Die erste Auswahl bleibt verborgen. Übergib das Gerät, ohne zurückzuscrollen, und lass die zweite Person ihre Favoriten markieren.',
+            'The first picks stay hidden. Hand over the device without scrolling back and let the second person mark their favourites.',
+          )}
         </p>
         <button type="button" className="btn btn--primary" onClick={() => setPhase('player-two')}>
-          Auswahl starten <ArrowRight size={16} />
+          {t('Auswahl starten', 'Start picking')} <ArrowRight size={16} />
         </button>
       </div>
     );
@@ -103,18 +126,23 @@ export function FilmNightPair({
       return (
         <div className="film-night-card">
           <Users size={24} color="var(--accent)" />
-          <h2>{sharedPicks.length === 1 ? 'Ein gemeinsamer Treffer' : 'Noch kein gemeinsamer Treffer'}</h2>
+          <h2>{sharedPicks.length === 1
+              ? t('Ein gemeinsamer Treffer', 'One shared pick')
+              : t('Noch kein gemeinsamer Treffer', 'No shared pick yet')}</h2>
           <p>
-            Für ein Duell braucht ihr mindestens zwei gemeinsame Titel. Startet einfach eine neue Runde
-            mit denselben Filtern.
+            {t(
+              'Für ein Duell braucht ihr mindestens zwei gemeinsame Titel. Startet eine neue Runde mit denselben Filtern.',
+              'A duel needs at least two shared titles. Start a new round with the same filters.',
+            )}
           </p>
           {sharedPicks[0] && (
             <button type="button" className="btn btn--primary" onClick={() => onOpenDetail(sharedPicks[0])}>
-              {sharedPicks[0].title
-                ? `„${sharedPicks[0].title}“ ansehen`
-                : 'Gemeinsamen Treffer ansehen'}
+              {t(`„${sharedPicks[0].title}“ ansehen`, `View “${sharedPicks[0].title}”`)}
             </button>
           )}
+          <button type="button" className="btn" onClick={restart}>
+            <RotateCcw size={14} /> {t('Neue Runde', 'New round')}
+          </button>
         </div>
       );
     }
@@ -124,8 +152,13 @@ export function FilmNightPair({
         <div className="film-night-card film-night-card--compact">
           <Check size={22} color="var(--accent)" />
           <div>
-            <h2>Gemeinsame Auswahl steht</h2>
-            <p>{sharedPicks.length} Titel von beiden ausgewählt — daraus wird jetzt das Duell.</p>
+            <h2>{t('Gemeinsame Auswahl steht', 'Your shared picks are in')}</h2>
+            <p>
+              {t(
+                `${sharedPicks.length} Titel von beiden ausgewählt — daraus wird jetzt das Duell.`,
+                `${sharedPicks.length} titles picked by both — now they go head to head.`,
+              )}
+            </p>
           </div>
         </div>
         <TournamentBracket
@@ -136,13 +169,7 @@ export function FilmNightPair({
           onOpenDetail={onOpenDetail}
           onMarkWatching={onMarkWatching}
           onQuickAdd={onQuickAdd}
-          onRestartSeed={() => {
-            setCandidates(chooseCandidates(pool, seed + 1));
-            setPhase('player-one');
-            setSelectedIds([]);
-            setPlayerOneIds([]);
-            setPlayerTwoIds([]);
-          }}
+          onRestartSeed={restart}
         />
       </div>
     );
@@ -156,12 +183,16 @@ export function FilmNightPair({
       <div className="film-night-card__header">
         <div>
           <span className="hero-eyebrow">
-            <Users size={13} /> Filmabend für zwei
+            <Users size={13} /> {t('Filmabend für zwei', 'Movie night for two')}
           </span>
-          <h2>Person {playerNumber}: Was würdest du schauen?</h2>
+          <h2>
+            Person {playerNumber}: {t('Was würdest du schauen?', 'What would you watch?')}
+          </h2>
           <p>
-            Markiere heimlich deine Favoriten. Die Auswahl der anderen Person bleibt bis zum Ergebnis
-            verborgen.
+            {t(
+              'Markiere heimlich deine Favoriten. Die Auswahl der anderen Person bleibt bis zum Ergebnis verborgen.',
+              'Secretly mark your favourites. The other person’s picks stay hidden until the result.',
+            )}
           </p>
         </div>
         <span className="film-night-step">{playerNumber} / 2</span>
@@ -188,7 +219,7 @@ export function FilmNightPair({
               <span className="film-night-option__body">
                 <strong>{item.title}</strong>
                 <small>
-                  {MEDIA_TYPE_LABELS[item.mediaType]}
+                  {getMediaTypeLabel(item.mediaType, settings.language)}
                   {item.year ? ` · ${item.year}` : ''}
                 </small>
               </span>
@@ -199,26 +230,32 @@ export function FilmNightPair({
       </div>
 
       <div className="film-night-card__footer">
-        <span>{selectionDone ? `${selectedIds.length} ausgewählt` : 'Wähle mindestens einen Titel'}</span>
+        <span>{selectionDone
+            ? t(`${selectedIds.length} ausgewählt`, `${selectedIds.length} selected`)
+            : t('Wähle mindestens einen Titel', 'Pick at least one title')}</span>
         <button
           type="button"
           className="btn btn--primary"
           disabled={!selectionDone}
           onClick={phase === 'player-one' ? finishPlayerOne : finishPlayerTwo}
         >
-          {phase === 'player-one' ? 'Auswahl speichern' : 'Gemeinsame Auswahl prüfen'}
+          {phase === 'player-one'
+            ? t('Auswahl speichern', 'Save picks')
+            : t('Gemeinsame Auswahl prüfen', 'Compare picks')}
           <ArrowRight size={16} />
         </button>
-        <button
-          type="button"
-          className="btn btn--sm"
-          onClick={() => {
-            setCandidates(chooseCandidates(pool, seed + Date.now()));
-            setSelectedIds([]);
-          }}
-        >
-          <RotateCcw size={14} /> Andere Titel
-        </button>
+        {pool.length > MAX_CANDIDATES && (
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={() => {
+              setCandidates(chooseCandidates(pool));
+              setSelectedIds([]);
+            }}
+          >
+            <RotateCcw size={14} /> {t('Andere Titel', 'Other titles')}
+          </button>
+        )}
       </div>
     </div>
   );
