@@ -63,6 +63,16 @@ export function FilmNightPair({
     restart();
   }, [pool, seed, phase, selectedIds, candidates]);
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  const previousPhaseRef = useRef<Phase>('player-one');
+  // Beim Personenwechsel an den Anfang und Tastaturfokus mitnehmen
+  useEffect(() => {
+    if (previousPhaseRef.current === phase) return;
+    previousPhaseRef.current = phase;
+    cardRef.current?.focus({ preventScroll: true });
+    cardRef.current?.scrollIntoView({ block: 'start' });
+  }, [phase]);
+
   const sharedPicks = useMemo(
     () => candidates.filter((item) => playerOneIds.includes(item.id) && playerTwoIds.includes(item.id)),
     [candidates, playerOneIds, playerTwoIds],
@@ -105,7 +115,7 @@ export function FilmNightPair({
 
   if (phase === 'handoff') {
     return (
-      <div className="film-night-card film-night-card--handoff">
+      <div ref={cardRef} tabIndex={-1} className="film-night-card film-night-card--handoff">
         <LockKeyhole size={24} color="var(--accent)" />
         <h2>{t('Jetzt ist die andere Person dran', 'Now it is the other person’s turn')}</h2>
         <p>
@@ -124,7 +134,7 @@ export function FilmNightPair({
   if (phase === 'results') {
     if (sharedPicks.length < 2) {
       return (
-        <div className="film-night-card">
+        <div ref={cardRef} tabIndex={-1} className="film-night-card">
           <Users size={24} color="var(--accent)" />
           <h2>{sharedPicks.length === 1
               ? t('Ein gemeinsamer Treffer', 'One shared pick')
@@ -148,7 +158,7 @@ export function FilmNightPair({
     }
 
     return (
-      <div className="film-night-results">
+      <div ref={cardRef} tabIndex={-1} className="film-night-results">
         <div className="film-night-card film-night-card--compact">
           <Check size={22} color="var(--accent)" />
           <div>
@@ -179,7 +189,7 @@ export function FilmNightPair({
   const selectionDone = selectedIds.length > 0;
 
   return (
-    <div className="film-night-card">
+    <div ref={cardRef} tabIndex={-1} className="film-night-card">
       <div className="film-night-card__header">
         <div>
           <span className="hero-eyebrow">

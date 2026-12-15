@@ -36,6 +36,12 @@ export function getWatchStatusLabel(status: WatchStatus, lang?: AppLanguage): st
   return lang === 'en' ? WATCH_STATUS_LABELS_EN[status] : WATCH_STATUS_LABELS[status];
 }
 
+/** Heutiges Datum der lokalen Zeitzone als `JJJJ-MM-TT`. */
+export function localDate(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 let formatLanguage: AppLanguage = 'de';
 
 /** Von App beim Rendern gesetzt, damit Datums- und Countdown-Texte der UI-Sprache folgen. */

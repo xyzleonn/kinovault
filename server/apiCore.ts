@@ -3183,6 +3183,9 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
           headers: {
             'Content-Type': contentType,
             'Cache-Control': 'public, max-age=86400',
+            // SVG darf nie als Dokument mit Skripten laufen (Worker und Electron)
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
           },
         });
       } catch {
@@ -3383,7 +3386,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
         return jsonResponse({ resolved: false, error: 'Missing title or uri' }, 400);
       }
 
-      const cacheKey = `${mediaType}|${uri || title.toLowerCase()}|${year ?? ''}|${country}`;
+      const cacheKey = `${mediaType}|${uri ?? ''}|${title.toLowerCase()}|${year ?? ''}|${country}`;
       const cached = posterCache.get(cacheKey);
       if (cached) {
         return jsonResponse(cached);
@@ -3451,6 +3454,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       }
 
       const payload: ResolvedPosterMeta = resolved ?? { resolved: false };
+      if (posterCache.size >= 2000) posterCache.clear();
       posterCache.set(cacheKey, payload);
       return jsonResponse(payload);
     }
@@ -3470,7 +3474,8 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
       const anilistParam = url.searchParams.get('anilistId');
       const anilistId = anilistParam ? Number.parseInt(anilistParam, 10) : undefined;
 
-      const cacheKey = `${imdbParam || uri || anilistId || tvmazeId || title.toLowerCase()}|${year ?? ''}|${mediaType}|${country}|${omdbKey ? 'omdb' : 'free'}`;
+      // Alle ergebnisrelevanten Parameter, sonst lassen sich fremde Titel unterschieben
+      const cacheKey = JSON.stringify([imdbParam, uri, anilistId, tvmazeId, title.toLowerCase(), year, mediaType, country, omdbKey]);
       const cached = detailsCache.get(cacheKey);
       if (cached) {
         return jsonResponse(cached);
@@ -3584,6 +3589,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
         ),
       };
 
+      if (detailsCache.size >= 1000) detailsCache.clear();
       detailsCache.set(cacheKey, payload);
       return jsonResponse(payload);
     }

@@ -137,7 +137,14 @@ function focusOrCreateMainWindow(afterShow) {
 
 function serveStaticDist(req, res) {
   const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
-  let relPath = decodeURIComponent(reqUrl.pathname);
+  let relPath;
+  try {
+    relPath = decodeURIComponent(reqUrl.pathname);
+  } catch {
+    res.statusCode = 400;
+    res.end('Bad request');
+    return;
+  }
   if (relPath === '/') relPath = '/index.html';
 
   const safePath = path.resolve(distDir, `.${relPath}`);
@@ -677,7 +684,11 @@ function registerDesktopIpc() {
     const safeFileName = path.basename(String(rawName)).replace(/[^A-Za-z0-9._-]/g, '_');
     const sha256SumsUrl = payload?.sha256SumsUrl;
 
-    if (!assetUrl || !isAllowedUpdateUrl(assetUrl)) {
+    // Nur Releases des eigenen Repos, auch wenn der Renderer etwas anderes übergibt
+    const isOwnRelease = (u) =>
+      isAllowedUpdateUrl(u) && /^https:\/\/github\.com\/xyzleonn\/kinovault\/releases\//i.test(u);
+
+    if (!assetUrl || !isOwnRelease(assetUrl)) {
       return { ok: false, error: 'Ungültige oder nicht autorisierte Download-URL.' };
     }
 
@@ -694,7 +705,7 @@ function registerDesktopIpc() {
     try {
       // Optionally load expected SHA-256 from SHA256SUMS.txt
       let expectedSha256 = '';
-      if (sha256SumsUrl && isAllowedUpdateUrl(sha256SumsUrl)) {
+      if (sha256SumsUrl && isOwnRelease(sha256SumsUrl)) {
         try {
           const sumRes = await fetchGitHubReleaseAsset(sha256SumsUrl, controller.signal);
           if (sumRes.ok) {
@@ -710,6 +721,11 @@ function registerDesktopIpc() {
         } catch {
           // Non-fatal if SHA256SUMS.txt couldn't be fetched separately
         }
+      }
+
+      // Ohne Prüfsumme wird nichts installiert
+      if (!expectedSha256) {
+        return { ok: false, error: 'Keine SHA-256 Prüfsumme für dieses Update gefunden.' };
       }
 
       const res = await fetchGitHubReleaseAsset(assetUrl, controller.signal);
@@ -748,7 +764,7 @@ function registerDesktopIpc() {
       });
 
       const actualSha256 = hash.digest('hex').toLowerCase();
-      if (expectedSha256 && actualSha256 !== expectedSha256) {
+      if (actualSha256 !== expectedSha256) {
         fs.rmSync(destPath, { force: true });
         return { ok: false, error: 'SHA-256 Prüfsumme stimmt nicht überein. Download verworfen.' };
       }

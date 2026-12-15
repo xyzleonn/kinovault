@@ -37,6 +37,7 @@ import { WatchOrderPanel } from './WatchOrderPanel';
 import { buildJustWatchUrl, buildLetterboxdSearchUrl } from '../services/streamingHelpers';
 import {
   formatCountdown,
+  localDate,
   formatGermanDate,
   getMediaTypeLabel,
   getWatchStatusLabel,
@@ -300,7 +301,7 @@ export function DetailModal({
     if (!current) return;
     const patch: Partial<WatchlistEntry> = { watchStatus: status };
     if (status === 'watched') {
-      patch.watchedAt = entry?.watchedAt || new Date().toISOString().slice(0, 10);
+      patch.watchedAt = entry?.watchedAt || localDate();
       const totalEps = resolveTotalEpisodes(current);
       if (totalEps && current.mediaType !== 'movie') {
         const pos = totalToSeasonEpisode({
@@ -356,7 +357,7 @@ export function DetailModal({
       currentEpisodeInSeason: safeEpisode,
       episodeNumberingMode: nextMode,
       watchStatus: nextStatus,
-      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || new Date().toISOString().slice(0, 10) } : {}),
+      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || localDate() } : {}),
     });
   };
 
@@ -389,7 +390,7 @@ export function DetailModal({
       currentEpisodeInSeason: mode === 'absolute' ? nextTotal : nextPos.episodeInSeason,
       episodeNumberingMode: mode,
       watchStatus: nextStatus,
-      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || new Date().toISOString().slice(0, 10) } : {}),
+      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || localDate() } : {}),
     });
   };
 
@@ -420,7 +421,7 @@ export function DetailModal({
       currentEpisodeInSeason: mode === 'absolute' ? clamped : nextPos.episodeInSeason,
       episodeNumberingMode: mode,
       watchStatus: nextStatus,
-      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || new Date().toISOString().slice(0, 10) } : {}),
+      ...(nextStatus === 'watched' ? { watchedAt: entry?.watchedAt || localDate() } : {}),
     });
   };
 

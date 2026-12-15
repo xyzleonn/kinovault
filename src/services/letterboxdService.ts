@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import type { SyncSummary, WatchlistEntry } from '../types/media';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
+import { stampIfChanged } from '../utils/libraryChanges';
 
 interface RssApiResponse {
   username: string;
@@ -126,7 +127,7 @@ export async function syncLetterboxdLive(
 
     if (idx >= 0) {
       const existing = next[idx];
-      next[idx] = {
+      next[idx] = stampIfChanged(existing, {
         ...existing,
         watchStatus: 'watched',
         userRating: item.rating ?? existing.userRating,
@@ -138,8 +139,7 @@ export async function syncLetterboxdLive(
         letterboxdUrl: item.letterboxdUrl || existing.letterboxdUrl,
         letterboxdRewatch: item.rewatch || existing.letterboxdRewatch,
         syncedFromLetterboxd: true,
-        updatedAt: now,
-      };
+      }, now);
       updated++;
     } else {
       next.unshift({
@@ -180,14 +180,13 @@ export async function syncLetterboxdLive(
 
     if (idx >= 0) {
       const existing = next[idx];
-      next[idx] = {
+      next[idx] = stampIfChanged(existing, {
         ...existing,
         posterUrl: existing.posterUrl || item.posterUrl,
         letterboxdSlug: existing.letterboxdSlug || item.slug,
         letterboxdUrl: existing.letterboxdUrl || item.letterboxdUrl,
         syncedFromLetterboxd: true,
-        updatedAt: now,
-      };
+      }, now);
       updated++;
     } else {
       next.unshift({
@@ -373,7 +372,7 @@ export async function importLetterboxdExportFile(
     const idx = findMatchingIndex(next, { title, year });
     if (idx >= 0) {
       const existing = next[idx];
-      next[idx] = {
+      next[idx] = stampIfChanged(existing, {
         ...existing,
         watchStatus: status === 'watched' ? 'watched' : existing.watchStatus,
         userRating: Number.isFinite(rowRating) ? rowRating : existing.userRating,
@@ -381,8 +380,7 @@ export async function importLetterboxdExportFile(
         notes: review || existing.notes,
         letterboxdUrl: uri || existing.letterboxdUrl,
         syncedFromLetterboxd: true,
-        updatedAt: now,
-      };
+      }, now);
       updated++;
     } else {
       next.unshift({
