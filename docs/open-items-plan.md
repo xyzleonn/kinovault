@@ -5,7 +5,7 @@ Jede Phase ist ein eigener Commit mit eigenem Release. Reihenfolge: geringes Ris
 | Phase | Inhalt | Risiko | Status |
 |---|---|---|---|
 | 1 | Laden: Schriften selbst hosten, Bundle aufteilen, totes CSS | gering | umgesetzt (noch nicht released) |
-| 2 | API-Keys aus den Anfrage-URLs nehmen (Header statt Query) | gering | offen |
+| 2 | API-Keys aus den Anfrage-URLs nehmen (Header statt Query) | gering | umgesetzt (noch nicht released) |
 | 3 | Rolly auf Englisch (Anzeige und Prompt trennen, Erkennung zweisprachig) | mittel | offen |
 | 4 | Sync über Durable Objects (kein Datenverlust bei gleichzeitigem Schreiben) | hoch: Infrastruktur, Migration aus KV | offen |
 | 5 | Electron: fester Origin statt Port (inkl. Übernahme des `localStorage`) | hoch: Desktop-Daten | offen |

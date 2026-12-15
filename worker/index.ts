@@ -41,7 +41,7 @@ function buildCorsHeaders(request: Request): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-KinoVault-Sync-Key, X-KinoVault-Token, X-KinoVault-New-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, X-KinoVault-Sync-Key, X-KinoVault-Token, X-KinoVault-New-Token, X-KinoVault-OMDb-Key, X-KinoVault-TMDB-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
