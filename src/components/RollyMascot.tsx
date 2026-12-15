@@ -38,12 +38,14 @@ interface ChatMessage {
   usedGemini?: boolean;
 }
 
-const STARTER_PROMPTS = [
-  'Ähnlich wie Drive',
-  'Komödie wie Kindsköpfe',
-  'Anime wie Vinland Saga',
-  'Bester ungesehener Film auf meiner Watchlist',
-];
+function starterPrompts(): string[] {
+  return [
+    tr('Ähnlich wie Drive', 'Similar to Drive'),
+    tr('Komödie wie Kindsköpfe', 'Comedy like Grown Ups'),
+    tr('Anime wie Vinland Saga', 'Anime like Vinland Saga'),
+    tr('Bester ungesehener Film auf meiner Watchlist', 'Best unwatched movie on my watchlist'),
+  ];
+}
 
 function RollyLogoSvg({ thinking }: { thinking: boolean }) {
   const uid = useId().replace(/:/g, '');
@@ -249,7 +251,9 @@ export function RollyMascot({
                 {settings.language === 'en' ? (
                   <p>
                     Ask me about <strong>any movie, anime or your watchlist</strong> — e.g.
-                    <em> “Similar to Drive”</em> or <em>“Anime like Vinland Saga”</em>.
+                    <em> “Similar to Drive”</em>, <em>“Anime like Vinland Saga”</em>,{' '}
+                    <em>“What is Coraline about?”</em> or <em>“What is my taste?”</em>. You can follow up
+                    right away (e.g. <em>“More”</em> or <em>“But under 100 min”</em>).
                   </p>
                 ) : (
                   <p>
@@ -261,7 +265,7 @@ export function RollyMascot({
                 )}
 
                 <div className="rolly-prompts" style={{ padding: 0, marginBottom: '0.75rem' }}>
-                  {STARTER_PROMPTS.map((q) => (
+                  {starterPrompts().map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -412,7 +416,7 @@ export function RollyMascot({
               style={{ flex: 1 }}
               placeholder={
                 messages.length > 0
-                  ? tr('Nachhaken (z. B. „Noch andere“, „Unter 100 Min.“)…', 'Ask a follow-up…')
+                  ? tr('Nachhaken (z. B. „Noch andere“, „Unter 100 Min.“)…', 'Follow up (e.g. “More”, “Under 100 min”)…')
                   : tr('z. B. „Ähnlich wie Drive“ oder „Anime wie Vinland Saga“…', 'e.g. “Similar to Drive” or “Anime like Vinland Saga”…')
               }
               value={input}

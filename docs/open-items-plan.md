@@ -6,7 +6,7 @@ Jede Phase ist ein eigener Commit mit eigenem Release. Reihenfolge: geringes Ris
 |---|---|---|---|
 | 1 | Laden: Schriften selbst hosten, Bundle aufteilen, totes CSS | gering | released in v1.6.10 |
 | 2 | API-Keys aus den Anfrage-URLs nehmen (Header statt Query) | gering | released in v1.6.10 |
-| 3 | Rolly auf Englisch (Anzeige und Prompt trennen, Erkennung zweisprachig) | mittel | offen |
+| 3 | Rolly auf Englisch (Erkennung zweisprachig, Gemini antwortet in UI-Sprache) | mittel | umgesetzt (noch nicht released) |
 | 4 | Sync über Durable Objects (kein Datenverlust bei gleichzeitigem Schreiben) | hoch: Infrastruktur, Migration aus KV | offen |
 | 5 | Electron: fester Origin statt Port (inkl. Übernahme des `localStorage`) | hoch: Desktop-Daten | offen |
 
