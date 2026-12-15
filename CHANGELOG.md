@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.5] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Gastmodus speichert wieder:** Titel, Listen, Top 4 und Einstellungen bleiben nach einem Neuladen erhalten und werden beim Erstellen eines neuen Accounts übernommen.
+- **App-Cache repariert:** Fehlende Build-Dateien liefern jetzt 404 und werden nicht mehr als Skript gecacht; alte Tabs laden nach einem Update selbst neu. Der Offline-Start nutzt eine gültige gecachte Startseite.
+- **Avengers: Doomsday:** Kinostart auf den 16. Dezember 2026 (Deutschland) korrigiert.
+
+### 🇬🇧 English
+- **Guest mode saves again:** Titles, lists, Top 4 and settings survive a reload and are carried over when you create a new account.
+- **App cache fixed:** Missing build files now return 404 and are no longer cached as scripts; stale tabs reload after an update. Offline start uses a valid cached start page.
+- **Avengers: Doomsday:** Cinema release corrected to December 16, 2026 (Germany).
+
+---
+
 ## [1.6.4] — 2026-12-14
 
 ### 🇩🇪 Deutsch

@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.5",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.6.5 — Gastmodus & App-Cache",
+      "summary": "Der Gastmodus speichert deine Titel wieder, und der App-Cache kann nach Updates nicht mehr hängen bleiben.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Gastmodus: Deine Bibliothek bleibt nach einem Neuladen erhalten und wird in einen neuen Account übernommen."
+        },
+        {
+          "type": "fix",
+          "text": "App-Cache: Fehlende Dateien werden nicht mehr fälschlich gespeichert; alte Tabs laden nach einem Update neu."
+        },
+        {
+          "type": "fix",
+          "text": "Avengers: Doomsday: Kinostart auf den 16. Dezember 2026 korrigiert."
+        }
+      ]
+    },
+    {
       "version": "1.6.4",
       "date": "2026-12-14",
       "title": "KinoVault v1.6.4 — Upcoming-Releases & Suchdaten",
