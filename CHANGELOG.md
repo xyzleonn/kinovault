@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.6.8] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Filmabend:** Laufende Runden werden nicht mehr zurückgesetzt; ohne gemeinsamen Treffer startet ein Button eine neue Runde.
+- **Kalender:** Vergangene Releases verschwinden, heutige zeigen „Heute“; kein erfundener 1. Januar mehr; Export-Beschreibung korrigiert.
+- **Englisch:** Pick for Me, Filmabend, Turnier, Kalender und Countdowns sind übersetzt.
+
+### 🇬🇧 English
+- **Movie night:** Running rounds are no longer reset; a new round can be started when there is no shared pick.
+- **Calendar:** Past releases drop off, today shows “Today”; no more made-up January 1; export description fixed.
+- **English:** Pick for Me, movie night, tournament, calendar and countdowns are translated.
+
+---
+
 ## [1.6.7] — 2026-12-16
 
 ### 🇩🇪 Deutsch

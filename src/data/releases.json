@@ -3,6 +3,26 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.6.8",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.6.8 — Filmabend & Kalender",
+      "summary": "Stabiler Filmabend, korrekte Kalenderdaten und mehr Englisch.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Der Filmabend setzt laufende Runden nicht mehr zurück."
+        },
+        {
+          "type": "fix",
+          "text": "Kalender: korrekte Daten für heutige, vergangene und nur jahresgenaue Titel."
+        },
+        {
+          "type": "improvement",
+          "text": "Pick for Me, Filmabend, Turnier und Kalender sind auf Englisch verfügbar."
+        }
+      ]
+    },
+    {
       "version": "1.6.7",
       "date": "2026-12-16",
       "title": "KinoVault v1.6.7 — Sicherheit",
