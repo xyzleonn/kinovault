@@ -9,6 +9,7 @@ import {
   findNextCanonEpisode,
   type FillerGuide,
 } from '../data/fillerGuides';
+import { tr } from '../utils/i18n';
 
 interface FillerGuidePanelProps {
   item: MediaItem;
@@ -28,6 +29,12 @@ interface LiveFillerResult {
   recapEpisodes?: number[];
 }
 
+// Nur das deutsch/englisch abweichende Label; der Rest ist sprachneutral.
+function fillerTypeLabel(type: keyof typeof FILLER_TYPE_META): string {
+  const { label } = FILLER_TYPE_META[type];
+  return type === 'filler' ? tr(label, 'Filler (skippable)') : label;
+}
+
 function buildRangesFromEpisodeNumbers(
   total: number,
   fillerSet: Set<number>,
@@ -45,7 +52,7 @@ function buildRangesFromEpisodeNumbers(
         from: start,
         to: ep - 1,
         type: currentType,
-        arc: currentType === 'filler' ? 'Filler / Recap (MAL)' : 'Canon-Bereich',
+        arc: currentType === 'filler' ? 'Filler / Recap (MAL)' : tr('Canon-Bereich', 'Canon section'),
       });
       start = ep;
       currentType = nextType;
@@ -101,8 +108,14 @@ export function FillerGuidePanel({
             totalEpisodes: data.totalEpisodes,
             summary:
               fillerSet.size + recapSet.size > 0
-                ? `${fillerSet.size + recapSet.size} von ${data.totalEpisodes} Folgen als Filler/Recap auf MyAnimeList markiert.`
-                : `Keine Filler-Folgen in den geprüften ${data.totalEpisodes} Folgen gefunden ✓`,
+                ? tr(
+                    `${fillerSet.size + recapSet.size} von ${data.totalEpisodes} Folgen als Filler/Recap auf MyAnimeList markiert.`,
+                    `${fillerSet.size + recapSet.size} of ${data.totalEpisodes} episodes marked as filler/recap on MyAnimeList.`,
+                  )
+                : tr(
+                    `Keine Filler-Folgen in den geprüften ${data.totalEpisodes} Folgen gefunden ✓`,
+                    `No filler episodes found in the ${data.totalEpisodes} checked episodes ✓`,
+                  ),
             ranges,
           });
         }
@@ -122,7 +135,7 @@ export function FillerGuidePanel({
       <div className="panel-box filler-panel">
         <div className="filler-header">
           <h2>
-            <Filter size={15} /> Anime Filler-Guide
+            <Filter size={15} /> {tr('Anime Filler-Guide', 'Anime Filler Guide')}
           </h2>
           <button
             type="button"
@@ -131,13 +144,19 @@ export function FillerGuidePanel({
             onClick={() => void handleLoadLiveFiller()}
           >
             {liveLoading ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
-            Live Filler-Check (MAL)
+            {tr('Live Filler-Check (MAL)', 'Live filler check (MAL)')}
           </button>
         </div>
         <p style={{ margin: 0, fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
           {liveTried
-            ? 'Für diesen Anime wurden aktuell keine gesonderten Filler-Einträge gemeldet — höchstwahrscheinlich komplett Canon.'
-            : 'Prüfe kostenlos über MyAnimeList/Jikan, ob dieser Anime skipbare Filler- oder Recap-Folgen enthält.'}
+            ? tr(
+                'Für diesen Anime wurden aktuell keine gesonderten Filler-Einträge gemeldet — höchstwahrscheinlich komplett Canon.',
+                'No separate filler entries are currently reported for this anime — most likely fully canon.',
+              )
+            : tr(
+                'Prüfe kostenlos über MyAnimeList/Jikan, ob dieser Anime skipbare Filler- oder Recap-Folgen enthält.',
+                'Check for free via MyAnimeList/Jikan whether this anime has skippable filler or recap episodes.',
+              )}
         </p>
       </div>
     );
@@ -169,10 +188,11 @@ export function FillerGuidePanel({
     <div className="panel-box filler-panel">
       <div className="filler-header">
         <h2>
-          <Filter size={15} /> Filler-Guide · {activeGuide.title}
+          <Filter size={15} /> {tr('Filler-Guide', 'Filler Guide')} · {activeGuide.title}
         </h2>
         <span className="filler-badge-pct">
-          {savings.fillerPercent}% Filler · ~{savings.hoursSavedTotal} Std. sparbar
+          {savings.fillerPercent}% Filler ·{' '}
+          {tr(`~${savings.hoursSavedTotal} Std. sparbar`, `~${savings.hoursSavedTotal} hrs skippable`)}
         </span>
       </div>
 
@@ -181,22 +201,22 @@ export function FillerGuidePanel({
       </p>
 
       {/* Distribution bar */}
-      <div className="filler-bar" aria-label="Canon vs Filler Anteil">
+      <div className="filler-bar" aria-label={tr('Canon vs Filler Anteil', 'Canon vs filler share')}>
         {canonPct > 0 && <div className="filler-bar__seg filler-bar__seg--canon" style={{ width: `${canonPct}%` }} />}
         {mixedPct > 0 && <div className="filler-bar__seg filler-bar__seg--anime" style={{ width: `${mixedPct}%` }} />}
         {fillerPct > 0 && <div className="filler-bar__seg filler-bar__seg--filler" style={{ width: `${fillerPct}%` }} />}
       </div>
       <div className="filler-legend">
         <span>
-          <i className="filler-dot filler-dot--canon" /> Canon ({savings.canonEps} F.)
+          <i className="filler-dot filler-dot--canon" /> Canon ({savings.canonEps} {tr('F.', 'ep.')})
         </span>
         {savings.mixedOrAnimeCanonEps > 0 && (
           <span>
-            <i className="filler-dot filler-dot--anime" /> Mixed/Anime Canon ({savings.mixedOrAnimeCanonEps} F.)
+            <i className="filler-dot filler-dot--anime" /> Mixed/Anime Canon ({savings.mixedOrAnimeCanonEps} {tr('F.', 'ep.')})
           </span>
         )}
         <span>
-          <i className="filler-dot filler-dot--filler" /> Skipbare Filler ({savings.totalFillerEps} F.)
+          <i className="filler-dot filler-dot--filler" /> {tr('Skipbare Filler', 'Skippable filler')} ({savings.totalFillerEps} {tr('F.', 'ep.')})
         </span>
       </div>
 
@@ -205,8 +225,8 @@ export function FillerGuidePanel({
         <div className={`filler-status-callout filler-status-callout--${FILLER_TYPE_META[nextClassification.type].cssMod}`}>
           <div>
             <strong>
-              Nächste Folge ({nextEp}): {FILLER_TYPE_META[nextClassification.type].label}
-              {nextClassification.worthWatching ? ' ⭐ Lohnenswert' : ''}
+              {tr('Nächste Folge', 'Next episode')} ({nextEp}): {fillerTypeLabel(nextClassification.type)}
+              {nextClassification.worthWatching ? tr(' ⭐ Lohnenswert', ' ⭐ Worth watching') : ''}
             </strong>
             <span> — {nextClassification.arc}</span>
           </div>
@@ -216,7 +236,8 @@ export function FillerGuidePanel({
               className="btn btn--sm btn--primary"
               onClick={() => onJumpToEpisode(nextCanon - 1)}
             >
-              <FastForward size={13} /> Filler überspringen → F.{nextCanon}
+              <FastForward size={13} /> {tr('Filler überspringen → F.', 'Skip filler → Ep. ')}
+              {nextCanon}
             </button>
           )}
         </div>
@@ -227,7 +248,7 @@ export function FillerGuidePanel({
         <div className="filler-checker">
           <Search size={13} />
           <label htmlFor={`ep-check-${item.id}`} style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            Folge prüfen:
+            {tr('Folge prüfen:', 'Check episode:')}
           </label>
           <input
             id={`ep-check-${item.id}`}
@@ -246,13 +267,13 @@ export function FillerGuidePanel({
           )}
         </div>
 
-        <div className="filler-filters" role="group" aria-label="Filler-Bereiche filtern">
+        <div className="filler-filters" role="group" aria-label={tr('Filler-Bereiche filtern', 'Filter filler sections')}>
           {(
             [
-              ['all', 'Alle'],
+              ['all', tr('Alle', 'All')],
               ['canon', 'Canon'],
-              ['filler', 'Nur Filler'],
-              ['worth', 'Lohnenswert ⭐'],
+              ['filler', tr('Nur Filler', 'Filler only')],
+              ['worth', tr('Lohnenswert ⭐', 'Worth watching ⭐')],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -278,7 +299,9 @@ export function FillerGuidePanel({
       <div className="filler-ranges-list">
         {visibleRanges.map((r, idx) => {
           const meta = FILLER_TYPE_META[r.type];
-          const spanLabel = r.from === r.to ? `Folge ${r.from}` : `Folge ${r.from}–${r.to}`;
+          const spanLabel = r.from === r.to
+            ? `${tr('Folge', 'Episode')} ${r.from}`
+            : `${tr('Folge', 'Episodes')} ${r.from}–${r.to}`;
           const isCurrent = watchedEpisodes + 1 >= r.from && watchedEpisodes + 1 <= r.to;
           return (
             <div key={`${r.from}-${r.to}-${idx}`} className={`filler-range-row ${isCurrent ? 'filler-range-row--active' : ''}`}>
@@ -296,9 +319,9 @@ export function FillerGuidePanel({
                   type="button"
                   className="btn btn--sm btn--ghost"
                   onClick={() => onJumpToEpisode(r.from - 1)}
-                  title={`Fortschritt bis Folge ${r.from - 1} setzen`}
+                  title={tr(`Fortschritt bis Folge ${r.from - 1} setzen`, `Set progress up to episode ${r.from - 1}`)}
                 >
-                  Hier starten
+                  {tr('Hier starten', 'Start here')}
                 </button>
               )}
             </div>

@@ -63,6 +63,7 @@ import {
   type BingePaceId,
   type EpisodeNumberingMode,
 } from '../utils/watchTime';
+import { tr } from '../utils/i18n';
 
 interface DetailModalProps {
   item: MediaItem | null;
@@ -250,7 +251,7 @@ export function DetailModal({
 
   const allRatingsMap = useMemo(
     () => (current ? getAllSourceRatings(current, entry) : {}),
-    [current, entry],
+    [current, entry, settings.language],
   );
   const compareRatings = useMemo(
     () =>
@@ -261,13 +262,13 @@ export function DetailModal({
   );
   const heroRating = useMemo(
     () => (current ? resolveCardRating(current, entry, settings.preferredRatingSource) : null),
-    [current, entry, settings.preferredRatingSource],
+    [current, entry, settings.preferredRatingSource, settings.language],
   );
 
-  const highlights = useMemo(() => (current ? deriveHighlights(current) : []), [current]);
+  const highlights = useMemo(() => (current ? deriveHighlights(current) : []), [current, settings.language]);
   const financeBalance = useMemo(
     () => computeBoxOfficeBalance(current?.facts?.budgetUsd, current?.facts?.boxOfficeUsd),
-    [current?.facts?.budgetUsd, current?.facts?.boxOfficeUsd],
+    [current?.facts?.budgetUsd, current?.facts?.boxOfficeUsd, settings.language],
   );
 
   const summaryText = current?.summaryDe || current?.overview || '';
@@ -472,7 +473,7 @@ export function DetailModal({
               type="button"
               className="btn btn--icon btn--ghost"
               onClick={() => void requestClose()}
-              aria-label="Details schließen"
+              aria-label={tr('Details schließen', 'Close details')}
             >
               <X size={20} />
             </button>
@@ -493,7 +494,7 @@ export function DetailModal({
                 type="button"
                 className="detail-close-floating"
                 onClick={() => void requestClose()}
-                aria-label="Details schließen"
+                aria-label={tr('Details schließen', 'Close details')}
                 autoFocus
               >
                 <X size={18} />
@@ -503,7 +504,7 @@ export function DetailModal({
               {current.posterUrl && (
                 <img
                   src={current.posterUrl}
-                  alt={`Poster von ${current.title}`}
+                  alt={tr(`Poster von ${current.title}`, `Poster of ${current.title}`)}
                   className="detail-poster"
                 />
               )}
@@ -525,7 +526,7 @@ export function DetailModal({
                   {countdown && !countdown.isPast && (
                     <span className="calendar-countdown" style={{ marginBottom: 0 }}>
                       {current.nextEpisode
-                        ? `Folge ${current.nextEpisode.episode} · ${countdown.text}`
+                        ? `${tr('Folge', 'Episode')} ${current.nextEpisode.episode} · ${countdown.text}`
                         : `Release · ${countdown.text}`}
                     </span>
                   )}
@@ -551,13 +552,13 @@ export function DetailModal({
                   )}
                   {current.runtimeMinutes && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <Clock size={14} /> {current.runtimeMinutes} Min.
+                      <Clock size={14} /> {current.runtimeMinutes} {tr('Min.', 'min')}
                     </span>
                   )}
                   {current.episodes && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <Tv size={14} /> {current.episodes} Folgen
-                      {current.seasons ? ` (${current.seasons} Staffeln)` : ''}
+                      <Tv size={14} /> {current.episodes} {tr('Folgen', 'episodes')}
+                      {current.seasons ? ` (${current.seasons} ${tr('Staffeln', 'seasons')})` : ''}
                     </span>
                   )}
                   {loadingDetails && (
@@ -569,7 +570,7 @@ export function DetailModal({
                         color: 'var(--accent)',
                       }}
                     >
-                      <Loader2 size={13} className="spin" /> Lade Fakten &amp; Bewertungen…
+                      <Loader2 size={13} className="spin" /> {tr('Lade Fakten & Bewertungen…', 'Loading facts & ratings…')}
                     </span>
                   )}
                 </div>
@@ -601,7 +602,7 @@ export function DetailModal({
                     onClick={() => setShowTrailer(true)}
                   >
                     <Play size={16} fill="currentColor" />
-                    Trailer-Preview abspielen
+                    {tr('Trailer-Preview abspielen', 'Play trailer preview')}
                   </button>
                 )}
               </div>
@@ -611,7 +612,7 @@ export function DetailModal({
             {compareRatings.length > 0 && (
               <div className="panel-box" style={{ marginBottom: '1.25rem' }}>
                 <h2>
-                  <Star size={15} /> Bewertungen im Vergleich
+                  <Star size={15} /> {tr('Bewertungen im Vergleich', 'Ratings compared')}
                 </h2>
                 <div className="ratings-compare-grid">
                   {compareRatings.map((r) => {
@@ -634,7 +635,7 @@ export function DetailModal({
                         </div>
                         {r.votes ? (
                           <div className="rating-tile__votes">
-                            {formatVotesCompact(r.votes)} Stimmen
+                            {formatVotesCompact(r.votes)} {tr('Stimmen', 'votes')}
                           </div>
                         ) : null}
                       </>
@@ -666,14 +667,14 @@ export function DetailModal({
                 {/* Summary / Plot Box */}
                 <div className="panel-box summary-box">
                   <h2>
-                    <BookOpen size={15} /> Worum es geht
+                    <BookOpen size={15} /> {tr('Worum es geht', 'What it\'s about')}
                     {current.summaryDe && (
                       <span className="lang-tag">DE</span>
                     )}
                   </h2>
 
                   {facts?.tagline && (
-                    <p className="summary-tagline">„{facts.tagline}“</p>
+                    <p className="summary-tagline">{tr('„', '“')}{facts.tagline}{tr('“', '”')}</p>
                   )}
 
                   {current.genres.length > 0 && (
@@ -689,8 +690,8 @@ export function DetailModal({
                   <p className="summary-text">
                     {shownSummary ||
                       (loadingDetails
-                        ? 'Zusammenfassung wird geladen…'
-                        : 'Für diesen Titel wurde noch keine Zusammenfassung gefunden.')}
+                        ? tr('Zusammenfassung wird geladen…', 'Loading summary…')
+                        : tr('Für diesen Titel wurde noch keine Zusammenfassung gefunden.', 'No summary has been found for this title yet.'))}
                   </p>
 
                   {isLongSummary && (
@@ -700,7 +701,7 @@ export function DetailModal({
                       style={{ paddingLeft: 0, color: 'var(--accent)', marginTop: '0.35rem' }}
                       onClick={() => setExpandSummary((v) => !v)}
                     >
-                      {expandSummary ? 'Weniger anzeigen' : 'Komplette Zusammenfassung lesen'}
+                      {expandSummary ? tr('Weniger anzeigen', 'Show less') : tr('Komplette Zusammenfassung lesen', 'Read full summary')}
                     </button>
                   )}
                 </div>
@@ -709,24 +710,24 @@ export function DetailModal({
                 {hasFinances && (
                   <div className="panel-box">
                     <h2>
-                      <DollarSign size={15} /> Einnahmen &amp; Ausgaben (Box Office)
+                      <DollarSign size={15} /> {tr('Einnahmen & Ausgaben (Box Office)', 'Revenue & costs (box office)')}
                     </h2>
                     <div className="finance-strip">
                       <div className="finance-tile">
-                        <span className="finance-label">Budget (Ausgaben)</span>
+                        <span className="finance-label">{tr('Budget (Ausgaben)', 'Budget (costs)')}</span>
                         <strong className="finance-value">
                           {formatCurrencyCompact(facts?.budgetUsd)}
                         </strong>
                       </div>
                       <div className="finance-tile">
-                        <span className="finance-label">Einspielergebnis (Einnahmen)</span>
+                        <span className="finance-label">{tr('Einspielergebnis (Einnahmen)', 'Box office (revenue)')}</span>
                         <strong className="finance-value finance-value--accent">
                           {formatCurrencyCompact(facts?.boxOfficeUsd)}
                         </strong>
                       </div>
                       {financeBalance && (
                         <div className="finance-tile">
-                          <span className="finance-label">Bilanz / Faktor</span>
+                          <span className="finance-label">{tr('Bilanz / Faktor', 'Balance / multiple')}</span>
                           <strong
                             className={`finance-value ${
                               financeBalance.isProfitable ? 'finance-value--accent' : ''
@@ -743,7 +744,7 @@ export function DetailModal({
                     {facts?.budgetUsd && facts?.boxOfficeUsd ? (
                       <div className="finance-bar-wrap" aria-hidden="true">
                         <div className="finance-bar-row">
-                          <span>Ausgaben</span>
+                          <span>{tr('Ausgaben', 'Costs')}</span>
                           <div className="finance-bar-track">
                             <div
                               className="finance-bar-fill finance-bar-fill--budget"
@@ -760,7 +761,7 @@ export function DetailModal({
                           </div>
                         </div>
                         <div className="finance-bar-row">
-                          <span>Einnahmen</span>
+                          <span>{tr('Einnahmen', 'Revenue')}</span>
                           <div className="finance-bar-track">
                             <div
                               className="finance-bar-fill finance-bar-fill--revenue"
@@ -793,7 +794,7 @@ export function DetailModal({
                   facts?.awardsSummary) && (
                   <div className="panel-box">
                     <h2>
-                      <Sparkles size={15} /> Besonderheiten, Fakten &amp; Auszeichnungen
+                      <Sparkles size={15} /> {tr('Besonderheiten, Fakten & Auszeichnungen', 'Highlights, facts & awards')}
                     </h2>
 
                     {highlights.length > 0 && (
@@ -809,7 +810,7 @@ export function DetailModal({
                     <dl className="facts-dl">
                       {facts?.directors?.length ? (
                         <div>
-                          <dt>Regie</dt>
+                          <dt>{tr('Regie', 'Director')}</dt>
                           <dd>{facts.directors.join(', ')}</dd>
                         </div>
                       ) : null}
@@ -821,25 +822,25 @@ export function DetailModal({
                       ) : null}
                       {facts?.studios?.length ? (
                         <div>
-                          <dt>{current.mediaType === 'anime' ? 'Animationsstudio' : 'Produktion'}</dt>
+                          <dt>{current.mediaType === 'anime' ? tr('Animationsstudio', 'Animation studio') : tr('Produktion', 'Production')}</dt>
                           <dd>{facts.studios.join(', ')}</dd>
                         </div>
                       ) : null}
                       {facts?.cast?.length ? (
                         <div>
-                          <dt>Besetzung</dt>
+                          <dt>{tr('Besetzung', 'Cast')}</dt>
                           <dd>{facts.cast.slice(0, 6).join(', ')}</dd>
                         </div>
                       ) : null}
                       {facts?.countries?.length ? (
                         <div>
-                          <dt>Land</dt>
+                          <dt>{tr('Land', 'Country')}</dt>
                           <dd>{facts.countries.join(', ')}</dd>
                         </div>
                       ) : null}
                       {facts?.sourceMaterial ? (
                         <div>
-                          <dt>Vorlage</dt>
+                          <dt>{tr('Vorlage', 'Source material')}</dt>
                           <dd>{facts.sourceMaterial}</dd>
                         </div>
                       ) : null}
@@ -862,7 +863,7 @@ export function DetailModal({
                             marginBottom: '0.4rem',
                           }}
                         >
-                          AUSZEICHNUNGEN
+                          {tr('AUSZEICHNUNGEN', 'AWARDS')}
                         </div>
                         <div className="awards-list">
                           {facts.awards.slice(0, 8).map((award) => (
@@ -879,7 +880,7 @@ export function DetailModal({
                 {/* Streaming Providers */}
                 <div className="panel-box">
                   <h2>
-                    <Film size={15} /> Wo streamen ({settings.region})
+                    <Film size={15} /> {tr('Wo streamen', 'Where to stream')} ({settings.region})
                     {current.justwatchUrl && <span className="lang-tag">LIVE</span>}
                   </h2>
 
@@ -893,7 +894,7 @@ export function DetailModal({
                           fontWeight: 700,
                         }}
                       >
-                        KOSTENLOS / MEDIATHEK &amp; FREE-WITH-ADS
+                        {tr('KOSTENLOS / MEDIATHEK & FREE-WITH-ADS', 'FREE / BROADCASTER LIBRARIES & FREE WITH ADS')}
                       </div>
                       <div className="provider-list-rich">
                         {freeProviders.map((p) => (
@@ -918,7 +919,7 @@ export function DetailModal({
                                 fontWeight: 700,
                               }}
                             >
-                              {p.accessType === 'free' ? 'Kostenlos' : 'Gratis · Werbung'}
+                              {p.accessType === 'free' ? tr('Kostenlos', 'Free') : tr('Gratis · Werbung', 'Free · Ads')}
                             </span>
                             <ExternalLink size={12} opacity={0.6} />
                           </a>
@@ -937,7 +938,7 @@ export function DetailModal({
                           fontWeight: 600,
                         }}
                       >
-                        IM ABO / FLATRATE
+                        {tr('IM ABO / FLATRATE', 'SUBSCRIPTION / FLATRATE')}
                       </div>
                       <div className="provider-list-rich">
                         {flatrateProviders.map((p) => {
@@ -964,7 +965,7 @@ export function DetailModal({
                                     fontFamily: 'var(--font-mono)',
                                   }}
                                 >
-                                  Dein Abo
+                                  {tr('Dein Abo', 'Your plan')}
                                 </span>
                               )}
                               <ExternalLink size={12} opacity={0.6} />
@@ -985,7 +986,7 @@ export function DetailModal({
                           fontWeight: 600,
                         }}
                       >
-                        KINO
+                        {tr('KINO', 'CINEMA')}
                       </div>
                       <div className="provider-list-rich">
                         {cinemaProviders.map((p) => (
@@ -997,7 +998,7 @@ export function DetailModal({
                             className="provider-pill-link"
                           >
                             <span className="provider-dot" style={{ background: p.color }} />
-                            <span>{p.name}</span>
+                            <span>{p.id === 'kino' ? tr('Im Kino', 'In cinemas') : p.name}</span>
                             <ExternalLink size={12} opacity={0.6} />
                           </a>
                         ))}
@@ -1015,7 +1016,7 @@ export function DetailModal({
                           fontWeight: 600,
                         }}
                       >
-                        LEIHEN / KAUFEN
+                        {tr('LEIHEN / KAUFEN', 'RENT / BUY')}
                       </div>
                       <div className="provider-list-rich">
                         {rentBuyProviders.map((p) => (
@@ -1045,8 +1046,8 @@ export function DetailModal({
                     rentBuyProviders.length === 0 && (
                       <p style={{ margin: '0 0 0.75rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                         {loadingDetails
-                          ? 'Prüfe offizielle Streaming- & Mediathek-Anbieter…'
-                          : `Aktuell kein digitales Streaming-Angebot für ${settings.region} gemeldet.`}
+                          ? tr('Prüfe offizielle Streaming- & Mediathek-Anbieter…', 'Checking official streaming providers…')
+                          : tr(`Aktuell kein digitales Streaming-Angebot für ${settings.region} gemeldet.`, `No digital streaming offer currently reported for ${settings.region}.`)}
                       </p>
                     )}
 
@@ -1057,7 +1058,7 @@ export function DetailModal({
                       rel="noreferrer"
                       className="btn btn--sm"
                     >
-                      Auf JustWatch prüfen <ExternalLink size={13} />
+                      {tr('Auf JustWatch prüfen', 'Check on JustWatch')} <ExternalLink size={13} />
                     </a>
                     <a
                       href={current.letterboxdUrl || buildLetterboxdSearchUrl(current.title)}
@@ -1086,7 +1087,7 @@ export function DetailModal({
                         rel="noreferrer"
                         className="btn btn--sm"
                       >
-                        <Play size={13} /> Trailer auf YouTube
+                        <Play size={13} /> {tr('Trailer auf YouTube', 'Trailer on YouTube')}
                       </a>
                     )}
                   </div>
@@ -1112,7 +1113,7 @@ export function DetailModal({
               {/* Right Column: Personal Watchlist Controls */}
               <div>
                 <div className="panel-box">
-                  <h2>Dein Tracking-Status</h2>
+                  <h2>{tr('Dein Tracking-Status', 'Your tracking status')}</h2>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.9rem' }}>
                     {(
@@ -1137,12 +1138,12 @@ export function DetailModal({
                       <div className="ep-tracker-box">
                         <div className="ep-tracker-box__head">
                           <div>
-                            <div className="ep-tracker-box__eyebrow">AKTUELLER STAND (STAFFEL &amp; FOLGE)</div>
+                            <div className="ep-tracker-box__eyebrow">{tr('AKTUELLER STAND (STAFFEL & FOLGE)', 'CURRENT PROGRESS (SEASON & EPISODE)')}</div>
                             <div className="ep-tracker-box__summary">
                               {watchTime.watchedTotalEpisodes}
                               {watchTime.totalEpisodes
-                                ? ` / ${watchTime.totalEpisodes} Folgen (${watchTime.progressPercent}%)`
-                                : ' Folgen gesehen'}
+                                ? ` / ${watchTime.totalEpisodes} ${tr('Folgen', 'episodes')} (${watchTime.progressPercent}%)`
+                                : tr(' Folgen gesehen', ' episodes watched')}
                             </div>
                           </div>
 
@@ -1151,8 +1152,8 @@ export function DetailModal({
                               type="button"
                               className="btn btn--sm btn--icon"
                               onClick={() => handleEpisodeDelta(-1)}
-                              aria-label="Eine Folge weniger"
-                              title="Eine Folge weniger"
+                              aria-label={tr('Eine Folge weniger', 'One episode less')}
+                              title={tr('Eine Folge weniger', 'One episode less')}
                             >
                               <Minus size={14} />
                             </button>
@@ -1160,8 +1161,8 @@ export function DetailModal({
                               type="button"
                               className="btn btn--sm btn--primary"
                               onClick={() => handleEpisodeDelta(1)}
-                              aria-label="Nächste Folge gesehen"
-                              title="Nächste Folge gesehen (+1)"
+                              aria-label={tr('Nächste Folge gesehen', 'Mark next episode watched')}
+                              title={tr('Nächste Folge gesehen (+1)', 'Mark next episode watched (+1)')}
                             >
                               <Plus size={14} /> 1
                             </button>
@@ -1170,13 +1171,13 @@ export function DetailModal({
 
                         <div className="ep-tracker-inputs">
                           <label className="ep-tracker-field">
-                            <span>Staffel</span>
+                            <span>{tr('Staffel', 'Season')}</span>
                             <input
                               type="number"
                               min={1}
                               max={99}
                               className="input ep-tracker-input"
-                              aria-label="Aktuelle Staffel"
+                              aria-label={tr('Aktuelle Staffel', 'Current season')}
                               value={seasonDraft}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -1192,14 +1193,14 @@ export function DetailModal({
 
                           <label className="ep-tracker-field">
                             <span>
-                              {entry?.episodeNumberingMode === 'absolute' ? 'Folge (gesamt)' : 'Folge'}
+                              {entry?.episodeNumberingMode === 'absolute' ? tr('Folge (gesamt)', 'Episode (total)') : tr('Folge', 'Episode')}
                             </span>
                             <input
                               type="number"
                               min={0}
                               max={9999}
                               className="input ep-tracker-input"
-                              aria-label="Aktuelle Folge"
+                              aria-label={tr('Aktuelle Folge', 'Current episode')}
                               value={episodeDraft}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -1214,7 +1215,7 @@ export function DetailModal({
                           </label>
 
                           {watchTime.totalSeasons > 1 && (
-                            <div className="ep-mode-toggle" role="group" aria-label="Folgen-Zählweise">
+                            <div className="ep-mode-toggle" role="group" aria-label={tr('Folgen-Zählweise', 'Episode numbering')}>
                               <button
                                 type="button"
                                 className={`ep-mode-btn ${
@@ -1225,9 +1226,9 @@ export function DetailModal({
                                   const e = Number.parseInt(episodeDraft, 10) || 0;
                                   commitSeasonEpisode(s, e, 'per_season');
                                 }}
-                                title="Folgennummer innerhalb der jeweiligen Staffel (z. B. S2 · F5)"
+                                title={tr('Folgennummer innerhalb der jeweiligen Staffel (z. B. S2 · F5)', 'Episode number within the season (e.g. S2 · E5)')}
                               >
-                                Pro Staffel
+                                {tr('Pro Staffel', 'Per season')}
                               </button>
                               <button
                                 type="button"
@@ -1239,9 +1240,9 @@ export function DetailModal({
                                   const e = Number.parseInt(episodeDraft, 10) || 0;
                                   commitSeasonEpisode(s, e, 'absolute');
                                 }}
-                                title="Fortlaufende Gesamtfolge (z. B. Folge 34)"
+                                title={tr('Fortlaufende Gesamtfolge (z. B. Folge 34)', 'Continuous episode number (e.g. episode 34)')}
                               >
-                                Gesamt
+                                {tr('Gesamt', 'Total')}
                               </button>
                             </div>
                           )}
@@ -1249,9 +1250,9 @@ export function DetailModal({
 
                         {watchTime.interpretedAsAbsolute && (
                           <div className="ep-tracker-hint">
-                            Als fortlaufende <strong>Folge {watchTime.watchedTotalEpisodes}</strong> gewertet
+                            {tr('Als fortlaufende', 'Counted as continuous')} <strong>{tr('Folge', 'episode')} {watchTime.watchedTotalEpisodes}</strong>{tr(' gewertet', '')}
                             {watchTime.seasonEpisodes
-                              ? ` (entspricht S${watchTime.displaySeason} · F${watchTime.displayEpisodeInSeason})`
+                              ? ` (${tr('entspricht', 'equals')} S${watchTime.displaySeason} · ${tr('F', 'E')}${watchTime.displayEpisodeInSeason})`
                               : ''}
                             .
                           </div>
@@ -1268,8 +1269,8 @@ export function DetailModal({
                             </span>
                           ) : (
                             <span className="ep-seasons-breakdown">
-                              Ø {watchTime.minutesPerEpisode} Min./Folge
-                              {watchTime.isRuntimeEstimated ? ' (ca.)' : ''}
+                              Ø {watchTime.minutesPerEpisode} {tr('Min./Folge', 'min/episode')}
+                              {watchTime.isRuntimeEstimated ? tr(' (ca.)', ' (approx.)') : ''}
                             </span>
                           )}
 
@@ -1279,7 +1280,7 @@ export function DetailModal({
                               className="ep-reset-btn"
                               onClick={handleResetProgress}
                             >
-                              <RotateCcw size={11} /> Ab S01E01
+                              <RotateCcw size={11} /> {tr('Ab S01E01', 'From S01E01')}
                             </button>
                           )}
                         </div>
@@ -1289,40 +1290,40 @@ export function DetailModal({
                       <div className="watchtime-box">
                         <div className="watchtime-box__head">
                           <span className="watchtime-box__title">
-                            <Timer size={14} /> Zeit bis zum Finale
+                            <Timer size={14} /> {tr('Zeit bis zum Finale', 'Time to the finale')}
                           </span>
                           <button
                             type="button"
                             className="ep-reset-btn"
                             onClick={() => setShowRuntimeEditor((v) => !v)}
-                            title="Gesamtfolgen oder Episodenlänge manuell anpassen"
+                            title={tr('Gesamtfolgen oder Episodenlänge manuell anpassen', 'Manually adjust total episodes or episode length')}
                           >
-                            <SlidersHorizontal size={11} /> Anpassen
+                            <SlidersHorizontal size={11} /> {tr('Anpassen', 'Adjust')}
                           </button>
                         </div>
 
                         {showRuntimeEditor && (
                           <div className="watchtime-editor">
                             <label className="ep-tracker-field">
-                              <span>Gesamtfolgen</span>
+                              <span>{tr('Gesamtfolgen', 'Total episodes')}</span>
                               <input
                                 type="number"
                                 min={1}
                                 max={5000}
                                 className="input ep-tracker-input"
-                                placeholder="z. B. 48"
+                                placeholder={tr('z. B. 48', 'e.g. 48')}
                                 value={customEpisodesDraft}
                                 onChange={(e) => setCustomEpisodesDraft(e.target.value)}
                               />
                             </label>
                             <label className="ep-tracker-field">
-                              <span>Min. / Folge</span>
+                              <span>{tr('Min. / Folge', 'Min / episode')}</span>
                               <input
                                 type="number"
                                 min={1}
                                 max={300}
                                 className="input ep-tracker-input"
-                                placeholder="z. B. 24"
+                                placeholder={tr('z. B. 24', 'e.g. 24')}
                                 value={customRuntimeDraft}
                                 onChange={(e) => setCustomRuntimeDraft(e.target.value)}
                               />
@@ -1332,7 +1333,7 @@ export function DetailModal({
                               className="btn btn--sm btn--primary"
                               onClick={handleSaveCustomMetrics}
                             >
-                              Übernehmen
+                              {tr('Übernehmen', 'Apply')}
                             </button>
                           </div>
                         )}
@@ -1342,28 +1343,28 @@ export function DetailModal({
                           <div className="watchtime-card watchtime-card--remaining">
                             <span className="watchtime-card__label">
                               {watchTime.watchedTotalEpisodes > 0
-                                ? `Ab S${seasonDraft || watchTime.displaySeason} · F${episodeDraft || watchTime.displayEpisodeInSeason} (Restzeit)`
-                                : 'Ab aktuellem Stand (Restzeit)'}
+                                ? `${tr('Ab', 'From')} S${seasonDraft || watchTime.displaySeason} · ${tr('F', 'E')}${episodeDraft || watchTime.displayEpisodeInSeason} (${tr('Restzeit', 'remaining')})`
+                                : tr('Ab aktuellem Stand (Restzeit)', 'From current progress (remaining)')}
                             </span>
                             <strong className="watchtime-card__value">
                               {watchTime.isFinished
-                                ? 'Abgeschlossen ✓'
+                                ? tr('Abgeschlossen ✓', 'Completed ✓')
                                 : watchTime.remainingMinutes !== null
                                   ? formatDurationGerman(watchTime.remainingMinutes)
-                                  : 'Folgenzahl offen'}
+                                  : tr('Folgenzahl offen', 'Episode count unknown')}
                             </strong>
                             <span className="watchtime-card__sub">
                               {watchTime.isFinished
-                                ? `${watchTime.watchedTotalEpisodes} Folgen gesehen`
+                                ? `${watchTime.watchedTotalEpisodes} ${tr('Folgen gesehen', 'episodes watched')}`
                                 : watchTime.remainingEpisodes !== null
-                                  ? `noch ${watchTime.remainingEpisodes} ${
-                                      watchTime.remainingEpisodes === 1 ? 'Folge' : 'Folgen'
+                                  ? `${tr('noch ', '')}${watchTime.remainingEpisodes} ${
+                                      watchTime.remainingEpisodes === 1 ? tr('Folge', 'episode left') : tr('Folgen', 'episodes left')
                                     }${
                                       watchTime.estimatedDaysRemaining !== null
                                         ? ` · ${formatDaysEstimate(watchTime.estimatedDaysRemaining)}`
                                         : ''
                                     }`
-                                  : 'Tippe auf „Anpassen“, um Gesamtfolgen einzutragen'}
+                                  : tr('Tippe auf „Anpassen“, um Gesamtfolgen einzutragen', 'Tap “Adjust” to enter the total episodes')}
                             </span>
                             {watchTime.totalEpisodes !== null && (
                               <div className="watchtime-progress" aria-hidden="true">
@@ -1377,29 +1378,29 @@ export function DetailModal({
 
                           {/* Card 2: Total from Season 1, Episode 1 */}
                           <div className="watchtime-card">
-                            <span className="watchtime-card__label">Komplett ab Staffel 1, Folge 1</span>
+                            <span className="watchtime-card__label">{tr('Komplett ab Staffel 1, Folge 1', 'Everything from season 1, episode 1')}</span>
                             <strong className="watchtime-card__value">
                               {watchTime.totalMinutes !== null
                                 ? formatDurationGerman(watchTime.totalMinutes)
-                                : 'Unbekannt'}
+                                : tr('Unbekannt', 'Unknown')}
                             </strong>
                             <span className="watchtime-card__sub">
                               {watchTime.totalEpisodes !== null
-                                ? `${watchTime.totalEpisodes} Folgen${
-                                    watchTime.totalSeasons > 1 ? ` · ${watchTime.totalSeasons} Staffeln` : ''
+                                ? `${watchTime.totalEpisodes} ${tr('Folgen', 'episodes')}${
+                                    watchTime.totalSeasons > 1 ? ` · ${watchTime.totalSeasons} ${tr('Staffeln', 'seasons')}` : ''
                                   }${
                                     watchTime.estimatedDaysFromStart !== null
                                       ? ` · ${formatDaysEstimate(watchTime.estimatedDaysFromStart)}`
                                       : ''
                                   }`
-                                : `Ø ${watchTime.minutesPerEpisode} Min./Folge`}
+                                : `Ø ${watchTime.minutesPerEpisode} ${tr('Min./Folge', 'min/episode')}`}
                             </span>
                           </div>
                         </div>
 
                         {watchTime.totalMinutes !== null && (
-                          <div className="watchtime-pace-row" role="group" aria-label="Binge-Tagespensum">
-                            <span className="watchtime-pace-label">Tempo:</span>
+                          <div className="watchtime-pace-row" role="group" aria-label={tr('Binge-Tagespensum', 'Daily binge pace')}>
+                            <span className="watchtime-pace-label">{tr('Tempo:', 'Pace:')}</span>
                             {BINGE_PACE_OPTIONS.map((opt) => (
                               <button
                                 key={opt.id}
@@ -1430,7 +1431,7 @@ export function DetailModal({
                       }}
                     >
                       <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        Deine Bewertung (Letterboxd-Skala)
+                        {tr('Deine Bewertung (Letterboxd-Skala)', 'Your rating (Letterboxd scale)')}
                       </span>
                       {entry?.userRating && (
                         <button
@@ -1438,7 +1439,7 @@ export function DetailModal({
                           className="btn btn--ghost btn--sm"
                           onClick={() => onSaveEntry(current, { userRating: undefined })}
                         >
-                          Zurücksetzen
+                          {tr('Zurücksetzen', 'Reset')}
                         </button>
                       )}
                     </div>
@@ -1474,7 +1475,7 @@ export function DetailModal({
                       }
                     >
                       <Heart size={14} fill={entry?.favorite ? 'currentColor' : 'none'} />
-                      {entry?.favorite ? 'Favorit' : 'Als Favorit markieren'}
+                      {entry?.favorite ? tr('Favorit', 'Favorite') : tr('Als Favorit markieren', 'Mark as favorite')}
                     </button>
 
                     {entry && (
@@ -1486,18 +1487,18 @@ export function DetailModal({
                           void requestClose();
                         }}
                       >
-                        <Trash2 size={14} /> Entfernen
+                        <Trash2 size={14} /> {tr('Entfernen', 'Remove')}
                       </button>
                     )}
                   </div>
 
                   <div className="field">
-                    <label htmlFor="detail-notes">Persönliche Notiz / Review</label>
+                    <label htmlFor="detail-notes">{tr('Persönliche Notiz / Review', 'Personal note / review')}</label>
                     <textarea
                       id="detail-notes"
                       className="textarea"
                       rows={3}
-                      placeholder="Eindrücke, Empfehlung von Freunden, beste Folge…"
+                      placeholder={tr('Eindrücke, Empfehlung von Freunden, beste Folge…', 'Impressions, recommendations from friends, best episode…')}
                       value={notesDraft}
                       onChange={(e) => setNotesDraft(e.target.value)}
                       onBlur={() => {
@@ -1516,7 +1517,7 @@ export function DetailModal({
                 {(onToggleTopFour || onToggleItemInList) && (
                   <div className="panel-box">
                     <h2>
-                      <Award size={15} color="var(--gold)" /> Listen &amp; Top 4
+                      <Award size={15} color="var(--gold)" /> {tr('Listen & Top 4', 'Lists & Top 4')}
                     </h2>
 
                     {onToggleTopFour && (
@@ -1532,8 +1533,8 @@ export function DetailModal({
                             fill={entry && topFourIds.includes(entry.id) ? 'currentColor' : 'none'}
                           />
                           {entry && topFourIds.includes(entry.id)
-                            ? 'In deinen Top 4 ★'
-                            : 'In Top 4 pinnen'}
+                            ? tr('In deinen Top 4 ★', 'In your Top 4 ★')
+                            : tr('In Top 4 pinnen', 'Pin to Top 4')}
                         </button>
                       </div>
                     )}
@@ -1561,7 +1562,7 @@ export function DetailModal({
 
                     {customLists.length === 0 && (
                       <p style={{ margin: '0.45rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Lege unter „Meine Liste → + Neue Liste“ eigene thematische Sammlungen an.
+                        {tr('Lege unter „Meine Liste → + Neue Liste“ eigene thematische Sammlungen an.', 'Create your own themed collections under “My list → + New list”.')}
                       </p>
                     )}
                   </div>

@@ -384,7 +384,7 @@ export function OnboardingWizard({
                     type="text"
                     className="input"
                     style={{ flex: '1 1 200px', minWidth: 0 }}
-                    placeholder={syncTab === 'letterboxd' ? 'z. B. xyzleon' : 'z. B. AniUser'}
+                    placeholder={syncTab === 'letterboxd' ? tx(lang, 'z. B. xyzleon', 'e.g. xyzleon') : tx(lang, 'z. B. AniUser', 'e.g. AniUser')}
                     value={syncTab === 'letterboxd' ? lbUsername : alUsername}
                     onChange={(e) =>
                       syncTab === 'letterboxd'

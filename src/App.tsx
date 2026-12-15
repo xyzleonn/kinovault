@@ -77,6 +77,19 @@ import {
 } from './services/accountService';
 
 const GUEST_MODE_KEY = 'kinovault:guest-mode';
+
+/** Ohne Account gilt die zuletzt gewählte Sprache (Umschalter auf dem Welcome-Screen). */
+function storedLanguage(): AppSettings['language'] {
+  try {
+    return localStorage.getItem('kinovault-language') === 'en' ? 'en' : 'de';
+  } catch {
+    return 'de';
+  }
+}
+
+function loggedOutSettings(): AppSettings {
+  return { ...DEFAULT_SETTINGS, language: storedLanguage() };
+}
 import {
   createCustomList,
   loadCustomLists,
@@ -96,7 +109,7 @@ import {
   mergeMediaItems,
 } from './utils/dedupe';
 import { formatCountdown, localDate } from './utils/formatters';
-import { setUiLanguage, tx } from './utils/i18n';
+import { setUiLanguage, tr, tx } from './utils/i18n';
 import { resolveTotalEpisodes, resolveTotalSeasons, totalToSeasonEpisode } from './utils/watchTime';
 import { fetchJustWatchDiscoverPage, fetchLiveAnimeDiscover, fetchTmdbDiscover } from './services/mediaApi';
 import { syncLetterboxdLive } from './services/letterboxdService';
@@ -165,7 +178,7 @@ function prefetchTab(tabId: TabId): void {
 
 function TabLoadingSkeleton() {
   return (
-    <div className="tab-loading-skeleton" aria-busy="true" aria-label="Ansicht wird geladen…">
+    <div className="tab-loading-skeleton" aria-busy="true" aria-label={tr('Ansicht wird geladen…', 'Loading view…')}>
       <div className="tab-loading-skeleton__bar skeleton-box" />
       <div className="media-grid">
         {Array.from({ length: 8 }).map((_, idx) => (
@@ -323,7 +336,7 @@ export function App() {
     initialAuth.existing || initialAuth.guest ? loadDeletedIds() : {},
   );
   const [settings, setSettings] = useState<AppSettings>(() =>
-    initialAuth.existing || initialAuth.guest ? loadSettings() : DEFAULT_SETTINGS,
+    initialAuth.existing || initialAuth.guest ? loadSettings() : loggedOutSettings(),
   );
 
   // Modals & Desktop Signals
@@ -403,7 +416,7 @@ export function App() {
           if (Array.isArray(snap.customLists)) setCustomLists(snap.customLists);
           if (Array.isArray(snap.topFourIds)) setTopFourIds(snap.topFourIds);
           if (snap.settings) setSettings((prev) => ({ ...prev, ...snap.settings }));
-          setToast({ message: `Auto-Backup wiederhergestellt: ${cleaned.length} Titel ✓` });
+          setToast({ message: tr(`Auto-Backup wiederhergestellt: ${cleaned.length} Titel ✓`, `Auto-backup restored: ${cleaned.length} titles ✓`) });
         })
         .catch(() => {
           // Ignore backup read errors
@@ -470,11 +483,14 @@ export function App() {
     if (initialBoot.cleanupSummary) {
       const { removedCount, clearedNotesCount } = initialBoot.cleanupSummary;
       showToast(
-        `Bibliothek bereinigt: ${removedCount} Demo-/Test-Einträge & ${clearedNotesCount} Reviews entfernt ✓`,
+        tr(`Bibliothek bereinigt: ${removedCount} Demo-/Test-Einträge & ${clearedNotesCount} Reviews entfernt ✓`, `Library cleaned: removed ${removedCount} demo/test entries & ${clearedNotesCount} reviews ✓`),
       );
     } else if (initialBoot.removedCount > 0) {
       showToast(
-        `${initialBoot.removedCount} doppelte ${initialBoot.removedCount === 1 ? 'Serie' : 'Serien / Titel'} automatisch zusammengeführt ✓`,
+        tr(
+          `${initialBoot.removedCount} doppelte ${initialBoot.removedCount === 1 ? 'Serie' : 'Serien / Titel'} automatisch zusammengeführt ✓`,
+          `Automatically merged ${initialBoot.removedCount} duplicate ${initialBoot.removedCount === 1 ? 'series' : 'series / titles'} ✓`,
+        ),
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -827,7 +843,9 @@ export function App() {
     const guestLists = loadCustomLists();
     const guestTop4 = loadTopFourIds();
     const guestDeleted = loadDeletedIds();
-    const guestSettings = loadSettings();
+    // Die Wahl auf dem Welcome-Screen ist neuer als gespeicherte Gast-Einstellungen
+    const guestSettings: AppSettings = { ...loadSettings(), language: storedLanguage() };
+    saveSettings(guestSettings);
     entriesRef.current = guestEntries;
     customListsRef.current = guestLists;
     topFourIdsRef.current = guestTop4;
@@ -878,7 +896,7 @@ export function App() {
       setCustomLists([]);
       setTopFourIds([]);
       setDeletedIds({});
-      setSettings(DEFAULT_SETTINGS);
+      setSettings(loggedOutSettings());
       setCloudSyncStatus('idle');
       setAccountOpen(false);
       setSettingsOpen(false);
@@ -892,7 +910,7 @@ export function App() {
     saveEntries(entriesRef.current);
     handleLogout(false);
     setInitialAuthError(
-      'Dieser Account wurde gelöscht oder sein Token ersetzt. Melde dich mit dem neuen Token an.',
+      tr('Dieser Account wurde gelöscht oder sein Token ersetzt. Melde dich mit dem neuen Token an.', 'This account was deleted or its token was replaced. Sign in with the new token.'),
     );
   };
 
@@ -948,7 +966,7 @@ export function App() {
         const rawCode = normalizeUserToken(decoded);
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
         if (!isValidUserToken(rawCode)) {
-          const invalidMsg = 'Ungültiger KinoVault Login-Link (Token-Format ungültig).';
+          const invalidMsg = tr('Ungültiger KinoVault Login-Link (Token-Format ungültig).', 'Invalid KinoVault login link (invalid token format).');
           if (!cancelled) {
             if (sessionRef.current) setToast({ message: invalidMsg });
             else setInitialAuthError(invalidMsg);
@@ -959,7 +977,7 @@ export function App() {
             const check = await fetchCloudAccount(targetUrl, rawCode);
             if (!check.exists) {
               const notFoundMsg =
-                'Kein Account mit diesem Token gefunden. Prüfe den Link oder erstelle einen neuen Account.';
+                tr('Kein Account mit diesem Token gefunden. Prüfe den Link oder erstelle einen neuen Account.', 'No account found for this token. Check the link or create a new account.');
               if (!cancelled) {
                 if (sessionRef.current) setToast({ message: notFoundMsg });
                 else setInitialAuthError(notFoundMsg);
@@ -987,11 +1005,11 @@ export function App() {
               if (!cancelled && confirmed) {
                 setInitialAuthError(null);
                 await activateAuthenticatedSession(nextSess, check);
-                setToast({ message: 'Mit KinoVault User-Token angemeldet & synchronisiert ✓' });
+                setToast({ message: tr('Mit KinoVault User-Token angemeldet & synchronisiert ✓', 'Signed in with KinoVault user token & synced ✓') });
               }
             }
           } catch (err) {
-            const errMsg = err instanceof Error ? err.message : 'Token-Login fehlgeschlagen.';
+            const errMsg = err instanceof Error ? err.message : tr('Token-Login fehlgeschlagen.', 'Token login failed.');
             if (!cancelled) {
               if (sessionRef.current) setToast({ message: errMsg });
               else setInitialAuthError(errMsg);
@@ -1033,7 +1051,7 @@ export function App() {
           }).catch(() => {});
           setToast({
             message:
-              'Bestehende Daten wurden automatisch in deinen neuen User-Token-Account übernommen ✓',
+              tr('Bestehende Daten wurden automatisch in deinen neuen User-Token-Account übernommen ✓', 'Your existing data was moved into your new user token account ✓'),
           });
         }
       } else if (sessionRef.current) {
@@ -1296,7 +1314,7 @@ export function App() {
           setEntries((prev) => applySyncResult(prev, entries, current, loadDeletedIds()));
         }
         if (notices.length > 0) {
-          showToast(`Auto-Sync: ${notices.join(' · ')} neue Titel synchronisiert.`);
+          showToast(tr(`Auto-Sync: ${notices.join(' · ')} neue Titel synchronisiert.`, `Auto-sync: ${notices.join(' · ')} new titles synced.`));
         }
       }
     })();
@@ -1400,7 +1418,7 @@ export function App() {
   const handleQuickAdd = useCallback(
     (item: MediaItem) => {
       upsertEntry(item, { watchStatus: 'watchlist' });
-      showToast(`„${item.title}“ zur Watchlist hinzugefügt.`);
+      showToast(tr(`„${item.title}“ zur Watchlist hinzugefügt.`, `Added “${item.title}” to your watchlist.`));
     },
     [upsertEntry, showToast],
   );
@@ -1410,14 +1428,14 @@ export function App() {
       const existing = findEntryForItem(item);
       if (existing?.watchStatus === 'watched') {
         upsertEntry(existing, { watchStatus: 'watchlist' });
-        showToast(`„${item.title}“ zurück auf Watchlist verschoben.`);
+        showToast(tr(`„${item.title}“ zurück auf Watchlist verschoben.`, `Moved “${item.title}” back to your watchlist.`));
       } else {
         upsertEntry(existing ?? item, {
           watchStatus: 'watched',
           watchedAt: localDate(),
           watchedEpisodes: item.episodes ?? (item.mediaType === 'movie' ? 1 : existing?.watchedEpisodes ?? 1),
         });
-        showToast(`„${item.title}“ als gesehen markiert ✓`);
+        showToast(tr(`„${item.title}“ als gesehen markiert ✓`, `Marked “${item.title}” as watched ✓`));
       }
     },
     [findEntryForItem, upsertEntry, showToast],
@@ -1448,12 +1466,12 @@ export function App() {
       });
       const posLabel =
         totalSeasons > 1 && entry.episodeNumberingMode !== 'absolute'
-          ? `S${nextPos.season} · Folge ${nextPos.episodeInSeason}`
-          : `Folge ${nextEp}`;
+          ? tr(`S${nextPos.season} · Folge ${nextPos.episodeInSeason}`, `S${nextPos.season} · Episode ${nextPos.episodeInSeason}`)
+          : tr(`Folge ${nextEp}`, `Episode ${nextEp}`);
       showToast(
         completed
-          ? `„${entry.title}“ komplett gesehen ✓`
-          : `„${entry.title}“ · ${posLabel} markiert`,
+          ? tr(`„${entry.title}“ komplett gesehen ✓`, `Finished “${entry.title}” ✓`)
+          : tr(`„${entry.title}“ · ${posLabel} markiert`, `“${entry.title}” · ${posLabel} marked`),
       );
     },
     [entries, upsertEntry, showToast],
@@ -1482,7 +1500,7 @@ export function App() {
       setTopFourIds((prev) => prev.filter((tid) => tid !== id));
       if (undoMembershipRef.current.topFour) recordDeletedId(TOP_FOUR_STAMP_KEY);
       setDeletedIds(recordDeletedId(id));
-      showToast(`„${target.title}“ entfernt.`, target);
+      showToast(tr(`„${target.title}“ entfernt.`, `Removed “${target.title}”.`), target);
     },
     [entries, showToast],
   );
@@ -1491,7 +1509,7 @@ export function App() {
     (name: string, emoji: string, ranked: boolean, description?: string) => {
       const created = createCustomList(name, emoji, ranked, description);
       setCustomLists((prev) => [created, ...prev]);
-      showToast(`Liste „${created.emoji} ${created.name}“ erstellt.`);
+      showToast(tr(`Liste „${created.emoji} ${created.name}“ erstellt.`, `Created list “${created.emoji} ${created.name}”.`));
     },
     [showToast],
   );
@@ -1500,7 +1518,7 @@ export function App() {
     (listId: string) => {
       setCustomLists((prev) => prev.filter((l) => l.id !== listId));
       setDeletedIds(recordDeletedId(listId));
-      showToast('Liste gelöscht.');
+      showToast(tr('Liste gelöscht.', 'List deleted.'));
     },
     [showToast],
   );
@@ -1568,9 +1586,9 @@ export function App() {
         parts.push(`AniList +${summary.added}/${summary.updated} upd`);
       }
       setEntries((prev) => applySyncResult(prev, entries, current, loadDeletedIds()));
-      showToast(`Sync abgeschlossen: ${parts.join(' · ')}`);
+      showToast(tr(`Sync abgeschlossen: ${parts.join(' · ')}`, `Sync complete: ${parts.join(' · ')}`));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
+      showToast(err instanceof Error ? err.message : tr('Sync fehlgeschlagen.', 'Sync failed.'));
     } finally {
       setQuickSyncing(false);
     }
@@ -1578,7 +1596,7 @@ export function App() {
 
   const handleSyncComplete = (nextEntries: WatchlistEntry[], summary: SyncSummary) => {
     setEntries(reviveDeleted(nextEntries, loadDeletedIds()));
-    showToast(`Sync abgeschlossen: +${summary.added} neu, ${summary.updated} aktualisiert.`);
+    showToast(tr(`Sync abgeschlossen: +${summary.added} neu, ${summary.updated} aktualisiert.`, `Sync complete: +${summary.added} new, ${summary.updated} updated.`));
   };
 
   const openDetail = useCallback((item: MediaItem, autoPlay = false) => {
@@ -1605,9 +1623,9 @@ export function App() {
     const { entries: cleaned, removedCount } = dedupeWatchlistEntries(entries);
     if (removedCount > 0) {
       setEntries(cleaned);
-      showToast(`${removedCount} Duplikat${removedCount === 1 ? '' : 'e'} zusammengeführt ✓`);
+      showToast(tr(`${removedCount} Duplikat${removedCount === 1 ? '' : 'e'} zusammengeführt ✓`, `Merged ${removedCount} duplicate${removedCount === 1 ? '' : 's'} ✓`));
     } else {
-      showToast('Keine Duplikate gefunden — deine Bibliothek ist sauber ✓');
+      showToast(tr('Keine Duplikate gefunden — deine Bibliothek ist sauber ✓', 'No duplicates found — your library is clean ✓'));
     }
     return removedCount;
   }, [entries, showToast]);
@@ -1623,7 +1641,7 @@ export function App() {
     const gone = entries.filter((e) => !res.entries.some((kept) => isSameMediaItem(kept, e)));
     setDeletedIds(recordDeletedIds(gone.map((e) => e.id)));
     showToast(
-      `Nur Letterboxd behalten: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt ✓`,
+      tr(`Nur Letterboxd behalten: ${res.removedCount} Demo-/Test-Einträge & ${res.clearedNotesCount} Reviews entfernt ✓`, `Kept Letterboxd only: removed ${res.removedCount} demo/test entries & ${res.clearedNotesCount} reviews ✓`),
     );
     return res;
   }, [entries, showToast]);
@@ -1633,8 +1651,8 @@ export function App() {
     setEntries(res.entries);
     showToast(
       res.clearedCount > 0
-        ? `${res.clearedCount} Reviews / Notizen geleert ✓`
-        : 'Keine Reviews oder Notizen vorhanden.',
+        ? tr(`${res.clearedCount} Reviews / Notizen geleert ✓`, `Cleared ${res.clearedCount} reviews / notes ✓`)
+        : tr('Keine Reviews oder Notizen vorhanden.', 'There are no reviews or notes.'),
     );
     return res.clearedCount;
   }, [entries, showToast]);
@@ -1645,7 +1663,7 @@ export function App() {
     setEntries([]);
     setTopFourIds([]);
     setCustomLists((prev) => prev.map((l) => ({ ...l, itemIds: [], updatedAt: now })));
-    showToast('Komplette Bibliothek auf 0 Einträge zurückgesetzt.');
+    showToast(tr('Komplette Bibliothek auf 0 Einträge zurückgesetzt.', 'Entire library reset to 0 entries.'));
   }, [entries, showToast]);
 
   // Sync macOS Menu Bar Tray & Global Rolly Shortcut
@@ -1661,9 +1679,9 @@ export function App() {
         if (e.mediaType !== 'movie') {
           const seasons = resolveTotalSeasons(e);
           if (seasons > 1 && e.episodeNumberingMode !== 'absolute' && e.currentSeason && e.currentEpisodeInSeason) {
-            progressLabel = `S${e.currentSeason} · F${e.currentEpisodeInSeason}`;
+            progressLabel = tr(`S${e.currentSeason} · F${e.currentEpisodeInSeason}`, `S${e.currentSeason} · E${e.currentEpisodeInSeason}`);
           } else {
-            progressLabel = `F${e.watchedEpisodes}${e.episodes ? `/${e.episodes}` : ''}`;
+            progressLabel = tr(`F${e.watchedEpisodes}${e.episodes ? `/${e.episodes}` : ''}`, `E${e.watchedEpisodes}${e.episodes ? `/${e.episodes}` : ''}`);
           }
         }
         return { id: e.id, title: e.title, progressLabel: progressLabel || undefined };
@@ -1680,9 +1698,9 @@ export function App() {
         if (Number.isFinite(ts) && ts >= nowMs - 2 * 3600 * 1000 && ts <= horizonMs) {
           candidates.push({
             id: e.id,
-            title: `${e.title} (F${e.nextEpisode.episode})`,
+            title: tr(`${e.title} (F${e.nextEpisode.episode})`, `${e.title} (E${e.nextEpisode.episode})`),
             ts,
-            whenLabel: formatCountdown(e.nextEpisode.airingAt)?.text ?? 'Bald',
+            whenLabel: formatCountdown(e.nextEpisode.airingAt)?.text ?? tr('Bald', 'Soon'),
           });
           continue;
         }
@@ -1735,6 +1753,7 @@ export function App() {
     settings.globalRollyShortcutEnabled,
     updater.hasVisibleUpdate,
     updater.updateInfo,
+    settings.language,
   ]);
 
   // Native macOS Notifications for releases / episodes in the next 24h
@@ -1769,8 +1788,8 @@ export function App() {
             cleaned[key] = now;
             changed = true;
             void bridge.sendNotification({
-              title: `Neue Folge · ${e.title}`,
-              body: `Folge ${e.nextEpisode.episode} (${formatCountdown(e.nextEpisode.airingAt)?.text ?? 'bald'})`,
+              title: tr(`Neue Folge · ${e.title}`, `New episode · ${e.title}`),
+              body: tr(`Folge ${e.nextEpisode.episode} (${formatCountdown(e.nextEpisode.airingAt)?.text ?? 'bald'})`, `Episode ${e.nextEpisode.episode} (${formatCountdown(e.nextEpisode.airingAt)?.text ?? 'soon'})`),
               itemId: e.id,
             });
           }
@@ -1784,7 +1803,7 @@ export function App() {
             changed = true;
             void bridge.sendNotification({
               title: `Release · ${e.title}`,
-              body: `${formatCountdown(e.releaseDate)?.text ?? 'Heute'} verfügbar`,
+              body: tr(`${formatCountdown(e.releaseDate)?.text ?? 'Heute'} verfügbar`, `Available ${formatCountdown(e.releaseDate)?.text ?? 'today'}`),
               itemId: e.id,
             });
           }
@@ -1804,7 +1823,7 @@ export function App() {
   const handleMarkWatching = useCallback(
     (item: MediaItem) => {
       upsertEntry(item, { watchStatus: 'watching' });
-      showToast(`„${item.title}“ auf „Schaue ich“ gesetzt 🎬`);
+      showToast(tr(`„${item.title}“ auf „Schaue ich“ gesetzt 🎬`, `“${item.title}” set to “Watching” 🎬`));
     },
     [upsertEntry, showToast],
   );
@@ -1853,7 +1872,7 @@ export function App() {
     return (
       <div className="auth-welcome-shell">
         <div className="auth-welcome-card" style={{ textAlign: 'center', padding: '2.25rem' }}>
-          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>KinoVault wird geladen…</p>
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{tr('KinoVault wird geladen…', 'Loading KinoVault…')}</p>
         </div>
       </div>
     );
@@ -1923,6 +1942,10 @@ export function App() {
       : cloudSyncStatus === 'error'
         ? tx(settings.language, 'Cloud-Sync-Fehler', 'Cloud sync error')
         : tx(settings.language, 'Cloud-Sync aktiv', 'Cloud sync active');
+
+  // SEASON_META ist deutsch; nur die übersetzbaren Jahreszeiten überschreiben
+  const seasonNames: Partial<Record<string, string>> =
+    settings.language === 'en' ? { spring: 'Spring', summer: 'Summer', autumn: 'Autumn' } : {};
 
   return (
     <div className="app-shell">
@@ -2040,19 +2063,22 @@ export function App() {
               aria-pressed={activeSeason !== 'none'}
               title={
                 activeSeason !== 'none'
-                  ? `Seasonal Theme aktiv: ${SEASON_META[activeSeason].label} (Klicken zum Ausschalten)`
-                  : 'Seasonal Theme aktivieren'
+                  ? tr(
+                      `Seasonal Theme aktiv: ${SEASON_META[activeSeason].label} (Klicken zum Ausschalten)`,
+                      `Seasonal theme active: ${seasonNames[activeSeason] ?? SEASON_META[activeSeason].label} (click to turn off)`,
+                    )
+                  : tr('Seasonal Theme aktivieren', 'Enable seasonal theme')
               }
             >
               {activeSeason !== 'none' ? (
                 <>
                   <span aria-hidden="true">{SEASON_META[activeSeason].emoji}</span>
-                  <span className="season-toggle-label">{SEASON_META[activeSeason].shortLabel}</span>
+                  <span className="season-toggle-label">{seasonNames[activeSeason] ?? SEASON_META[activeSeason].shortLabel}</span>
                 </>
               ) : (
                 <>
                   <Sparkles size={13} />
-                  <span className="season-toggle-label">Saison aus</span>
+                  <span className="season-toggle-label">{tr('Saison aus', 'Season off')}</span>
                 </>
               )}
             </button>
@@ -2111,7 +2137,7 @@ export function App() {
                 type="button"
                 className="btn btn--sm btn--pill update-topbar-pill"
                 onClick={() => setUpdateModalMode('update')}
-                title={`Update auf v${updater.updateInfo.latestVersion} verfügbar`}
+                title={tr(`Update auf v${updater.updateInfo.latestVersion} verfügbar`, `Update to v${updater.updateInfo.latestVersion} available`)}
               >
                 <ArrowDownCircle size={14} />
                 <span>Update v{updater.updateInfo.latestVersion}</span>
@@ -2187,16 +2213,19 @@ export function App() {
         <div className="media-grid grid-column-probe" aria-hidden="true" />
         <Fragment key={settings.language}>
         {updater.hasVisibleUpdate && !updater.bannerDismissed && updater.updateInfo && (
-          <div className="update-banner" role="region" aria-label="App-Update verfügbar">
+          <div className="update-banner" role="region" aria-label={tr('App-Update verfügbar', 'App update available')}>
             <div className="update-banner__text">
               <Sparkles size={16} color="var(--accent)" />
               <span>
                 <strong>
                   {updater.updateInfo.isBuildOnlyUpdate
-                    ? 'Neuer App-Build verfügbar'
-                    : `Update v${updater.updateInfo.latestVersion} verfügbar`}
+                    ? tr('Neuer App-Build verfügbar', 'New app build available')
+                    : tr(
+                        `Update v${updater.updateInfo.latestVersion} verfügbar`,
+                        `Update v${updater.updateInfo.latestVersion} available`,
+                      )}
                 </strong>{' '}
-                — mit neuen Verbesserungen &amp; Fixes
+                {tr('— mit neuen Verbesserungen & Fixes', '— with new improvements & fixes')}
               </span>
             </div>
             <div className="update-banner__actions">
@@ -2205,7 +2234,7 @@ export function App() {
                 className="btn btn--sm"
                 onClick={() => setUpdateModalMode('update')}
               >
-                Was ist neu
+                {tr('Was ist neu', "What's new")}
               </button>
               <button
                 type="button"
@@ -2218,13 +2247,13 @@ export function App() {
                   }
                 }}
               >
-                Jetzt aktualisieren
+                {tr('Jetzt aktualisieren', 'Update now')}
               </button>
               <button
                 type="button"
                 className="btn btn--icon btn--ghost"
                 onClick={updater.dismissBanner}
-                aria-label="Update-Hinweis ausblenden"
+                aria-label={tr('Update-Hinweis ausblenden', 'Dismiss update notice')}
               >
                 <X size={15} />
               </button>
@@ -2237,8 +2266,13 @@ export function App() {
             <div className="update-banner__text">
               <Sparkles size={16} color="var(--accent)" />
               <span>
-                <strong>Auf v{updater.justUpdatedVersion} aktualisiert!</strong> Sieh dir die neuen
-                Funktionen &amp; Bugfixes an.
+                <strong>
+                  {tr(
+                    `Auf v${updater.justUpdatedVersion} aktualisiert!`,
+                    `Updated to v${updater.justUpdatedVersion}!`,
+                  )}
+                </strong>{' '}
+                {tr('Sieh dir die neuen Funktionen & Bugfixes an.', 'Check out the new features & bug fixes.')}
               </span>
             </div>
             <div className="update-banner__actions">
@@ -2250,13 +2284,13 @@ export function App() {
                   setUpdateModalMode('changelog');
                 }}
               >
-                Was ist neu ansehen
+                {tr('Was ist neu ansehen', "See what's new")}
               </button>
               <button
                 type="button"
                 className="btn btn--icon btn--ghost"
                 onClick={updater.clearJustUpdated}
-                aria-label="Hinweis schließen"
+                aria-label={tr('Hinweis schließen', 'Close notice')}
               >
                 <X size={15} />
               </button>
@@ -2429,7 +2463,7 @@ export function App() {
                 setTopFourIds(restoredTop4);
                 touchTopFour();
               }
-              showToast(`${cleaned.length} Einträge wiederhergestellt.`);
+              showToast(tr(`${cleaned.length} Einträge wiederhergestellt.`, `Restored ${cleaned.length} entries.`));
             }}
           />
         )}
@@ -2447,7 +2481,7 @@ export function App() {
             onSwitchAccount={async (nextSess, cloudRes) => {
               await activateAuthenticatedSession(nextSess, cloudRes);
               showToast(
-                `Angemeldet als ${nextSess.displayName || formatShortToken(nextSess.token)} ✓`,
+                tr(`Angemeldet als ${nextSess.displayName || formatShortToken(nextSess.token)} ✓`, `Signed in as ${nextSess.displayName || formatShortToken(nextSess.token)} ✓`),
               );
             }}
             onRotateToken={handleRotateToken}
@@ -2484,7 +2518,7 @@ export function App() {
             onClose={() => setCustomAddOpen(false)}
             onAddCustom={(item, status: WatchStatus) => {
               upsertEntry(item, { watchStatus: status });
-              showToast(`„${item.title}“ hinzugefügt.`);
+              showToast(tr(`„${item.title}“ hinzugefügt.`, `Added “${item.title}”.`));
             }}
           />
         )}
@@ -2591,7 +2625,7 @@ export function App() {
                 setToast(null);
               }}
             >
-              <Undo2 size={13} /> Rückgängig
+              <Undo2 size={13} /> {tr('Rückgängig', 'Undo')}
             </button>
           )}
         </div>

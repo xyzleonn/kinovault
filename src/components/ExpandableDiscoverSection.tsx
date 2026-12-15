@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Loader2, Sparkles } from 'lucide-react';
 import type { DiscoverFeedEntry } from '../hooks/useDiscoverFeed';
+import { tr } from '../utils/i18n';
 
 interface ExpandableDiscoverSectionProps {
   id: string;
@@ -43,7 +44,7 @@ export function ExpandableDiscoverSection({
   gridColumns,
   loadMoreStep,
   focusedMode = false,
-  emptyMessage = 'Aktuell keine Titel in dieser Kategorie gefunden.',
+  emptyMessage = tr('Aktuell keine Titel in dieser Kategorie gefunden.', 'No titles found in this category right now.'),
   onExpand,
   onCollapse,
   onBackToOverview,
@@ -53,7 +54,7 @@ export function ExpandableDiscoverSection({
 }: ExpandableDiscoverSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const canExpandMore = totalAvailable > visibleEntries.length || hasMore;
-  const countLabel = hasMore ? `${visibleEntries.length} von ${Math.max(totalAvailable, visibleEntries.length)}+` : `${visibleEntries.length} / ${totalAvailable}`;
+  const countLabel = hasMore ? `${visibleEntries.length} ${tr('von', 'of')} ${Math.max(totalAvailable, visibleEntries.length)}+` : `${visibleEntries.length} / ${totalAvailable}`;
 
   const handleExit = () => {
     if (onBackToOverview) {
@@ -97,11 +98,11 @@ export function ExpandableDiscoverSection({
               >
                 {expanded ? (
                   <>
-                    Zurück <ChevronUp size={15} />
+                    {tr('Zurück', 'Back')} <ChevronUp size={15} />
                   </>
                 ) : (
                   <>
-                    Mehr entdecken <ArrowRight size={15} />
+                    {tr('Mehr entdecken', 'Discover more')} <ArrowRight size={15} />
                   </>
                 )}
               </button>
@@ -144,7 +145,7 @@ export function ExpandableDiscoverSection({
                 onClick={onExpand}
               >
                 <Sparkles size={14} />
-                Mehr entdecken
+                {tr('Mehr entdecken', 'Discover more')}
                 <ArrowRight size={15} />
               </button>
             </div>
@@ -166,11 +167,11 @@ export function ExpandableDiscoverSection({
                 >
                   {loadingMore ? (
                     <>
-                      <Loader2 size={15} className="spin-icon" /> Lade weitere Titel…
+                      <Loader2 size={15} className="spin-icon" /> {tr('Lade weitere Titel…', 'Loading more titles…')}
                     </>
                   ) : (
                     <>
-                      Weiter endlos laden (+{loadMoreStep}) <ChevronDown size={15} />
+                      {tr('Weiter endlos laden', 'Keep loading')} (+{loadMoreStep}) <ChevronDown size={15} />
                     </>
                   )}
                 </button>
@@ -179,7 +180,7 @@ export function ExpandableDiscoverSection({
                   className="btn btn--pill"
                   onClick={handleExit}
                 >
-                  <ArrowLeft size={15} /> Zurück zur Übersicht
+                  <ArrowLeft size={15} /> {tr('Zurück zur Übersicht', 'Back to overview')}
                 </button>
               </>
             ) : (
@@ -187,12 +188,12 @@ export function ExpandableDiscoverSection({
                 <span className="discover-footer-status">
                   {loadingMore ? (
                     <>
-                      <Loader2 size={14} className="spin-icon" /> Lade weitere Empfehlungen…
+                      <Loader2 size={14} className="spin-icon" /> {tr('Lade weitere Empfehlungen…', 'Loading more recommendations…')}
                     </>
                   ) : canExpandMore ? (
-                    `${visibleEntries.length} Titel geladen · Weiter scrollen für mehr`
+                    tr(`${visibleEntries.length} Titel geladen · Weiter scrollen für mehr`, `${visibleEntries.length} titles loaded · Scroll for more`)
                   ) : (
-                    `Alle ${visibleEntries.length} geladenen Titel angezeigt`
+                    tr(`Alle ${visibleEntries.length} geladenen Titel angezeigt`, `All ${visibleEntries.length} loaded titles shown`)
                   )}
                 </span>
                 <button
@@ -200,7 +201,7 @@ export function ExpandableDiscoverSection({
                   className="btn btn--sm btn--pill"
                   onClick={handleExit}
                 >
-                  <ArrowLeft size={14} /> Zurück zur Übersicht
+                  <ArrowLeft size={14} /> {tr('Zurück zur Übersicht', 'Back to overview')}
                 </button>
               </>
             )}

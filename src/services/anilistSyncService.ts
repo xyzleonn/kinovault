@@ -2,6 +2,7 @@ import type { StreamingProvider, SyncSummary, WatchlistEntry, WatchStatus } from
 import { dedupeWatchlistEntries, findMatchingEntry } from '../utils/dedupe';
 import { makeProvider, normalizeProviderName } from './streamingHelpers';
 import { stampIfChanged } from '../utils/libraryChanges';
+import { tr } from '../utils/i18n';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 
@@ -87,7 +88,7 @@ export async function syncAniListLive(
 ): Promise<{ entries: WatchlistEntry[]; summary: SyncSummary; resolvedUsername: string }> {
   const username = rawUsername.trim().replace(/^@/, '');
   if (!username) {
-    throw new Error('Bitte gib deinen AniList-Benutzernamen ein.');
+    throw new Error(tr('Bitte gib deinen AniList-Benutzernamen ein.', 'Please enter your AniList username.'));
   }
 
   const query = `
@@ -154,16 +155,16 @@ export async function syncAniListLive(
   };
 
   if (!res.ok || json.errors?.length) {
-    const errMsg = json.errors?.[0]?.message || `AniList antwortete mit Status ${res.status}.`;
+    const errMsg = json.errors?.[0]?.message || tr(`AniList antwortete mit Status ${res.status}.`, `AniList responded with status ${res.status}.`);
     if (/not found/i.test(errMsg) || res.status === 404) {
-      throw new Error(`AniList-Profil „${username}“ wurde nicht gefunden oder ist privat.`);
+      throw new Error(tr(`AniList-Profil „${username}“ wurde nicht gefunden oder ist privat.`, `AniList profile “${username}” was not found or is private.`));
     }
     throw new Error(errMsg);
   }
 
   const collection = json.data?.MediaListCollection;
   if (!collection) {
-    throw new Error(`Keine öffentliche Anime-Liste für „${username}“ gefunden.`);
+    throw new Error(tr(`Keine öffentliche Anime-Liste für „${username}“ gefunden.`, `No public anime list found for “${username}”.`));
   }
 
   const resolvedUsername = collection.user?.name || username;

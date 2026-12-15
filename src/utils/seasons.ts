@@ -1,4 +1,5 @@
 import type { AppSettings, ResolvedSeason, SeasonalThemeId } from '../types/media';
+import { tr } from './i18n';
 
 export interface SeasonMeta {
   id: Exclude<ResolvedSeason, 'none'>;
@@ -15,31 +16,31 @@ export const SEASON_META: Record<Exclude<ResolvedSeason, 'none'>, SeasonMeta> = 
     label: 'Winter / Cozy Cinema',
     shortLabel: 'Winter',
     emoji: '❄️',
-    tagline: 'Winter-Kinoabend mit eisigem Glow & Schneeflocken',
+    get tagline() { return tr('Winter-Kinoabend mit eisigem Glow & Schneeflocken', 'Winter movie night with an icy glow & snowflakes'); },
     particleSymbol: '❄',
   },
   spring: {
     id: 'spring',
-    label: 'Frühling / Sakura',
-    shortLabel: 'Frühling',
+    get label() { return tr('Frühling / Sakura', 'Spring / Sakura'); },
+    get shortLabel() { return tr('Frühling', 'Spring'); },
     emoji: '🌸',
-    tagline: 'Sanfte Kirschblüten-Akzente & frische Anime-Season',
+    get tagline() { return tr('Sanfte Kirschblüten-Akzente & frische Anime-Season', 'Soft cherry blossom accents & a fresh anime season'); },
     particleSymbol: '✿',
   },
   summer: {
     id: 'summer',
-    label: 'Sommer / Open-Air',
-    shortLabel: 'Sommer',
+    get label() { return tr('Sommer / Open-Air', 'Summer / Open-Air'); },
+    get shortLabel() { return tr('Sommer', 'Summer'); },
     emoji: '☀️',
-    tagline: 'Warmer Golden-Hour-Flair & Sommer-Blockbuster',
+    get tagline() { return tr('Warmer Golden-Hour-Flair & Sommer-Blockbuster', 'Warm golden-hour flair & summer blockbusters'); },
     particleSymbol: '✦',
   },
   autumn: {
     id: 'autumn',
-    label: 'Herbst / Cozy Amber',
-    shortLabel: 'Herbst',
+    get label() { return tr('Herbst / Cozy Amber', 'Autumn / Cozy Amber'); },
+    get shortLabel() { return tr('Herbst', 'Autumn'); },
     emoji: '🍁',
-    tagline: 'Warme Bernstein-Töne & gemütliche Serien-Abende',
+    get tagline() { return tr('Warme Bernstein-Töne & gemütliche Serien-Abende', 'Warm amber tones & cozy series nights'); },
     particleSymbol: '🍂',
   },
   halloween: {
@@ -47,19 +48,19 @@ export const SEASON_META: Record<Exclude<ResolvedSeason, 'none'>, SeasonMeta> = 
     label: 'Halloween / Spooky',
     shortLabel: 'Halloween',
     emoji: '🎃',
-    tagline: 'Neon-Kürbis & Grusel-Kino-Atmosphäre',
+    get tagline() { return tr('Neon-Kürbis & Grusel-Kino-Atmosphäre', 'Neon pumpkin & spooky cinema atmosphere'); },
     particleSymbol: '✦',
   },
 };
 
 export const SEASONAL_THEME_OPTIONS: { id: SeasonalThemeId; label: string }[] = [
-  { id: 'auto', label: 'Automatisch nach Jahreszeit' },
+  { id: 'auto', get label() { return tr('Automatisch nach Jahreszeit', 'Automatic by season'); } },
   { id: 'winter', label: '❄️ Winter / Cozy Cinema' },
-  { id: 'spring', label: '🌸 Frühling / Sakura' },
-  { id: 'summer', label: '☀️ Sommer / Open-Air' },
-  { id: 'autumn', label: '🍁 Herbst / Cozy Amber' },
+  { id: 'spring', get label() { return tr('🌸 Frühling / Sakura', '🌸 Spring / Sakura'); } },
+  { id: 'summer', get label() { return tr('☀️ Sommer / Open-Air', '☀️ Summer / Open-Air'); } },
+  { id: 'autumn', get label() { return tr('🍁 Herbst / Cozy Amber', '🍁 Autumn / Cozy Amber'); } },
   { id: 'halloween', label: '🎃 Halloween / Spooky' },
-  { id: 'off', label: 'Aus (Klassisch)' },
+  { id: 'off', get label() { return tr('Aus (Klassisch)', 'Off (classic)'); } },
 ];
 
 export function detectCalendarSeason(date = new Date()): Exclude<ResolvedSeason, 'none'> {

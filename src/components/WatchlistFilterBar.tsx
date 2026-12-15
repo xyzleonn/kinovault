@@ -18,7 +18,7 @@ import {
 import type { MediaType, RatingSource, WatchStatus } from '../types/media';
 import { AppSelect } from './AppSelect';
 import { SUBSCRIPTION_OPTIONS } from '../services/streamingHelpers';
-import { WATCH_STATUS_LABELS } from '../utils/formatters';
+import { getWatchStatusLabel } from '../utils/formatters';
 import { RATING_SOURCE_OPTIONS } from '../utils/ratingsHelper';
 import {
   countActiveDrawerFilters,
@@ -31,6 +31,7 @@ import {
   type SortKey,
   type WatchlistFilterState,
 } from '../utils/filterSort';
+import { getUiLanguage, tr } from '../utils/i18n';
 
 interface WatchlistFilterBarProps {
   state: WatchlistFilterState;
@@ -83,7 +84,7 @@ export function WatchlistFilterBar({
     const label = RATING_FILTER_OPTIONS.find((o) => o.id === state.ratingFilter)?.shortLabel ?? state.ratingFilter;
     activeBadges.push({
       key: 'rating',
-      label: `Bewertung: ${label}`,
+      label: `${tr('Bewertung', 'Rating')}: ${label}`,
       onClear: () => onChangeState({ ratingFilter: 'all' }),
     });
   }
@@ -105,32 +106,32 @@ export function WatchlistFilterBar({
   if (state.onlyMySubs) {
     activeBadges.push({
       key: 'subs',
-      label: 'In meinen Abos',
+      label: tr('In meinen Abos', 'On my services'),
       onClear: () => onChangeState({ onlyMySubs: false }),
     });
   }
   if (state.providerFilter !== 'all') {
     const name =
       state.providerFilter === 'kino'
-        ? 'Im Kino'
+        ? tr('Im Kino', 'In cinemas')
         : SUBSCRIPTION_OPTIONS.find((p) => p.id === state.providerFilter)?.name ?? state.providerFilter;
     activeBadges.push({
       key: 'provider',
-      label: `Anbieter: ${name}`,
+      label: `${tr('Anbieter', 'Provider')}: ${name}`,
       onClear: () => onChangeState({ providerFilter: 'all' }),
     });
   }
   if (state.onlyFavorites) {
     activeBadges.push({
       key: 'fav',
-      label: 'Nur Favoriten',
+      label: tr('Nur Favoriten', 'Favorites only'),
       onClear: () => onChangeState({ onlyFavorites: false }),
     });
   }
   if (state.onlyWithTrailer) {
     activeBadges.push({
       key: 'trailer',
-      label: 'Mit Trailer',
+      label: tr('Mit Trailer', 'With trailer'),
       onClear: () => onChangeState({ onlyWithTrailer: false }),
     });
   }
@@ -145,12 +146,12 @@ export function WatchlistFilterBar({
     <div className="filter-studio">
       {/* 1. Primary Command Bar */}
       <div className="command-bar">
-        <div className="segmented-control" role="group" aria-label="Kategorie wählen">
+        <div className="segmented-control" role="group" aria-label={tr('Kategorie wählen', 'Choose category')}>
           {(
             [
-              { id: 'all', label: 'Alle', count: totalCount },
-              { id: 'movie', label: 'Filme', count: typeCounts.movie },
-              { id: 'tv', label: 'Serien', count: typeCounts.tv },
+              { id: 'all', label: tr('Alle', 'All'), count: totalCount },
+              { id: 'movie', label: tr('Filme', 'Movies'), count: typeCounts.movie },
+              { id: 'tv', label: tr('Serien', 'Series'), count: typeCounts.tv },
               { id: 'anime', label: 'Anime', count: typeCounts.anime },
             ] as const
           ).map((tab) => (
@@ -172,17 +173,17 @@ export function WatchlistFilterBar({
           <input
             type="search"
             className="command-search__input"
-            placeholder="Titel, Genre, Regie oder Notiz…"
+            placeholder={tr('Titel, Genre, Regie oder Notiz…', 'Title, genre, director or note…')}
             value={state.query}
             onChange={(e) => onChangeState({ query: e.target.value })}
-            aria-label="In deiner Watchlist suchen"
+            aria-label={tr('In deiner Watchlist suchen', 'Search your watchlist')}
           />
           {state.query && (
             <button
               type="button"
               className="command-search__clear"
               onClick={() => onChangeState({ query: '' })}
-              aria-label="Suche leeren"
+              aria-label={tr('Suche leeren', 'Clear search')}
             >
               <X size={13} />
             </button>
@@ -191,10 +192,10 @@ export function WatchlistFilterBar({
 
         <div className="command-controls">
           {/* Glued Sort Field + Ascending/Descending Toggle */}
-          <div className="sort-combo" role="group" aria-label="Sortierung und Richtung">
+          <div className="sort-combo" role="group" aria-label={tr('Sortierung und Richtung', 'Sorting and direction')}>
             <AppSelect
               variant="plain"
-              ariaLabel="Sortierkriterium"
+              ariaLabel={tr('Sortierkriterium', 'Sort criterion')}
               value={state.sortBy}
               onChange={(v) => handleSortKeyChange(v as SortKey)}
               options={SORT_OPTIONS.map((opt) => ({ value: opt.id, label: `Sort: ${opt.label}` }))}
@@ -203,15 +204,15 @@ export function WatchlistFilterBar({
               type="button"
               className="sort-dir-btn"
               onClick={toggleSortDir}
-              aria-label={`Sortierrichtung umschalten (aktuell: ${state.sortDir === 'desc' ? 'Absteigend' : 'Aufsteigend'} – ${dirLabel})`}
-              title={`${state.sortDir === 'desc' ? 'Absteigend' : 'Aufsteigend'}: ${dirLabel} (Klicken zum Umkehren)`}
+              aria-label={`${tr('Sortierrichtung umschalten (aktuell', 'Toggle sort direction (current')}: ${state.sortDir === 'desc' ? tr('Absteigend', 'Descending') : tr('Aufsteigend', 'Ascending')} – ${dirLabel})`}
+              title={`${state.sortDir === 'desc' ? tr('Absteigend', 'Descending') : tr('Aufsteigend', 'Ascending')}: ${dirLabel} (${tr('Klicken zum Umkehren', 'click to reverse')})`}
             >
               {state.sortDir === 'desc' ? (
                 <ArrowDownWideNarrow size={15} />
               ) : (
                 <ArrowUpNarrowWide size={15} />
               )}
-              <span>{state.sortDir === 'desc' ? 'Abst.' : 'Aufst.'}</span>
+              <span>{state.sortDir === 'desc' ? tr('Abst.', 'Desc') : tr('Aufst.', 'Asc')}</span>
             </button>
           </div>
 
@@ -227,21 +228,21 @@ export function WatchlistFilterBar({
           </button>
 
           <button type="button" className="btn btn--primary" onClick={onOpenCustomAdd}>
-            <Plus size={15} /> Anlegen
+            <Plus size={15} /> {tr('Anlegen', 'Add')}
           </button>
         </div>
       </div>
 
       {/* 2. Slim Status & Rating Source Strip */}
       <div className="status-strip">
-        <div className="status-pills" role="group" aria-label="Nach Status filtern">
+        <div className="status-pills" role="group" aria-label={tr('Nach Status filtern', 'Filter by status')}>
           <button
             type="button"
             className="status-pill"
             aria-pressed={state.statusFilter === 'all'}
             onClick={() => onChangeState({ statusFilter: 'all' })}
           >
-            Alle Status
+            {tr('Alle Status', 'All statuses')}
           </button>
           {(['watchlist', 'watching', 'watched', 'on_hold', 'dropped'] as WatchStatus[]).map((st) => (
             <button
@@ -251,17 +252,17 @@ export function WatchlistFilterBar({
               aria-pressed={state.statusFilter === st}
               onClick={() => onChangeState({ statusFilter: st })}
             >
-              <span>{WATCH_STATUS_LABELS[st]}</span>
+              <span>{getWatchStatusLabel(st, getUiLanguage())}</span>
               <span className="status-pill__count">{statusCounts[st]}</span>
             </button>
           ))}
         </div>
 
-        <div className="source-select-wrap" title="Welche Bewertungsquelle auf Karten und beim Sortieren genutzt wird">
+        <div className="source-select-wrap" title={tr('Welche Bewertungsquelle auf Karten und beim Sortieren genutzt wird', 'Which rating source is used on cards and for sorting')}>
           <Star size={13} color="var(--gold)" />
           <AppSelect
             variant="plain"
-            ariaLabel="Bewertungsquelle auf Karten auswählen"
+            ariaLabel={tr('Bewertungsquelle auf Karten auswählen', 'Choose rating source shown on cards')}
             value={preferredRatingSource}
             onChange={(v) => onChangeRatingSource(v as RatingSource)}
             options={RATING_SOURCE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
@@ -276,7 +277,7 @@ export function WatchlistFilterBar({
             {/* Section 1: Rating Filter */}
             <div className="filter-section">
               <div className="filter-section__title">
-                <Star size={14} color="var(--gold)" /> Mindestbewertung
+                <Star size={14} color="var(--gold)" /> {tr('Mindestbewertung', 'Minimum rating')}
               </div>
               <div className="filter-pills">
                 {RATING_FILTER_OPTIONS.map((opt) => (
@@ -296,7 +297,7 @@ export function WatchlistFilterBar({
             {/* Section 2: Release & Era */}
             <div className="filter-section">
               <div className="filter-section__title">
-                <Calendar size={14} color="var(--accent)" /> Release &amp; Zeitraum
+                <Calendar size={14} color="var(--accent)" /> {tr('Release & Zeitraum', 'Release & period')}
               </div>
               <div className="filter-pills">
                 {RELEASE_FILTER_OPTIONS.map((opt) => (
@@ -316,7 +317,7 @@ export function WatchlistFilterBar({
             {/* Section 3: Streaming & Subscriptions */}
             <div className="filter-section">
               <div className="filter-section__title">
-                <Film size={14} color="var(--tv-color)" /> Streaming &amp; Abos
+                <Film size={14} color="var(--tv-color)" /> {tr('Streaming & Abos', 'Streaming & subscriptions')}
               </div>
               <div className="filter-pills">
                 <button
@@ -325,7 +326,7 @@ export function WatchlistFilterBar({
                   aria-pressed={state.onlyMySubs}
                   onClick={() => onChangeState({ onlyMySubs: !state.onlyMySubs })}
                 >
-                  <Sparkles size={13} /> In meinen Abos
+                  <Sparkles size={13} /> {tr('In meinen Abos', 'On my services')}
                 </button>
                 <button
                   type="button"
@@ -333,7 +334,7 @@ export function WatchlistFilterBar({
                   aria-pressed={state.providerFilter === 'all'}
                   onClick={() => onChangeState({ providerFilter: 'all' })}
                 >
-                  Alle Anbieter
+                  {tr('Alle Anbieter', 'All providers')}
                 </button>
                 {SUBSCRIPTION_OPTIONS.slice(0, 7).map((p) => (
                   <button
@@ -361,7 +362,7 @@ export function WatchlistFilterBar({
                     })
                   }
                 >
-                  Im Kino
+                  {tr('Im Kino', 'In cinemas')}
                 </button>
               </div>
             </div>
@@ -378,7 +379,7 @@ export function WatchlistFilterBar({
                   aria-pressed={state.onlyFavorites}
                   onClick={() => onChangeState({ onlyFavorites: !state.onlyFavorites })}
                 >
-                  <Heart size={13} fill={state.onlyFavorites ? 'currentColor' : 'none'} /> Favoriten
+                  <Heart size={13} fill={state.onlyFavorites ? 'currentColor' : 'none'} /> {tr('Favoriten', 'Favorites')}
                 </button>
                 <button
                   type="button"
@@ -386,7 +387,7 @@ export function WatchlistFilterBar({
                   aria-pressed={state.onlyWithTrailer}
                   onClick={() => onChangeState({ onlyWithTrailer: !state.onlyWithTrailer })}
                 >
-                  <Play size={12} fill={state.onlyWithTrailer ? 'currentColor' : 'none'} /> Mit Trailer
+                  <Play size={12} fill={state.onlyWithTrailer ? 'currentColor' : 'none'} /> {tr('Mit Trailer', 'With trailer')}
                 </button>
                 {availableGenres.slice(0, 10).map((g) => (
                   <button
@@ -413,7 +414,7 @@ export function WatchlistFilterBar({
       {(hasAnyFilter || filteredCount !== totalCount) && (
         <div className="active-filters-bar">
           <span className="results-counter">
-            Zeige <strong>{filteredCount}</strong> von {totalCount} Titeln ·{' '}
+            {tr('Zeige', 'Showing')} <strong>{filteredCount}</strong> {tr('von', 'of')} {totalCount} {tr('Titeln', 'titles')} ·{' '}
             <span style={{ color: 'var(--text-muted)' }}>
               {currentSortMeta.label} ({dirLabel})
             </span>
@@ -426,7 +427,7 @@ export function WatchlistFilterBar({
                 type="button"
                 className="active-filter-chip"
                 onClick={badge.onClear}
-                title="Filter entfernen"
+                title={tr('Filter entfernen', 'Remove filter')}
               >
                 {badge.label}
                 <X size={12} />
@@ -445,7 +446,7 @@ export function WatchlistFilterBar({
                   });
                 }}
               >
-                <RotateCcw size={13} /> Zurücksetzen
+                <RotateCcw size={13} /> {tr('Zurücksetzen', 'Reset')}
               </button>
             )}
           </div>

@@ -6,7 +6,7 @@ import { useDialogModal } from '../hooks/useDialogModal';
 import { importLetterboxdExportFile, syncLetterboxdLive } from '../services/letterboxdService';
 import { syncAniListLive } from '../services/anilistSyncService';
 import { formatGermanDate } from '../utils/formatters';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 
 interface LetterboxdModalProps {
   isOpen: boolean;
@@ -57,7 +57,7 @@ export function LetterboxdModal({
       onSyncComplete(nextEntries, summary);
       setLastSummary(summary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sync fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : tr('Sync fehlgeschlagen.', 'Sync failed.'));
     } finally {
       setSyncing(false);
     }
@@ -82,7 +82,7 @@ export function LetterboxdModal({
       onSyncComplete(nextEntries, summary);
       setLastSummary(summary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AniList-Sync fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : tr('AniList-Sync fehlgeschlagen.', 'AniList sync failed.'));
     } finally {
       setSyncing(false);
     }
@@ -100,7 +100,7 @@ export function LetterboxdModal({
       onSyncComplete(nextEntries, summary);
       setLastSummary(summary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Datei-Import fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : tr('Datei-Import fehlgeschlagen.', 'File import failed.'));
     } finally {
       setSyncing(false);
     }
@@ -174,11 +174,9 @@ export function LetterboxdModal({
         {activeTab === 'letterboxd' ? (
           <>
             <div className="panel-box">
-              <h2>1. Live-Sync über Benutzername</h2>
+              <h2>{tr('1. Live-Sync über Benutzername', '1. Live sync by username')}</h2>
               <p style={{ margin: '0 0 0.85rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                Verbindet dein öffentliches Letterboxd-Profil über unseren lokalen Proxy: lädt automatisch
-                deine zuletzt gesehenen Filme, Bewertungen, Reviews (inkl. TMDB-IDs) und deine öffentliche
-                Watchlist.
+                {tr('Verbindet dein öffentliches Letterboxd-Profil über unseren lokalen Proxy: lädt automatisch deine zuletzt gesehenen Filme, Bewertungen, Reviews (inkl. TMDB-IDs) und deine öffentliche Watchlist.', 'Connects your public Letterboxd profile through our local proxy: automatically loads your recently watched movies, ratings, reviews (incl. TMDB IDs) and your public watchlist.')}
               </p>
 
               <form onSubmit={handleLiveSync} className="form-grid">
@@ -187,15 +185,15 @@ export function LetterboxdModal({
                     type="text"
                     className="input"
                     style={{ flex: 1 }}
-                    placeholder="z. B. dave oder dein Letterboxd-Username"
+                    placeholder={tr('z. B. dave oder dein Letterboxd-Username', 'e.g. dave or your Letterboxd username')}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    aria-label="Letterboxd-Benutzername"
+                    aria-label={tr('Letterboxd-Benutzername', 'Letterboxd username')}
                     autoFocus
                   />
                   <button type="submit" className="btn btn--primary" disabled={syncing || !username.trim()}>
                     <RefreshCw size={15} className={syncing ? 'spin' : ''} />
-                    {syncing ? 'Synce…' : 'Jetzt syncen'}
+                    {syncing ? tr('Synce…', 'Syncing…') : tr('Jetzt syncen', 'Sync now')}
                   </button>
                 </div>
 
@@ -203,34 +201,35 @@ export function LetterboxdModal({
                   <AppCheckbox
                     checked={settings.letterboxdAutoSync}
                     onChange={(v) => onUpdateSettings({ letterboxdAutoSync: v })}
-                    ariaLabel="Beim App-Start automatisch neu synchronisieren"
+                    ariaLabel={tr('Beim App-Start automatisch neu synchronisieren', 'Sync again automatically on app start')}
                   />
-                  Beim App-Start automatisch neu synchronisieren
+                  {tr('Beim App-Start automatisch neu synchronisieren', 'Sync again automatically on app start')}
                 </label>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.83rem' }}>
                   <AppCheckbox
                     checked={settings.letterboxdImportReviews}
                     onChange={(v) => onUpdateSettings({ letterboxdImportReviews: v })}
-                    ariaLabel="Letterboxd-Reviews als persönliche Notizen mitimportieren"
+                    ariaLabel={tr('Letterboxd-Reviews als persönliche Notizen mitimportieren', 'Also import Letterboxd reviews as personal notes')}
                   />
-                  Letterboxd-Reviews als persönliche Notizen mitimportieren
+                  {tr('Letterboxd-Reviews als persönliche Notizen mitimportieren', 'Also import Letterboxd reviews as personal notes')}
                 </label>
               </form>
 
               {settings.letterboxdLastSync && (
                 <p style={{ margin: '0.65rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Letzter Sync: {formatGermanDate(settings.letterboxdLastSync)}
+                  {tr('Letzter Sync:', 'Last sync:')}{' '}
+                  {formatGermanDate(settings.letterboxdLastSync)}
                   {settings.letterboxdUsername ? ` (@${settings.letterboxdUsername})` : ''}
                 </p>
               )}
             </div>
 
             <div className="panel-box">
-              <h2>2. Komplette Historie per ZIP / CSV importieren</h2>
+              <h2>{tr('2. Komplette Historie per ZIP / CSV importieren', '2. Import your full history via ZIP / CSV')}</h2>
               <p style={{ margin: '0 0 0.85rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                Für <strong>alle</strong> jemals gesehenen Filme, Bewertungen und deine komplette Watchlist:
-                Exportiere dein Archiv auf{' '}
+                {tr('Für', 'For')} <strong>{tr('alle', 'all')}</strong>{' '}
+                {tr('jemals gesehenen Filme, Bewertungen und deine komplette Watchlist: Exportiere dein Archiv auf', 'movies you have ever watched, your ratings and your complete watchlist: export your archive at')}{' '}
                 <a
                   href="https://letterboxd.com/settings/data/"
                   target="_blank"
@@ -239,7 +238,7 @@ export function LetterboxdModal({
                 >
                   letterboxd.com/settings/data <ExternalLink size={12} style={{ display: 'inline' }} />
                 </a>{' '}
-                und ziehe die <code>.zip</code>-Datei (oder einzelne <code>.csv</code>-Dateien) hier hinein.
+                {tr('und ziehe die', 'and drag the')} <code>.zip</code>{tr('-Datei (oder einzelne', ' file (or individual')} <code>.csv</code>{tr('-Dateien) hier hinein.', ' files) in here.')}
               </p>
 
               <div
@@ -258,10 +257,10 @@ export function LetterboxdModal({
               >
                 <Upload size={24} style={{ color: 'var(--accent)', marginBottom: '0.4rem' }} />
                 <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                  Letterboxd .zip oder .csv hier ablegen
+                  {tr('Letterboxd .zip oder .csv hier ablegen', 'Drop Letterboxd .zip or .csv here')}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
-                  Unterstützt watchlist.csv, watched.csv, ratings.csv, diary.csv &amp; reviews.csv
+                  {tr('Unterstützt watchlist.csv, watched.csv, ratings.csv, diary.csv & reviews.csv', 'Supports watchlist.csv, watched.csv, ratings.csv, diary.csv & reviews.csv')}
                 </div>
                 <input
                   ref={fileInputRef}
@@ -280,18 +279,16 @@ export function LetterboxdModal({
                   disabled={syncing}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  Datei auswählen
+                  {tr('Datei auswählen', 'Choose file')}
                 </button>
               </div>
             </div>
           </>
         ) : (
           <div className="panel-box">
-            <h2>AniList Anime-Sync (ohne API-Key)</h2>
+            <h2>{tr('AniList Anime-Sync (ohne API-Key)', 'AniList anime sync (no API key)')}</h2>
             <p style={{ margin: '0 0 0.85rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-              Lädt deine gesamte öffentliche AniList-Anime-Bibliothek inkl. Status (Watching, Completed,
-              Planning, Paused, Dropped), exaktem Episoden-Fortschritt, Bewertungen, Studios und
-              Trailer-Infos direkt über die offizielle AniList-API.
+              {tr('Lädt deine gesamte öffentliche AniList-Anime-Bibliothek inkl. Status (Watching, Completed, Planning, Paused, Dropped), exaktem Episoden-Fortschritt, Bewertungen, Studios und Trailer-Infos direkt über die offizielle AniList-API.', 'Loads your entire public AniList anime library incl. status (Watching, Completed, Planning, Paused, Dropped), exact episode progress, ratings, studios and trailer info directly via the official AniList API.')}
             </p>
 
             <form onSubmit={handleAniListSync} className="form-grid">
@@ -300,10 +297,10 @@ export function LetterboxdModal({
                   type="text"
                   className="input"
                   style={{ flex: 1 }}
-                  placeholder="Dein AniList-Benutzername"
+                  placeholder={tr('Dein AniList-Benutzername', 'Your AniList username')}
                   value={anilistUser}
                   onChange={(e) => setAnilistUser(e.target.value)}
-                  aria-label="AniList-Benutzername"
+                  aria-label={tr('AniList-Benutzername', 'AniList username')}
                   autoFocus
                 />
                 <button
@@ -312,7 +309,7 @@ export function LetterboxdModal({
                   disabled={syncing || !anilistUser.trim()}
                 >
                   <RefreshCw size={15} className={syncing ? 'spin' : ''} />
-                  {syncing ? 'Synce…' : 'Jetzt syncen'}
+                  {syncing ? tr('Synce…', 'Syncing…') : tr('Jetzt syncen', 'Sync now')}
                 </button>
               </div>
 
@@ -320,15 +317,16 @@ export function LetterboxdModal({
                 <AppCheckbox
                   checked={settings.anilistAutoSync}
                   onChange={(v) => onUpdateSettings({ anilistAutoSync: v })}
-                  ariaLabel="AniList beim App-Start automatisch neu synchronisieren"
+                  ariaLabel={tr('AniList beim App-Start automatisch neu synchronisieren', 'Sync AniList again automatically on app start')}
                 />
-                AniList beim App-Start automatisch neu synchronisieren
+                {tr('AniList beim App-Start automatisch neu synchronisieren', 'Sync AniList again automatically on app start')}
               </label>
             </form>
 
             {settings.anilistLastSync && (
               <p style={{ margin: '0.65rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Letzter AniList-Sync: {formatGermanDate(settings.anilistLastSync)}
+                {tr('Letzter AniList-Sync:', 'Last AniList sync:')}{' '}
+                {formatGermanDate(settings.anilistLastSync)}
                 {settings.anilistUsername ? ` (${settings.anilistUsername})` : ''}
               </p>
             )}
@@ -341,16 +339,15 @@ export function LetterboxdModal({
           <div className="alert alert--success">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700 }}>
               <CheckCircle2 size={17} style={{ color: 'var(--accent)' }} />
-              Sync erfolgreich ({lastSummary.sourceLabel})
+              {tr('Sync erfolgreich', 'Sync successful')} ({lastSummary.sourceLabel})
             </div>
             <div style={{ marginTop: '0.35rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              <strong>{lastSummary.added}</strong> neu hinzugefügt ·{' '}
-              <strong>{lastSummary.updated}</strong> aktualisiert ({lastSummary.watchedCount} gesehen,{' '}
+              <strong>{lastSummary.added}</strong> {tr('neu hinzugefügt', 'added')} ·{' '}
+              <strong>{lastSummary.updated}</strong> {tr('aktualisiert', 'updated')} ({lastSummary.watchedCount} {tr('gesehen', 'watched')},{' '}
               {lastSummary.watchlistCount} Watchlist).
               {lastSummary.privateWatchlist && (
                 <div style={{ marginTop: '0.35rem', color: 'var(--gold)' }}>
-                  Hinweis: Deine Letterboxd-Watchlist ist auf privat gestellt – nutze dafür den ZIP-Import
-                  oben.
+                  {tr('Hinweis: Deine Letterboxd-Watchlist ist auf privat gestellt – nutze dafür den ZIP-Import oben.', 'Note: your Letterboxd watchlist is set to private – use the ZIP import above for it.')}
                 </div>
               )}
             </div>

@@ -4,6 +4,7 @@ import {
   normalizeUserToken,
 } from './cloudSyncService';
 import { setActiveStorageUserId } from './storage';
+import { tr } from '../utils/i18n';
 
 export interface UserSession {
   token: string;
@@ -211,21 +212,24 @@ export function downloadRecoveryTokenFile(session: UserSession): void {
   const loginUrl = `${normalizeCloudUrl(session.cloudUrl)}/#login=${encodeURIComponent(session.token)}`;
   const lines = [
     '====================================================',
-    '  KinoVault — Persönliches User-Token (Recovery-Key)',
+    tr('  KinoVault — Persönliches User-Token (Recovery-Key)', '  KinoVault — Personal user token (recovery key)'),
     '====================================================',
     '',
     `User-Token:   ${session.token}`,
     `User-ID:      ${session.userId}`,
-    ...(session.displayName ? [`Anzeigename:  ${session.displayName}`] : []),
-    `Erstellt am:  ${new Date(session.createdAt).toLocaleString('de-DE')}`,
-    `Direkt-Login: ${loginUrl}`,
+    ...(session.displayName ? [tr(`Anzeigename:  ${session.displayName}`, `Display name: ${session.displayName}`)] : []),
+    tr(
+      `Erstellt am:  ${new Date(session.createdAt).toLocaleString('de-DE')}`,
+      `Created:      ${new Date(session.createdAt).toLocaleString('en-GB')}`,
+    ),
+    tr(`Direkt-Login: ${loginUrl}`, `Direct login: ${loginUrl}`),
     '',
-    'WICHTIG:',
-    '- KinoVault nutzt keine E-Mail-Adresse und kein Passwort.',
-    '- Dieses Token ist der einzige Schlüssel zu deiner Watchlist,',
-    '  deinen Bewertungen, Listen und Einstellungen in der Cloud.',
-    '- Bewahre diese Datei sicher auf (z. B. im Passwort-Manager).',
-    '- Teile dein Token niemals öffentlich mit anderen Personen.',
+    tr('WICHTIG:', 'IMPORTANT:'),
+    tr('- KinoVault nutzt keine E-Mail-Adresse und kein Passwort.', '- KinoVault uses no email address and no password.'),
+    tr('- Dieses Token ist der einzige Schlüssel zu deiner Watchlist,', '- This token is the only key to your watchlist,'),
+    tr('  deinen Bewertungen, Listen und Einstellungen in der Cloud.', '  ratings, lists and settings in the cloud.'),
+    tr('- Bewahre diese Datei sicher auf (z. B. im Passwort-Manager).', '- Keep this file safe (e.g. in a password manager).'),
+    tr('- Teile dein Token niemals öffentlich mit anderen Personen.', '- Never share your token publicly with other people.'),
     '',
   ];
 

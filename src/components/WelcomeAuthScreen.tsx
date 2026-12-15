@@ -98,13 +98,17 @@ export function WelcomeAuthScreen({
           registrationWarning = null;
           break;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Verbindungsfehler';
+          const msg = err instanceof Error ? err.message : tx(lang, 'Verbindungsfehler', 'Connection error');
           if (msg.includes('bereits vergeben') && attempt === 0) {
             token = generateSyncCode();
             userId = await computeUserId(token);
             continue;
           }
-          registrationWarning = `Cloud-Registrierung fehlgeschlagen (${msg}). Dein Token funktioniert lokal und wird beim nächsten Sync in der Cloud gespeichert.`;
+          registrationWarning = tx(
+            lang,
+            `Cloud-Registrierung fehlgeschlagen (${msg}). Dein Token funktioniert lokal und wird beim nächsten Sync in der Cloud gespeichert.`,
+            `Cloud registration failed (${msg}). Your token works locally and will be saved to the cloud on the next sync.`,
+          );
           break;
         }
       }
@@ -119,7 +123,7 @@ export function WelcomeAuthScreen({
       setCloudWarning(registrationWarning);
       setCreatedSession(session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Account konnte nicht erstellt werden.');
+      setError(err instanceof Error ? err.message : tx(lang, 'Account konnte nicht erstellt werden.', 'The account could not be created.'));
     } finally {
       setBusy(false);
     }
@@ -137,8 +141,10 @@ export function WelcomeAuthScreen({
       }
       setCloudWarning(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Verbindungsfehler';
-      setCloudWarning(`Cloud-Registrierung fehlgeschlagen (${msg}).`);
+      const msg = err instanceof Error ? err.message : tx(lang, 'Verbindungsfehler', 'Connection error');
+      setCloudWarning(
+        tx(lang, `Cloud-Registrierung fehlgeschlagen (${msg}).`, `Cloud registration failed (${msg}).`),
+      );
     } finally {
       setRetryingCloud(false);
     }
@@ -150,7 +156,7 @@ export function WelcomeAuthScreen({
 
     const normalized = normalizeUserToken(tokenInput);
     if (!isValidUserToken(normalized)) {
-      setError('Bitte gib ein gültiges User-Token ein (z. B. KV-XXXX-XXXX-XXXX-XXXX).');
+      setError(tx(lang, 'Bitte gib ein gültiges User-Token ein (z. B. KV-XXXX-XXXX-XXXX-XXXX).', 'Please enter a valid user token (e.g. KV-XXXX-XXXX-XXXX-XXXX).'));
       return;
     }
 
@@ -160,7 +166,7 @@ export function WelcomeAuthScreen({
       const result = await fetchCloudAccount(cloudUrl, normalized);
       if (!result.exists) {
         setError(
-          'Kein Account mit diesem Token gefunden. Prüfe die Schreibweise oder erstelle einen neuen Account.',
+          tx(lang, 'Kein Account mit diesem Token gefunden. Prüfe die Schreibweise oder erstelle einen neuen Account.', 'No account found for this token. Check the spelling or create a new account.'),
         );
         return;
       }
@@ -178,7 +184,7 @@ export function WelcomeAuthScreen({
       setError(
         err instanceof Error
           ? err.message
-          : 'Anmeldung fehlgeschlagen. Prüfe deine Internetverbindung.',
+          : tx(lang, 'Anmeldung fehlgeschlagen. Prüfe deine Internetverbindung.', 'Sign-in failed. Check your internet connection.'),
       );
     } finally {
       setBusy(false);
@@ -196,18 +202,22 @@ export function WelcomeAuthScreen({
               <span className="brand-dot brand-dot--blue" />
             </span>
             <div>
-              <h1 className="auth-welcome-title">Dein KinoVault-Token</h1>
+              <h1 className="auth-welcome-title">{tx(lang, 'Dein KinoVault-Token', 'Your KinoVault token')}</h1>
               <p className="auth-welcome-sub">
                 {createdSession.displayName
-                  ? `Willkommen, ${createdSession.displayName}! `
+                  ? tx(
+                      lang,
+                      `Willkommen, ${createdSession.displayName}! `,
+                      `Welcome, ${createdSession.displayName}! `,
+                    )
                   : ''}
-                Sichere jetzt deinen persönlichen Zugangsschlüssel.
+                {tx(lang, 'Sichere jetzt deinen persönlichen Zugangsschlüssel.', 'Save your personal access key now.')}
               </p>
             </div>
           </div>
 
           <div className="auth-token-box">
-            <div className="auth-token-label">Dein persönliches User-Token</div>
+            <div className="auth-token-label">{tx(lang, 'Dein persönliches User-Token', 'Your personal user token')}</div>
             <code className="auth-token-value">{createdSession.token}</code>
             <div className="auth-token-actions">
               <button
@@ -220,7 +230,7 @@ export function WelcomeAuthScreen({
                 }}
               >
                 {copiedToken ? <Check size={14} /> : <Copy size={14} />}
-                {copiedToken ? 'Kopiert ✓' : 'Token kopieren'}
+                {copiedToken ? tx(lang, 'Kopiert ✓', 'Copied ✓') : tx(lang, 'Token kopieren', 'Copy token')}
               </button>
               <button
                 type="button"
@@ -231,7 +241,7 @@ export function WelcomeAuthScreen({
                 }}
               >
                 {downloadedFile ? <Check size={14} /> : <Download size={14} />}
-                {downloadedFile ? 'Gespeichert ✓' : 'Recovery-Datei (.txt)'}
+                {downloadedFile ? tx(lang, 'Gespeichert ✓', 'Saved ✓') : tx(lang, 'Recovery-Datei (.txt)', 'Recovery file (.txt)')}
               </button>
             </div>
           </div>
@@ -239,9 +249,8 @@ export function WelcomeAuthScreen({
           <div className="auth-warning-note">
             <ShieldAlert size={16} />
             <span>
-              KinoVault speichert <strong>keine E-Mail-Adresse</strong> und{' '}
-              <strong>kein Passwort</strong>. Dieses Token ist der einzige Schlüssel zu deinen
-              Daten auf anderen Geräten.
+              {tx(lang, 'KinoVault speichert', 'KinoVault stores')} <strong>{tx(lang, 'keine E-Mail-Adresse', 'no email address')}</strong> {tx(lang, 'und', 'and')}{' '}
+              <strong>{tx(lang, 'kein Passwort', 'no password')}</strong>. {tx(lang, 'Dieses Token ist der einzige Schlüssel zu deinen Daten auf anderen Geräten.', 'This token is the only key to your data on other devices.')}
             </span>
           </div>
 
@@ -255,7 +264,7 @@ export function WelcomeAuthScreen({
                 onClick={() => void handleRetryCloudRegistration()}
                 style={{ alignSelf: 'flex-start' }}
               >
-                {retryingCloud ? 'Registriere…' : 'Jetzt in Cloud registrieren'}
+                {retryingCloud ? tx(lang, 'Registriere…', 'Registering…') : tx(lang, 'Jetzt in Cloud registrieren', 'Register in the cloud now')}
               </button>
             </div>
           )}
@@ -265,7 +274,7 @@ export function WelcomeAuthScreen({
             className="btn btn--primary auth-submit-btn"
             onClick={() => void onAuthenticated(createdSession, undefined, true)}
           >
-            Ich habe mein Token gesichert — App öffnen <ArrowRight size={16} />
+            {tx(lang, 'Ich habe mein Token gesichert — App öffnen', 'I have saved my token — open app')} <ArrowRight size={16} />
           </button>
         </div>
       </div>
@@ -334,32 +343,31 @@ export function WelcomeAuthScreen({
         {mode === 'create' ? (
           <form className="auth-form" onSubmit={(e) => void handleCreateAccount(e)}>
             <label className="auth-field">
-              <span>Anzeigename (optional)</span>
+              <span>{tx(lang, 'Anzeigename (optional)', 'Display name (optional)')}</span>
               <input
                 type="text"
                 className="input"
                 maxLength={32}
-                placeholder="z. B. Leon"
+                placeholder={tx(lang, 'z. B. Leon', 'e.g. Leon')}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 autoFocus
               />
             </label>
             <p className="auth-hint">
-              Kein Passwort, keine E-Mail. KinoVault erstellt ein eindeutiges{' '}
-              <code>KV-XXXX-…</code>-Token, mit dem deine Watchlist auf Browser, iPhone, Android,
-              macOS &amp; Windows synchron bleibt.
+              {tx(lang, 'Kein Passwort, keine E-Mail. KinoVault erstellt ein eindeutiges', 'No password, no email. KinoVault creates a unique')}{' '}
+              <code>KV-XXXX-…</code>{tx(lang, '-Token, mit dem deine Watchlist auf Browser, iPhone, Android, macOS & Windows synchron bleibt.', ' token that keeps your watchlist in sync across browser, iPhone, Android, macOS & Windows.')}
             </p>
             {error && <div className="auth-error">{error}</div>}
             <button type="submit" className="btn btn--primary auth-submit-btn" disabled={busy}>
               <Sparkles size={16} />
-              {busy ? 'Token wird erstellt…' : 'Unique User-Token generieren & starten'}
+              {busy ? tx(lang, 'Token wird erstellt…', 'Creating token…') : tx(lang, 'Unique User-Token generieren & starten', 'Generate unique user token & start')}
             </button>
           </form>
         ) : (
           <form className="auth-form" onSubmit={(e) => void handleLoginWithToken(e)}>
             <label className="auth-field">
-              <span>Dein User-Token</span>
+              <span>{tx(lang, 'Dein User-Token', 'Your user token')}</span>
               <div className="auth-input-icon-wrap">
                 <KeyRound size={15} className="auth-input-icon" />
                 <input
@@ -376,8 +384,7 @@ export function WelcomeAuthScreen({
               </div>
             </label>
             <p className="auth-hint">
-              Alle deine gespeicherten Filme, Serien, Anime, Bewertungen und Listen werden sofort
-              aus der Cloud geladen.
+              {tx(lang, 'Alle deine gespeicherten Filme, Serien, Anime, Bewertungen und Listen werden sofort aus der Cloud geladen.', 'All your saved movies, series, anime, ratings and lists are loaded from the cloud right away.')}
             </p>
             {error && <div className="auth-error">{error}</div>}
             <button
@@ -386,7 +393,7 @@ export function WelcomeAuthScreen({
               disabled={busy || !tokenInput.trim()}
             >
               <LogIn size={16} />
-              {busy ? 'Account wird geprüft…' : 'Mit Token anmelden'}
+              {busy ? tx(lang, 'Account wird geprüft…', 'Checking account…') : tx(lang, 'Mit Token anmelden', 'Sign in with token')}
             </button>
           </form>
         )}

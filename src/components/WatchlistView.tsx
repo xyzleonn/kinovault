@@ -13,7 +13,7 @@ import { useDiscoverColumns } from '../hooks/useDiscoverFeed';
 import { MediaCard } from './MediaCard';
 import { WatchlistFilterBar } from './WatchlistFilterBar';
 import { CustomListsStrip, TopFourShowcase } from './ListsPanel';
-import { tx } from '../utils/i18n';
+import { tr, tx } from '../utils/i18n';
 import {
   applyWatchlistFiltersAndSort,
   DEFAULT_FILTER_STATE,
@@ -261,7 +261,7 @@ export function WatchlistView({
       {enrichingCount > 0 && (
         <div className="enriching-pill">
           <Loader2 size={14} className="spin" color="var(--accent)" />
-          <span>Lade fehlende Letterboxd-Poster &amp; Infos automatisch… ({enrichingCount} offen)</span>
+          <span>{tr('Lade fehlende Letterboxd-Poster & Infos automatisch…', 'Loading missing Letterboxd posters & info automatically…')} ({enrichingCount} {tr('offen', 'left')})</span>
         </div>
       )}
 
@@ -297,23 +297,23 @@ export function WatchlistView({
         </>
       ) : (
         <div className="empty-state">
-          <h3>{entries.length === 0 ? 'Deine Bibliothek ist noch leer' : 'Keine Einträge für diesen Filter'}</h3>
+          <h3>{entries.length === 0 ? tr('Deine Bibliothek ist noch leer', 'Your library is still empty') : tr('Keine Einträge für diesen Filter', 'No entries for this filter')}</h3>
           <p>
             {entries.length === 0
-              ? 'Verbinde deinen Letterboxd-Account (Live-Sync oder ZIP-Import) oder suche nach Filmen, Serien und Anime.'
-              : 'Passe deine Filter an, synchronisiere deinen Letterboxd-Account oder suche nach neuen Filmen, Serien und Anime.'}
+              ? tr('Verbinde deinen Letterboxd-Account (Live-Sync oder ZIP-Import) oder suche nach Filmen, Serien und Anime.', 'Connect your Letterboxd account (live sync or ZIP import) or search for movies, series and anime.')
+              : tr('Passe deine Filter an, synchronisiere deinen Letterboxd-Account oder suche nach neuen Filmen, Serien und Anime.', 'Adjust your filters, sync your Letterboxd account or search for new movies, series and anime.')}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             {entries.length > 0 && (
               <button type="button" className="btn" onClick={resetAllFilters}>
-                Filter zurücksetzen
+                {tr('Filter zurücksetzen', 'Reset filters')}
               </button>
             )}
             <button type="button" className="btn btn--primary" onClick={onOpenLetterboxd}>
-              Letterboxd syncen
+              {tr('Letterboxd syncen', 'Sync Letterboxd')}
             </button>
             <button type="button" className="btn" onClick={onGoSearch}>
-              Titel suchen
+              {tr('Titel suchen', 'Search titles')}
             </button>
           </div>
         </div>

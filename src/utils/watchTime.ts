@@ -1,4 +1,5 @@
 import type { MediaItem, MediaType, WatchlistEntry } from '../types/media';
+import { tr } from './i18n';
 
 export type EpisodeNumberingMode = 'auto' | 'per_season' | 'absolute';
 
@@ -13,10 +14,10 @@ export interface BingePaceOption {
 }
 
 export const BINGE_PACE_OPTIONS: BingePaceOption[] = [
-  { id: '1h', label: '1 Std. / Tag', shortLabel: '1 Std./Tag', minutesPerDay: 60 },
-  { id: '2h', label: '2 Std. / Tag', shortLabel: '2 Std./Tag', minutesPerDay: 120 },
-  { id: '3h', label: '3 Std. / Tag', shortLabel: '3 Std./Tag', minutesPerDay: 180 },
-  { id: '1ep', label: '1 Folge / Tag', shortLabel: '1 Folge/Tag', episodesPerDay: 1 },
+  { id: '1h', get label() { return tr('1 Std. / Tag', '1 hr / day'); }, get shortLabel() { return tr('1 Std./Tag', '1 hr/day'); }, minutesPerDay: 60 },
+  { id: '2h', get label() { return tr('2 Std. / Tag', '2 hrs / day'); }, get shortLabel() { return tr('2 Std./Tag', '2 hrs/day'); }, minutesPerDay: 120 },
+  { id: '3h', get label() { return tr('3 Std. / Tag', '3 hrs / day'); }, get shortLabel() { return tr('3 Std./Tag', '3 hrs/day'); }, minutesPerDay: 180 },
+  { id: '1ep', get label() { return tr('1 Folge / Tag', '1 episode / day'); }, get shortLabel() { return tr('1 Folge/Tag', '1 ep/day'); }, episodesPerDay: 1 },
 ];
 
 export interface WatchTimeSummary {
@@ -327,18 +328,20 @@ export function computeWatchTimeSummary(
 }
 
 /**
- * Formats a minute duration cleanly in German.
- * - < 60m -> "45 Min."
- * - < 24h -> "5 Std. 36 Min."
- * - >= 24h -> "2 Tage 4 Std." (plus total hours in parentheses when !compact)
+ * Formats a minute duration in the current UI language.
+ * - < 60m -> "45 Min." / "45 min"
+ * - < 24h -> "5 Std. 36 Min." / "5 hr 36 min"
+ * - >= 24h -> "2 Tage 4 Std." / "2 days 4 hr" (plus total hours in parentheses when !compact)
  */
 export function formatDurationGerman(totalMinutes: number | null, compact = false): string {
-  if (totalMinutes === null || !Number.isFinite(totalMinutes)) return 'Unbekannt';
+  if (totalMinutes === null || !Number.isFinite(totalMinutes)) return tr('Unbekannt', 'Unknown');
+  const minUnit = tr('Min.', 'min');
+  const hourUnit = tr('Std.', 'hr');
   const rounded = Math.max(0, Math.round(totalMinutes));
-  if (rounded === 0) return '0 Min.';
+  if (rounded === 0) return `0 ${minUnit}`;
 
   if (rounded < 60) {
-    return compact ? `${rounded} Min.` : `${rounded} Min.`;
+    return `${rounded} ${minUnit}`;
   }
 
   const totalHours = Math.floor(rounded / 60);
@@ -346,32 +349,35 @@ export function formatDurationGerman(totalMinutes: number | null, compact = fals
 
   if (totalHours < 24) {
     if (compact) {
-      return mins > 0 ? `${totalHours}h ${mins}m` : `${totalHours} Std.`;
+      return mins > 0 ? `${totalHours}h ${mins}m` : `${totalHours} ${hourUnit}`;
     }
-    return mins > 0 ? `${totalHours} Std. ${mins} Min.` : `${totalHours} Std.`;
+    return mins > 0 ? `${totalHours} ${hourUnit} ${mins} ${minUnit}` : `${totalHours} ${hourUnit}`;
   }
 
   const days = Math.floor(totalHours / 24);
   const remHours = totalHours % 24;
-  const dayLabel = days === 1 ? 'Tag' : 'Tage';
+  const dayLabel = days === 1 ? tr('Tag', 'day') : tr('Tage', 'days');
 
   if (compact) {
-    return remHours > 0 ? `${days}T ${remHours}h` : `${days} ${dayLabel}`;
+    return remHours > 0 ? `${days}${tr('T', 'd')} ${remHours}h` : `${days} ${dayLabel}`;
   }
 
-  const base = remHours > 0 ? `${days} ${dayLabel} ${remHours} Std.` : `${days} ${dayLabel}`;
-  return `${base} (${totalHours} Std.)`;
+  const base = remHours > 0 ? `${days} ${dayLabel} ${remHours} ${hourUnit}` : `${days} ${dayLabel}`;
+  return `${base} (${totalHours} ${hourUnit})`;
 }
 
 export function formatDaysEstimate(days: number | null): string | null {
   if (days === null || !Number.isFinite(days)) return null;
-  if (days <= 0) return 'Fertig!';
-  if (days < 1) return '< 1 Tag';
+  if (days <= 0) return tr('Fertig!', 'Done!');
+  if (days < 1) return tr('< 1 Tag', '< 1 day');
   const ceilDays = Math.ceil(days);
-  if (ceilDays === 1) return '~1 Tag';
+  if (ceilDays === 1) return tr('~1 Tag', '~1 day');
   if (ceilDays >= 60) {
     const months = Math.round((ceilDays / 30) * 10) / 10;
-    return `~${months.toString().replace('.', ',')} Monate (${ceilDays} Tage)`;
+    return tr(
+      `~${months.toString().replace('.', ',')} Monate (${ceilDays} Tage)`,
+      `~${months} months (${ceilDays} days)`,
+    );
   }
-  return `~${ceilDays} Tage`;
+  return tr(`~${ceilDays} Tage`, `~${ceilDays} days`);
 }

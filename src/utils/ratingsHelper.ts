@@ -5,6 +5,7 @@ import type {
   SourceRating,
   WatchlistEntry,
 } from '../types/media';
+import { tr } from './i18n';
 
 export interface RatingSourceMeta {
   id: ConcreteRatingSource;
@@ -17,8 +18,8 @@ export interface RatingSourceMeta {
 export const RATING_SOURCE_META: Record<ConcreteRatingSource, RatingSourceMeta> = {
   user: {
     id: 'user',
-    shortLabel: 'Du',
-    name: 'Deine Bewertung',
+    get shortLabel() { return tr('Du', 'You'); },
+    get name() { return tr('Deine Bewertung', 'Your rating'); },
     accentColor: '#ffb703',
     scaleLabel: '/ 5',
   },
@@ -67,8 +68,8 @@ export const RATING_SOURCE_META: Record<ConcreteRatingSource, RatingSourceMeta> 
 };
 
 export const RATING_SOURCE_OPTIONS: { id: RatingSource; label: string }[] = [
-  { id: 'auto', label: 'Bewertung: Auto' },
-  { id: 'user', label: 'Eigene Bewertung' },
+  { id: 'auto', get label() { return tr('Bewertung: Auto', 'Rating: Auto'); } },
+  { id: 'user', get label() { return tr('Eigene Bewertung', 'Your rating'); } },
   { id: 'letterboxd', label: 'Letterboxd' },
   { id: 'imdb', label: 'IMDb' },
   { id: 'rotten_tomatoes', label: 'Rotten Tomatoes' },
@@ -152,7 +153,7 @@ export function resolveCardRating(
 
   const formatResult = (r: SourceRating, isFallback: boolean): ResolvedCardRating => {
     const meta = RATING_SOURCE_META[r.source];
-    const votesPart = r.votes ? ` (${formatVotesCompact(r.votes)} Bewertungen)` : '';
+    const votesPart = r.votes ? ` (${formatVotesCompact(r.votes)} ${tr('Bewertungen', 'ratings')})` : '';
     const fallbackNote = isFallback && preferred !== 'auto' ? ' · Fallback' : '';
     return {
       source: r.source,
@@ -198,23 +199,23 @@ export function getSortScore(
 
 export function formatVotesCompact(votes?: number): string {
   if (!votes || votes <= 0) return '';
-  if (votes >= 1_000_000) return `${(votes / 1_000_000).toFixed(1).replace('.', ',')} Mio.`;
-  if (votes >= 1_000) return `${Math.round(votes / 1_000)} Tsd.`;
+  if (votes >= 1_000_000) return tr(`${(votes / 1_000_000).toFixed(1).replace('.', ',')} Mio.`, `${(votes / 1_000_000).toFixed(1)}M`);
+  if (votes >= 1_000) return tr(`${Math.round(votes / 1_000)} Tsd.`, `${Math.round(votes / 1_000)}K`);
   return String(votes);
 }
 
 export function formatCurrencyCompact(usd?: number): string {
   if (!usd || usd <= 0) return '–';
   if (usd >= 1_000_000_000) {
-    return `$${(usd / 1_000_000_000).toFixed(2).replace('.', ',')} Mrd.`;
+    return tr(`$${(usd / 1_000_000_000).toFixed(2).replace('.', ',')} Mrd.`, `$${(usd / 1_000_000_000).toFixed(2)}B`);
   }
   if (usd >= 1_000_000) {
-    return `$${(usd / 1_000_000).toFixed(1).replace('.', ',')} Mio.`;
+    return tr(`$${(usd / 1_000_000).toFixed(1).replace('.', ',')} Mio.`, `$${(usd / 1_000_000).toFixed(1)}M`);
   }
   if (usd >= 1_000) {
-    return `$${Math.round(usd / 1_000)} Tsd.`;
+    return tr(`$${Math.round(usd / 1_000)} Tsd.`, `$${Math.round(usd / 1_000)}K`);
   }
-  return `$${usd.toLocaleString('de-DE')}`;
+  return `$${usd.toLocaleString(tr('de-DE', 'en-US'))}`;
 }
 
 export function computeBoxOfficeBalance(budgetUsd?: number, boxOfficeUsd?: number): {
@@ -226,18 +227,18 @@ export function computeBoxOfficeBalance(budgetUsd?: number, boxOfficeUsd?: numbe
   if (!budgetUsd || !boxOfficeUsd || budgetUsd <= 0 || boxOfficeUsd <= 0) return null;
   const profitUsd = boxOfficeUsd - budgetUsd;
   const ratio = boxOfficeUsd / budgetUsd;
-  const ratioStr = `${ratio.toFixed(1).replace('.', ',')}× Budget`;
+  const ratioStr = `${ratio.toFixed(1).replace('.', tr(',', '.'))}× Budget`;
   return {
     profitUsd,
     ratio,
     label:
       ratio >= 4
-        ? `Riesenerfolg · ${ratioStr}`
+        ? `${tr('Riesenerfolg', 'Massive hit')} · ${ratioStr}`
         : ratio >= 2
-          ? `Profitabel · ${ratioStr}`
+          ? `${tr('Profitabel', 'Profitable')} · ${ratioStr}`
           : ratio >= 1
-            ? `Knapp im Plus · ${ratioStr}`
-            : `Unter Budget · ${ratioStr}`,
+            ? `${tr('Knapp im Plus', 'Slightly profitable')} · ${ratioStr}`
+            : `${tr('Unter Budget', 'Below budget')} · ${ratioStr}`,
     isProfitable: ratio >= 1.5,
   };
 }
@@ -253,18 +254,18 @@ export function deriveHighlights(item: MediaItem): string[] {
   const oscarCount =
     facts?.awards?.filter((a) => /oscar|academy award/i.test(a)).length ?? 0;
   if (oscarCount > 0 && !chips.some((c) => /oscar/i.test(c))) {
-    chips.push(oscarCount === 1 ? '🏆 Oscar-prämiert' : `🏆 ${oscarCount}× Oscar`);
+    chips.push(oscarCount === 1 ? tr('🏆 Oscar-prämiert', '🏆 Oscar winner') : `🏆 ${oscarCount}× Oscar`);
   } else if ((facts?.awards?.length ?? 0) > 0 && !chips.some((c) => /auszeichnung|award/i.test(c))) {
-    chips.push(`🏆 ${facts!.awards!.length} Auszeichnungen`);
+    chips.push(`🏆 ${facts!.awards!.length} ${tr('Auszeichnungen', 'awards')}`);
   } else if (facts?.awardsSummary && /won \d+ oscar/i.test(facts.awardsSummary) && !chips.some((c) => /oscar/i.test(c))) {
     const m = facts.awardsSummary.match(/won (\d+) oscar/i);
     chips.push(`🏆 ${m?.[1]}× Oscar`);
   }
 
   if (facts?.boxOfficeUsd && facts.boxOfficeUsd >= 500_000_000) {
-    chips.push('💰 Milliarden-/Mega-Hit');
+    chips.push(tr('💰 Milliarden-/Mega-Hit', '💰 Billion / mega hit'));
   } else if (facts?.budgetUsd && facts?.boxOfficeUsd && facts.boxOfficeUsd / facts.budgetUsd >= 5) {
-    chips.push(`📈 ${(facts.boxOfficeUsd / facts.budgetUsd).toFixed(1).replace('.', ',')}× Einspiel-Hit`);
+    chips.push(`📈 ${(facts.boxOfficeUsd / facts.budgetUsd).toFixed(1).replace('.', tr(',', '.'))}× ${tr('Einspiel-Hit', 'box office hit')}`);
   }
 
   if (facts?.rankings?.length) {
@@ -272,11 +273,11 @@ export function deriveHighlights(item: MediaItem): string[] {
   }
 
   if (facts?.sourceMaterial) {
-    chips.push(`📖 Vorlage: ${facts.sourceMaterial}`);
+    chips.push(`📖 ${tr('Vorlage', 'Based on')}: ${facts.sourceMaterial}`);
   }
 
   if (item.runtimeMinutes && item.mediaType === 'movie' && item.runtimeMinutes >= 150) {
-    chips.push(`🎬 Epos (${item.runtimeMinutes} Min.)`);
+    chips.push(`🎬 ${tr('Epos', 'Epic')} (${item.runtimeMinutes} ${tr('Min.', 'min')})`);
   }
 
   if (facts?.ageRating) {
