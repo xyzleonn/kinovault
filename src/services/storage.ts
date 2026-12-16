@@ -2,7 +2,7 @@ import type { AppSettings, CustomList, MediaItem, MediaType, TasteProfile, Watch
 import { CURATED_CATALOG } from '../data/catalog';
 import { dedupeWatchlistEntries } from '../utils/dedupe';
 import { pruneTombstones } from '../utils/syncSnapshotMerge';
-import { normalizeCloudUrl } from './cloudSyncService';
+import { DEFAULT_CLOUD_SYNC_URL, normalizeCloudUrl } from './cloudSyncService';
 
 const CLEANUP_MIGRATION_KEY = 'kinovault-cleaned-v1';
 
@@ -75,7 +75,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   desktopNotificationsEnabled: true,
   globalRollyShortcutEnabled: true,
   cloudSyncEnabled: false,
-  cloudSyncUrl: 'https://app.kinovault.workers.dev',
+  cloudSyncUrl: DEFAULT_CLOUD_SYNC_URL,
   cloudSyncCode: '',
   cloudSyncIncludeApiKeys: false,
   autoCheckUpdates: true,

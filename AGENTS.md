@@ -37,9 +37,11 @@ Targets: Web/PWA (Cloudflare Worker), Capacitor Android, Electron desktop (macOS
 | Target | URL | Worker name |
 |---|---|---|
 | Production | https://app.kinovault.workers.dev | `app` (name in `wrangler.jsonc`) |
-| Beta | https://app-beta.kinovault.workers.dev | `app-beta` (`wrangler deploy --name app-beta`) |
+| Beta | https://app-beta.kinovault.workers.dev | `app-beta` (`wrangler deploy --env beta`) |
 
-Both workers currently share the same KV namespace id from `wrangler.jsonc`.
+On the Phase 4 branch, `env.beta` uses its own KV namespace. Both environments
+expose the binding as `KINOVAULT_SYNC`. The Beta website keeps account and sync
+requests on the Beta origin, including sessions saved with an older cloud URL.
 
 ## Security headers
 

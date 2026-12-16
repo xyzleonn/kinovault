@@ -8,7 +8,12 @@ import { tr } from '../utils/i18n';
 
 export { mergeCloudSnapshots, sanitizeSyncSettings, type CloudSyncProfile, type CloudSyncSnapshot };
 
-export const DEFAULT_CLOUD_SYNC_URL = 'https://app.kinovault.workers.dev';
+const BETA_CLOUD_SYNC_URL = 'https://app-beta.kinovault.workers.dev';
+const isBetaWeb = typeof window !== 'undefined' && window.location.origin === BETA_CLOUD_SYNC_URL;
+
+export const DEFAULT_CLOUD_SYNC_URL = isBetaWeb
+  ? BETA_CLOUD_SYNC_URL
+  : 'https://app.kinovault.workers.dev';
 
 const LEGACY_CLOUD_SYNC_URLS = new Set([
   'https://kinovault-sync.workers.dev',
@@ -57,6 +62,8 @@ export function formatShortToken(token: string): string {
 }
 
 export function normalizeCloudUrl(url?: string): string {
+  // Sessions saved by earlier Beta builds may still point at production.
+  if (isBetaWeb) return BETA_CLOUD_SYNC_URL;
   const clean = (url || DEFAULT_CLOUD_SYNC_URL).trim().replace(/\/+$/, '');
   if (LEGACY_CLOUD_SYNC_URLS.has(clean)) return DEFAULT_CLOUD_SYNC_URL;
   return clean || DEFAULT_CLOUD_SYNC_URL;
