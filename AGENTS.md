@@ -77,9 +77,11 @@ Workflow behavior encoded in `release.yml`:
 
 - Tag containing `-` (e.g. `v1.6.0-beta.1.4`) → GitHub **prerelease** + deploy to `app-beta`.
 - Tag without `-` (e.g. `v1.6.0`) → GitHub **latest release** + deploy to production `app`.
-- Jobs: Windows (NSIS `.exe` + portable `.zip`), Android (`.apk`), Cloudflare deploy,
+- Jobs: Windows (NSIS `.exe` + portable `.zip`), macOS arm64 (`.zip` for the in-app
+  updater, `.dmg` best effort), Android (`.apk`), Cloudflare deploy,
   finalize `SHA256SUMS.txt`. A release is only complete when the release assets contain
-  **all four**: `KinoVault-Setup-*-x64.exe`, `KinoVault-*-win-x64.zip`,
+  **all of**: `KinoVault-*-arm64.zip` (without it the Mac updater has nothing to
+  install), `KinoVault-Setup-*-x64.exe`, `KinoVault-*-win-x64.zip`,
   `KinoVault-*-android.apk`, `SHA256SUMS.txt`.
 - Android `versionCode` is computed in `android/app/build.gradle` from the base version
   before `-` (`1.6.0-beta.1.4` → `10600`); `versionName` is the full version string.
@@ -91,7 +93,7 @@ Workflow behavior encoded in `release.yml`:
   `curl https://<domain>/version.json` (beta domain for betas, production for stable).
   Tag/branch pushes alone do **not** create a visible GitHub Release if the creating job fails.
 
-Current stable release tracked here (2026-12-16): `v1.7.1`. Verify the release
+Current stable release tracked here (2026-12-16): `v1.7.2`. Verify the release
 page/assets and the deployed `/version.json` before treating it as live. Previous betas
 `v1.6.0-beta.1` … `beta.1.5` live on the beta site. `v1.6.0-beta.1.5`'s Android APK is
 missing (Maven 429) — superseded by `v1.6.0`.

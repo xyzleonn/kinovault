@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.2",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.7.2 — Mac-Updates in der App",
+      "summary": "Releases enthalten jetzt die Mac-Dateien, damit sich KinoVault auf dem Mac selbst aktualisieren kann.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Mac: Der In-App-Updater findet jetzt eine Mac-Version zum Herunterladen und Installieren."
+        },
+        {
+          "type": "improvement",
+          "text": "Mac: ZIP und DMG (Apple Silicon) werden automatisch mit jedem Release veröffentlicht."
+        }
+      ]
+    },
+    {
       "version": "1.7.1",
       "date": "2026-12-16",
       "title": "KinoVault v1.7.1 — Desktop ohne Portkonflikte",
