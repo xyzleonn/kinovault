@@ -8,7 +8,7 @@ Jede Phase ist ein eigener Commit mit eigenem Release. Reihenfolge: geringes Ris
 | 2 | API-Keys aus den Anfrage-URLs nehmen (Header statt Query) | gering | released in v1.6.10 |
 | 3 | Rolly auf Englisch (Erkennung zweisprachig, Gemini antwortet in UI-Sprache) | mittel | released in v1.6.11 |
 | 4 | Sync über Durable Objects (kein Datenverlust bei gleichzeitigem Schreiben) | hoch: Infrastruktur, Migration aus KV | Beta-Zwei-Geräte-Test bestanden; Teil von v1.7.0 |
-| 5 | Electron: fester Origin statt Port (inkl. Übernahme des `localStorage`) | hoch: Desktop-Daten | offen |
+| 5 | Electron: fester Origin statt Port (inkl. Übernahme des `localStorage`) | hoch: Desktop-Daten | Standard-Origin ab v1.7.1 portunabhängig, auf macOS mit vorhandenem Profil getestet; Windows-Laufzeittest und Wiederherstellung von alten Zufallsports offen |
 
 ## Fertig, wenn
 
