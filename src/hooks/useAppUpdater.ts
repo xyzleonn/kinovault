@@ -92,6 +92,8 @@ export function useAppUpdater({
   const [justUpdatedVersion, setJustUpdatedVersion] = useState<string | null>(null);
 
   const lastCheckMsRef = useRef(0);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const checkingRef = useRef(false);
   const onOpenUpdateModalRef = useRef(onOpenUpdateModal);
   onOpenUpdateModalRef.current = onOpenUpdateModal;
@@ -270,8 +272,18 @@ export function useAppUpdater({
       }
     };
     document.addEventListener('visibilitychange', onVis);
+
+    // The desktop app can run for days; checkNow's 6h cooldown throttles these ticks.
+    // Never re-check over a found, downloading or ready update.
+    const interval = isDesktop
+      ? setInterval(() => {
+          if (['idle', 'up_to_date', 'error'].includes(statusRef.current)) void checkNow(false);
+        }, 30 * 60 * 1000)
+      : undefined;
+
     return () => {
       clearTimeout(timer);
+      clearInterval(interval);
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [autoCheckUpdates, isDesktop, checkNow]);

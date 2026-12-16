@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.3",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.7.3 — Mac-Signatur & Update-Prüfung",
+      "summary": "Die Mac-App ist vollständig ad-hoc signiert, und die Desktop-App sucht auch im Dauerbetrieb nach Updates.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Mac: Die App ist jetzt vollständig signiert, damit macOS den Download nicht als beschädigt ablehnt."
+        },
+        {
+          "type": "improvement",
+          "text": "Desktop: Auch bei lange laufender App wird etwa alle sechs Stunden nach Updates gesucht."
+        }
+      ]
+    },
+    {
       "version": "1.7.2",
       "date": "2026-12-16",
       "title": "KinoVault v1.7.2 — Mac-Updates in der App",

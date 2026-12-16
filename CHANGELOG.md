@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.3] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- Mac: Die App ist jetzt vollständig ad-hoc signiert, damit macOS den Download nicht als beschädigt ablehnt.
+- Desktop: Auch bei lange laufender App wird etwa alle sechs Stunden nach Updates gesucht.
+
+### 🇬🇧 English
+- Mac: the app is now fully ad-hoc signed so macOS should no longer reject the download as damaged.
+- Desktop: a long-running app now checks for updates about every six hours.
+
+---
+
 ## [1.7.2] — 2026-12-16
 
 ### 🇩🇪 Deutsch
