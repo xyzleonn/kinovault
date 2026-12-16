@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Desktop:** Auch bei belegtem Port `45174` bleiben Watchlist und Anmeldung am bisherigen Standard-Origin verfügbar. KinoVault braucht keinen lokalen Server-Port mehr.
+- Daten, die ältere Builds ausschließlich unter einem Zufallsport gespeichert haben, werden nicht automatisch übernommen.
+
+### 🇬🇧 English
+- **Desktop:** Your watchlist and sign-in stay available at the original default origin even when port `45174` is in use. KinoVault no longer needs a local server port.
+- Data saved only under a random port by an older build is not migrated automatically.
+
+---
+
 ## [1.7.0] — 2026-12-16
 
 ### 🇩🇪 Deutsch

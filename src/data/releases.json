@@ -3,6 +3,18 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.1",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.7.1 — Desktop ohne Portkonflikte",
+      "summary": "Die Desktop-App behält ihre Standard-Adresse auch bei belegtem Port.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Watchlist und Anmeldung am bisherigen Standard-Origin bleiben auch bei belegtem Port erhalten."
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "date": "2026-12-16",
       "title": "KinoVault v1.7.0 — Zuverlässiger Cloud-Sync",
