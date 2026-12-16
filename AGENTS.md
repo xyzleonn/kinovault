@@ -93,7 +93,7 @@ Workflow behavior encoded in `release.yml`:
   `curl https://<domain>/version.json` (beta domain for betas, production for stable).
   Tag/branch pushes alone do **not** create a visible GitHub Release if the creating job fails.
 
-Current stable release tracked here (2026-12-16): `v1.7.2`. Verify the release
+Current stable release tracked here (2026-12-16): `v1.7.3`. Verify the release
 page/assets and the deployed `/version.json` before treating it as live. Previous betas
 `v1.6.0-beta.1` … `beta.1.5` live on the beta site. `v1.6.0-beta.1.5`'s Android APK is
 missing (Maven 429) — superseded by `v1.6.0`.
