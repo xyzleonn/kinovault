@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.0",
+      "date": "2026-12-16",
+      "title": "KinoVault v1.7.0 — Zuverlässiger Cloud-Sync",
+      "summary": "Gleichzeitige Änderungen mehrerer Geräte werden zuverlässig zusammengeführt.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "Gleichzeitige Änderungen auf mehreren Geräten können sich beim Cloud-Sync nicht mehr gegenseitig überschreiben."
+        },
+        {
+          "type": "improvement",
+          "text": "Bestehende Cloud-Daten werden beim ersten Zugriff automatisch übernommen. Dein Token bleibt gleich."
+        }
+      ]
+    },
+    {
       "version": "1.6.11",
       "date": "2026-12-16",
       "title": "KinoVault v1.6.11 — Rolly auf Englisch",

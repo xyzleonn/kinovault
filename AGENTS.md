@@ -8,7 +8,7 @@ Targets: Web/PWA (Cloudflare Worker), Capacitor Android, Electron desktop (macOS
 - `npm run build` — `tsc -b && vite build`. **Must pass before any release.** In a fresh
   worktree run `npm ci` first, otherwise `tsc: command not found`.
 - `npm run dev` — Vite dev server on port 5174.
-- `npm run cf:deploy` — build + `wrangler deploy` (production worker `app`).
+- `npm run cf:deploy` — build + `wrangler deploy --env=""` (production worker `app`).
 - `npm run android:sync`, `npm run mac:build` — platform builds.
 - Verify production deps: `npm audit --omit=dev` must report 0 vulnerabilities.
 
@@ -39,9 +39,12 @@ Targets: Web/PWA (Cloudflare Worker), Capacitor Android, Electron desktop (macOS
 | Production | https://app.kinovault.workers.dev | `app` (name in `wrangler.jsonc`) |
 | Beta | https://app-beta.kinovault.workers.dev | `app-beta` (`wrangler deploy --env beta`) |
 
-On the Phase 4 branch, `env.beta` uses its own KV namespace. Both environments
+`env.beta` uses its own KV namespace. Both environments
 expose the binding as `KINOVAULT_SYNC`. The Beta website keeps account and sync
 requests on the Beta origin, including sessions saved with an older cloud URL.
+`VAULT` stores synced data in Durable Objects. The production worker imports
+existing KV vaults on first access; rolling back to the old worker would read
+the old KV state. Export a backup before migrating important data.
 
 ## Security headers
 
@@ -66,8 +69,8 @@ Version truth lives in **four places that must move together**:
 Then push branch + tag and let `.github/workflows/release.yml` do the rest:
 
 ```bash
-git tag -a v1.6.0 -m "KinoVault v1.6.0"
-git push origin HEAD:beta v1.6.0   # beta branch is the release branch since the 1.6 cycle
+git tag -a v1.7.0 -m "KinoVault v1.7.0"
+git push --atomic origin main v1.7.0
 ```
 
 Workflow behavior encoded in `release.yml`:
@@ -88,9 +91,8 @@ Workflow behavior encoded in `release.yml`:
   `curl https://<domain>/version.json` (beta domain for betas, production for stable).
   Tag/branch pushes alone do **not** create a visible GitHub Release if the creating job fails.
 
-Current state (2026-12-16): stable `v1.6.11` is the latest release (all 4 assets present,
-production `/version.json` verified) — always re-verify the release
-page/assets and the deployed `/version.json` before trusting this. Previous betas
+Current stable release tracked here (2026-12-16): `v1.7.0`. Verify the release
+page/assets and the deployed `/version.json` before treating it as live. Previous betas
 `v1.6.0-beta.1` … `beta.1.5` live on the beta site. `v1.6.0-beta.1.5`'s Android APK is
 missing (Maven 429) — superseded by `v1.6.0`.
 
