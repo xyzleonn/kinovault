@@ -13,16 +13,17 @@ import {
 import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { handleApiMiddleware } from './api-handler.mjs';
+import { handleApiRequest } from './api-handler.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
-const PREFERRED_PORT = 45174;
+// Keep the previous Chromium origin so existing sessions and local data stay readable.
+const DESKTOP_ORIGIN = 'http://127.0.0.1:45174';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -39,7 +40,6 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
 };
 
-let embeddedServer = null;
 let tray = null;
 let targetAppUrl = '';
 let activeShortcut = '';
@@ -135,23 +135,18 @@ function focusOrCreateMainWindow(afterShow) {
   return win;
 }
 
-function serveStaticDist(req, res) {
-  const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+function serveStaticDist(pathname, method) {
   let relPath;
   try {
-    relPath = decodeURIComponent(reqUrl.pathname);
+    relPath = decodeURIComponent(pathname);
   } catch {
-    res.statusCode = 400;
-    res.end('Bad request');
-    return;
+    return new Response('Bad request', { status: 400 });
   }
   if (relPath === '/') relPath = '/index.html';
 
   const safePath = path.resolve(distDir, `.${relPath}`);
   if (!safePath.startsWith(distDir + path.sep) && safePath !== distDir) {
-    res.statusCode = 403;
-    res.end('Forbidden');
-    return;
+    return new Response('Forbidden', { status: 403 });
   }
 
   let targetFile = safePath;
@@ -160,20 +155,18 @@ function serveStaticDist(req, res) {
   }
 
   if (!fs.existsSync(targetFile)) {
-    res.statusCode = 404;
-    res.end('Not found');
-    return;
+    return new Response('Not found', { status: 404 });
   }
 
   const ext = path.extname(targetFile).toLowerCase();
-  res.statusCode = 200;
-  res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+  const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
   if (ext === '.html' || path.basename(targetFile) === 'version.json') {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    headers['Cache-Control'] = 'no-store, no-cache, must-revalidate';
   } else if (relPath.startsWith('/assets/')) {
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    headers['Cache-Control'] = 'public, max-age=31536000, immutable';
   }
-  fs.createReadStream(targetFile).pipe(res);
+  const body = method === 'HEAD' ? null : Readable.toWeb(fs.createReadStream(targetFile));
+  return new Response(body, { headers });
 }
 
 async function clearCacheOnBuildChange() {
@@ -196,49 +189,19 @@ async function clearCacheOnBuildChange() {
   }
 }
 
-function listenOnPort(server, port) {
-  return new Promise((resolve, reject) => {
-    const onError = (err) => {
-      server.off('listening', onListening);
-      reject(err);
-    };
-    const onListening = () => {
-      server.off('error', onError);
-      const addr = server.address();
-      resolve(typeof addr === 'object' && addr ? addr.port : port);
-    };
-    server.once('error', onError);
-    server.once('listening', onListening);
-    server.listen(port, '127.0.0.1');
-  });
-}
-
-async function startEmbeddedServer() {
-  const server = http.createServer((req, res) => {
-    void handleApiMiddleware(req, res, () => {
-      if (req.url && req.url.startsWith('/api/')) {
-        res.statusCode = 404;
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.end(JSON.stringify({ error: 'API-Endpunkt nicht gefunden' }));
-        return;
-      }
-      serveStaticDist(req, res);
-    });
-  });
-
-  let boundPort;
-  try {
-    boundPort = await listenOnPort(server, PREFERRED_PORT);
-  } catch (err) {
-    if (err && err.code === 'EADDRINUSE') {
-      boundPort = await listenOnPort(server, 0);
-    } else {
-      throw err;
+function registerDesktopOrigin() {
+  const appSession = session.defaultSession;
+  appSession.protocol.handle('http', async (request) => {
+    const url = new URL(request.url);
+    if (url.origin !== DESKTOP_ORIGIN) {
+      return appSession.fetch(request, { bypassCustomProtocolHandlers: true });
     }
-  }
-
-  embeddedServer = server;
-  return `http://127.0.0.1:${boundPort}`;
+    if (url.pathname.startsWith('/api/')) {
+      return (await handleApiRequest(request))
+        ?? Response.json({ error: 'API-Endpunkt nicht gefunden' }, { status: 404 });
+    }
+    return serveStaticDist(url.pathname, request.method);
+  });
 }
 
 async function isDevServerReachable(urlStr) {
@@ -1007,7 +970,8 @@ if (!gotLock) {
     if (!app.isPackaged && !forceDist && (await isDevServerReachable(devUrl))) {
       targetAppUrl = devUrl;
     } else {
-      targetAppUrl = await startEmbeddedServer();
+      registerDesktopOrigin();
+      targetAppUrl = DESKTOP_ORIGIN;
     }
 
     createWindow(targetAppUrl);
@@ -1027,13 +991,6 @@ app.on('will-quit', () => {
   if (tray) {
     tray.destroy();
     tray = null;
-  }
-});
-
-app.on('before-quit', () => {
-  if (embeddedServer) {
-    embeddedServer.close();
-    embeddedServer = null;
   }
 });
 
