@@ -198,6 +198,66 @@ jobs:
 
           gh release upload "$TAG" "$APK" --repo "${{ github.repository }}" --clobber
 
+  build-mac:
+    name: macOS arm64 (.zip & .dmg)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web & API bundles
+        run: |
+          npm run build
+          npm run build:api
+
+      - name: Build macOS app & updater zip
+        run: npx electron-builder --mac zip --arm64 --publish never
+
+      # Styled DMG needs Finder scripting; the updater only needs the zip
+      - name: Build styled DMG
+        continue-on-error: true
+        timeout-minutes: 5
+        run: npm run mac:dmg
+
+      - name: Upload macOS packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          shopt -s nullglob
+          ZIP=(release/KinoVault-*-arm64.zip)
+          DMG=(release/KinoVault-*-arm64.dmg)
+          if [ ${#ZIP[@]} -eq 0 ]; then
+            echo "No macOS zip found to upload."
+            exit 1
+          fi
+
+          for i in $(seq 1 12); do
+            if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            PRE_FLAG=""
+            case "$TAG" in *-*) PRE_FLAG="--prerelease" ;; esac
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "KinoVault $TAG" --notes "Automated release $TAG" $PRE_FLAG \
+              || gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null
+          fi
+
+          gh release upload "$TAG" "${ZIP[@]}" ${DMG[@]+"${DMG[@]}"} --repo "${{ github.repository }}" --clobber
+
   deploy-cloudflare:
     name: Deploy to Cloudflare Workers
     runs-on: ubuntu-latest
@@ -232,8 +292,8 @@ jobs:
 
   finalize-checksums:
     name: Finalize SHA256SUMS.txt
-    needs: [build-windows, build-android]
-    if: always() && (needs.build-windows.result == 'success' || needs.build-android.result == 'success')
+    needs: [build-windows, build-android, build-mac]
+    if: always() && (needs.build-windows.result == 'success' || needs.build-android.result == 'success' || needs.build-mac.result == 'success')
     runs-on: ubuntu-latest
 
     steps:

@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.2] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- Mac: Der In-App-Updater findet jetzt eine Mac-Version zum Herunterladen und Installieren.
+- Mac: ZIP und DMG (Apple Silicon) werden automatisch mit jedem Release veröffentlicht.
+
+### 🇬🇧 English
+- Mac: the in-app updater now finds a Mac build to download and install.
+- Mac: ZIP and DMG (Apple Silicon) are now published automatically with every release.
+
+---
+
 ## [1.7.1] — 2026-12-16
 
 ### 🇩🇪 Deutsch
