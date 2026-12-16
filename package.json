@@ -1,7 +1,7 @@
 {
   "name": "kinovault-watchlist",
   "private": true,
-  "version": "1.6.11",
+  "version": "1.7.0",
   "description": "KinoVault — Film, Serien & Anime Watchlist mit Letterboxd-Sync",
   "author": "Leon (xyzleonn)",
   "homepage": "https://app.kinovault.workers.dev",
@@ -21,7 +21,7 @@
     "build:icon": "node scripts/generate-mac-icon.mjs",
     "win:icon": "node scripts/generate-win-icon.mjs",
     "mac:dmg": "node scripts/create-styled-dmg.mjs",
-    "cf:deploy": "npm run build && wrangler deploy",
+    "cf:deploy": "npm run build && wrangler deploy --env=\"\"",
     "android:sync": "npm run build && npx cap sync android",
     "electron": "npm run build:api && electron .",
     "mac:package": "electron-builder --mac zip && npm run mac:dmg",

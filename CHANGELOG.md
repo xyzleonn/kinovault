@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] — 2026-12-16
+
+### 🇩🇪 Deutsch
+- **Cloud-Sync:** Gleichzeitige Änderungen von mehreren Geräten werden nacheinander verarbeitet und zusammengeführt.
+- **Bestehende Konten:** Die Cloud-Daten werden beim ersten Zugriff automatisch in den neuen Speicher übernommen. Das Token bleibt gleich.
+
+### 🇬🇧 English
+- **Cloud sync:** Concurrent changes from multiple devices are processed in sequence and merged.
+- **Existing accounts:** Cloud data is migrated to the new storage on first access. Your token stays the same.
+
+---
+
 ## [1.6.11] — 2026-12-16
 
 ### 🇩🇪 Deutsch
