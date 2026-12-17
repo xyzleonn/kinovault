@@ -3,6 +3,16 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.5] — 2026-12-17
+
+### 🇩🇪 Deutsch
+- **iOS / PWA:** Das bisherige opake `apple-touch-icon` mit dunklem Hintergrund wurde wiederhergestellt.
+
+### 🇬🇧 English
+- **iOS / PWA:** Restored the previous opaque `apple-touch-icon` with the dark background.
+
+---
+
 ## [1.7.4] — 2026-12-17
 
 ### 🇩🇪 Deutsch
