@@ -17,7 +17,9 @@ const swiftMinimalRendererPath = path.join(__dirname, 'render-minimal-icon.swift
 const swiftCompositorPath = path.join(__dirname, 'compose-mac-icon.swift');
 
 console.log('Rendering ultra-minimal 1024x1024 KinoVault source icon...');
-execFileSync('swift', [swiftMinimalRendererPath, sourcePngPath], {
+const opaquePngPath = path.join(iconsetDir, 'opaque-source.png');
+fs.mkdirSync(iconsetDir, { recursive: true });
+execFileSync('swift', [swiftMinimalRendererPath, sourcePngPath, opaquePngPath], {
   stdio: 'inherit',
 });
 
@@ -151,7 +153,7 @@ function renderTrayTemplatePng(size) {
 fs.writeFileSync(tray1xPath, renderTrayTemplatePng(18));
 fs.writeFileSync(tray2xPath, renderTrayTemplatePng(36));
 
-// Generate full-bleed iOS & PWA icons directly from icon-source.png (iOS applies native squircle mask)
+// Generate full-bleed, alpha-free iOS & PWA icons (iOS applies native squircle mask)
 const publicDir = path.join(rootDir, 'public');
 fs.mkdirSync(publicDir, { recursive: true });
 for (const [filename, px] of [
@@ -161,9 +163,11 @@ for (const [filename, px] of [
 ]) {
   execFileSync(
     'sips',
-    ['-z', String(px), String(px), sourcePngPath, '--out', path.join(publicDir, filename)],
+    ['-z', String(px), String(px), opaquePngPath, '--out', path.join(publicDir, filename)],
     { stdio: 'ignore' },
   );
 }
+
+fs.rmSync(opaquePngPath);
 
 console.log(`Generated macOS icon: ${icnsPath} + trayTemplate + iOS/PWA icons`);

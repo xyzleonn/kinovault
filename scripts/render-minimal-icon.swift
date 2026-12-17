@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: render-minimal-icon.swift <outputPng>\n", stderr)
+    fputs("Usage: render-minimal-icon.swift <outputPng> [opaquePng]\n", stderr)
     exit(1)
 }
 
@@ -101,4 +101,30 @@ do {
 } catch {
     fputs("Failed to write output PNG: \(error)\n", stderr)
     exit(1)
+}
+
+// Optional second output without an alpha channel: iOS touch icons must be opaque.
+if CommandLine.arguments.count >= 3 {
+    guard let image = rep.cgImage,
+          let flat = CGContext(
+              data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0,
+              space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+          )
+    else {
+        fputs("Failed to create opaque context\n", stderr)
+        exit(1)
+    }
+    flat.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
+    guard let opaqueImage = flat.makeImage(),
+          let opaqueData = NSBitmapImageRep(cgImage: opaqueImage).representation(using: .png, properties: [:])
+    else {
+        fputs("Failed to encode opaque PNG\n", stderr)
+        exit(1)
+    }
+    do {
+        try opaqueData.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+    } catch {
+        fputs("Failed to write opaque PNG: \(error)\n", stderr)
+        exit(1)
+    }
 }
