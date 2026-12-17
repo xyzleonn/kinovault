@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: render-minimal-icon.swift <outputPng> [opaquePng] [transparentPng]\n", stderr)
+    fputs("Usage: render-minimal-icon.swift <outputPng> [opaquePng]\n", stderr)
     exit(1)
 }
 
@@ -128,52 +128,3 @@ if CommandLine.arguments.count >= 3 {
         exit(1)
     }
 }
-
-// Optional third output with transparent background: iOS 18+/26 Web Clips adapt
-// to Dark/Clear/Tinted Home Screen styles only when the background is transparent.
-if CommandLine.arguments.count >= 4 {
-    guard let transRep = NSBitmapImageRep(
-        bitmapDataPlanes: nil,
-        pixelsWide: Int(size),
-        pixelsHigh: Int(size),
-        bitsPerSample: 8,
-        samplesPerPixel: 4,
-        hasAlpha: true,
-        isPlanar: false,
-        colorSpaceName: .deviceRGB,
-        bytesPerRow: 0,
-        bitsPerPixel: 0
-    ) else {
-        fputs("Failed to create transparent bitmap representation\n", stderr)
-        exit(1)
-    }
-    transRep.size = NSSize(width: size, height: size)
-    guard let transCtx = NSGraphicsContext(bitmapImageRep: transRep) else {
-        fputs("Failed to create transparent graphics context\n", stderr)
-        exit(1)
-    }
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = transCtx
-    let tcg = transCtx.cgContext
-    tcg.interpolationQuality = .high
-    tcg.setShouldAntialias(true)
-    tcg.setAllowsAntialiasing(true)
-    tcg.clear(CGRect(x: 0, y: 0, width: size, height: size))
-    for dot in dots {
-        let dotRect = CGRect(x: dot.cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
-        tcg.setFillColor(NSColor(calibratedRed: dot.r, green: dot.g, blue: dot.b, alpha: 1.0).cgColor)
-        tcg.fillEllipse(in: dotRect)
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    guard let transData = transRep.representation(using: .png, properties: [:]) else {
-        fputs("Failed to encode transparent PNG\n", stderr)
-        exit(1)
-    }
-    do {
-        try transData.write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
-    } catch {
-        fputs("Failed to write transparent PNG: \(error)\n", stderr)
-        exit(1)
-    }
-}
-
