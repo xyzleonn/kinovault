@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.7.4] — 2026-12-17
+
+### 🇩🇪 Deutsch
+- **iOS / PWA:** Das `apple-touch-icon` wird jetzt mit transparentem Hintergrund ausgeliefert, damit iOS in den Homescreen-Modi *Dunkel*, *Klar* und *Eingefärbt* denselben System-Hintergrund wie bei anderen Apps verwendet.
+- **PWA:** Manifest-Icons (`192×192`, `512×512`) bleiben für Android/Maskierung vollflächig ohne Alphakanal.
+
+### 🇬🇧 English
+- **iOS / PWA:** `apple-touch-icon` is now exported with a transparent background so iOS *Dark*, *Clear*, and *Tinted* Home Screen styles apply the native system icon background matching other apps.
+- **PWA:** Manifest icons (`192×192`, `512×512`) remain opaque without an alpha channel for Android/maskable support.
+
+---
+
 ## [1.7.3] — 2026-12-16
 
 ### 🇩🇪 Deutsch
