@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kinovault-shell-v16';
+const CACHE_NAME = 'kinovault-shell-v17';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',

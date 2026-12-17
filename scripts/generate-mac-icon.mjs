@@ -18,8 +18,9 @@ const swiftCompositorPath = path.join(__dirname, 'compose-mac-icon.swift');
 
 console.log('Rendering ultra-minimal 1024x1024 KinoVault source icon...');
 const opaquePngPath = path.join(iconsetDir, 'opaque-source.png');
+const transparentPngPath = path.join(iconsetDir, 'transparent-source.png');
 fs.mkdirSync(iconsetDir, { recursive: true });
-execFileSync('swift', [swiftMinimalRendererPath, sourcePngPath, opaquePngPath], {
+execFileSync('swift', [swiftMinimalRendererPath, sourcePngPath, opaquePngPath, transparentPngPath], {
   stdio: 'inherit',
 });
 
@@ -153,21 +154,23 @@ function renderTrayTemplatePng(size) {
 fs.writeFileSync(tray1xPath, renderTrayTemplatePng(18));
 fs.writeFileSync(tray2xPath, renderTrayTemplatePng(36));
 
-// Generate full-bleed, alpha-free iOS & PWA icons (iOS applies native squircle mask)
+// Generate iOS touch icon (transparent background so iOS Dark/Clear/Tinted modes
+// apply the native system icon background) and opaque PWA manifest icons.
 const publicDir = path.join(rootDir, 'public');
 fs.mkdirSync(publicDir, { recursive: true });
-for (const [filename, px] of [
-  ['apple-touch-icon.png', 180],
-  ['icon-192.png', 192],
-  ['icon-512.png', 512],
+for (const [filename, px, src] of [
+  ['apple-touch-icon.png', 180, transparentPngPath],
+  ['icon-192.png', 192, opaquePngPath],
+  ['icon-512.png', 512, opaquePngPath],
 ]) {
   execFileSync(
     'sips',
-    ['-z', String(px), String(px), opaquePngPath, '--out', path.join(publicDir, filename)],
+    ['-z', String(px), String(px), src, '--out', path.join(publicDir, filename)],
     { stdio: 'ignore' },
   );
 }
 
 fs.rmSync(opaquePngPath);
+fs.rmSync(transparentPngPath);
 
 console.log(`Generated macOS icon: ${icnsPath} + trayTemplate + iOS/PWA icons`);
