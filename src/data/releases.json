@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.4",
+      "date": "2026-12-17",
+      "title": "KinoVault v1.7.4 — iOS Homescreen-Icon Fix",
+      "summary": "Das iOS-Homescreen-Icon passt sich in den Modi Dunkel, Klar und Eingefärbt jetzt sauber an den System-Hintergrund an.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "iOS / PWA: Das apple-touch-icon nutzt jetzt einen transparenten Hintergrund, sodass der Farbton auf dem iOS-Homescreen mit anderen App-Icons übereinstimmt."
+        },
+        {
+          "type": "improvement",
+          "text": "PWA: Manifest-Icons bleiben für Android und maskable-Unterstützung vollflächig opak."
+        }
+      ]
+    },
+    {
       "version": "1.7.3",
       "date": "2026-12-16",
       "title": "KinoVault v1.7.3 — Mac-Signatur & Update-Prüfung",
