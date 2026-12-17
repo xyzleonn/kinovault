@@ -3,6 +3,18 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.7.5",
+      "date": "2026-12-17",
+      "title": "KinoVault v1.7.5 — Homescreen-Icon wiederhergestellt",
+      "summary": "Das bisherige opake Homescreen-Icon mit dunklem Hintergrund wurde wiederhergestellt.",
+      "highlights": [
+        {
+          "type": "fix",
+          "text": "iOS / PWA: Das bisherige opake apple-touch-icon mit dunklem Hintergrund wurde wiederhergestellt."
+        }
+      ]
+    },
+    {
       "version": "1.7.4",
       "date": "2026-12-17",
       "title": "KinoVault v1.7.4 — iOS Homescreen-Icon Fix",
