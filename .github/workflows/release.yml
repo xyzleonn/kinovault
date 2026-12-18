@@ -15,12 +15,50 @@ on:
         required: false
         default: false
         type: boolean
+      deploy_worker:
+        description: 'Also deploy the selected tag to its Cloudflare environment'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
+  preflight:
+    name: Verify release metadata and dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      - name: Pin verified source commit
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check out verification tools from the workflow commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tools
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Verify tag and release metadata
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: node .release-tools/scripts/verify-release.mjs --root . --tag "$TAG"
+      - run: npm audit --omit=dev --audit-level=low
+
   build-windows:
+    needs: preflight
     name: Windows x64 Setup (.exe) & Portable (.zip)
     if: ${{ !inputs.skip_windows }}
     runs-on: windows-latest
@@ -31,6 +69,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v7
@@ -84,12 +125,16 @@ jobs:
           gh release upload $tag $exe.FullName $zip.FullName --repo "${{ github.repository }}" --clobber
 
   build-android:
+    needs: preflight
     name: Android Release APK (.apk)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v7
@@ -199,12 +244,16 @@ jobs:
           gh release upload "$TAG" "$APK" --repo "${{ github.repository }}" --clobber
 
   build-mac:
+    needs: preflight
     name: macOS arm64 (.zip & .dmg)
     runs-on: macos-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v7
@@ -259,12 +308,17 @@ jobs:
           gh release upload "$TAG" "${ZIP[@]}" ${DMG[@]+"${DMG[@]}"} --repo "${{ github.repository }}" --clobber
 
   deploy-cloudflare:
+    needs: preflight
+    if: ${{ github.event_name == 'push' || inputs.deploy_worker }}
     name: Deploy to Cloudflare Workers
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v7
@@ -292,19 +346,35 @@ jobs:
 
   finalize-checksums:
     name: Finalize SHA256SUMS.txt
-    needs: [build-windows, build-android, build-mac]
-    if: always() && (needs.build-windows.result == 'success' || needs.build-android.result == 'success' || needs.build-mac.result == 'success')
+    needs: [preflight, build-windows, build-android, build-mac]
+    if: always() && needs.preflight.result == 'success' && (needs.build-windows.result == 'success' || needs.build-android.result == 'success' || needs.build-mac.result == 'success')
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
+      - name: Check out verification tools from the workflow commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tools
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
       - name: Generate unified SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           mkdir -p /tmp/sums
-          gh release view "$TAG" --repo "${{ github.repository }}" --json assets > /tmp/sums/assets.json
-          node -e '
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets,isPrerelease > /tmp/sums/assets.json
+          node .release-tools/scripts/verify-release.mjs --root . --tag "$TAG" --assets /tmp/sums/assets.json
+          TAG="$TAG" REPO="${{ github.repository }}" node -e '
             const fs = require("fs");
             const { execFileSync } = require("child_process");
             const data = JSON.parse(fs.readFileSync("/tmp/sums/assets.json", "utf8"));
@@ -322,6 +392,8 @@ jobs:
               lines.push(`${hash}  ${asset.name}`);
             }
             fs.writeFileSync("/tmp/sums/SHA256SUMS.txt", lines.join("\n") + "\n");
-          ' TAG="$TAG" REPO="${{ github.repository }}"
+          '
           cat /tmp/sums/SHA256SUMS.txt
           gh release upload "$TAG" /tmp/sums/SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets,isPrerelease > /tmp/sums/assets.json
+          node .release-tools/scripts/verify-release.mjs --root . --tag "$TAG" --assets /tmp/sums/assets.json --require-checksum

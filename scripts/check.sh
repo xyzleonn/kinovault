@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
 if [ ! -d node_modules ]; then
   npm ci
 fi
 
-if ! npm run build; then
-  echo "Failed checks: build" >&2
-  exit 1
-fi
+node scripts/verify-release.mjs
+npm run build
+npm audit --omit=dev --audit-level=low
