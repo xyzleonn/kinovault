@@ -33,3 +33,7 @@ android/app/src/main/assets/public/
 # Local notes & workspace folders
 kinovault/
 portfolio/
+
+# Browser verification outputs
+test-results/
+playwright-report/
