@@ -18,12 +18,13 @@
   },
   "ratelimits": [
     { "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
-    { "name": "CREATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "CREATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "REMINDER_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "VAULT", "class_name": "VaultDO" }]
+    "bindings": [{ "name": "VAULT", "class_name": "VaultDO" }, { "name": "REMINDERS", "class_name": "ReminderDO" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VaultDO"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VaultDO"] }, { "tag": "v2-reminders", "new_sqlite_classes": ["ReminderDO"] }],
   "kv_namespaces": [
     {
       "binding": "KINOVAULT_SYNC",
@@ -35,11 +36,12 @@
     "beta": {
       "name": "app-beta",
       "durable_objects": {
-        "bindings": [{ "name": "VAULT", "class_name": "VaultDO" }]
+        "bindings": [{ "name": "VAULT", "class_name": "VaultDO" }, { "name": "REMINDERS", "class_name": "ReminderDO" }]
       },
       "ratelimits": [
         { "name": "WRITE_LIMIT", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
-        { "name": "CREATE_LIMIT", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }
+        { "name": "CREATE_LIMIT", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "REMINDER_LIMIT", "namespace_id": "2003", "simple": { "limit": 20, "period": 60 } }
       ],
       "kv_namespaces": [{ "binding": "KINOVAULT_SYNC", "id": "a5cc615aa87344ccb4f166c8365ff106" }]
     }

@@ -147,6 +147,22 @@ npm install
 | `npm run bump-version -- <x.y.z>` | Setzt die Version in `package.json`, Lockfile, CHANGELOG und `releases.json` aus einer Quelle (TODO-Platzhalter danach ausfüllen) |
 | `npm run optimize-screenshots` | Komprimiert Doku-Screenshots lokal zu WebP (Ziel < 300 KB) und passt README-Referenzen an |
 
+### Web-Push-Erinnerungen
+
+In der Web-App und Home-Screen-PWA zeigt der Release-Kalender bei einem zukünftigen
+Termin eines Watchlist-Titels **Erinnere mich**. Pro Gerät wird nur der ausgewählte
+Termin gespeichert, nicht die Watchlist oder der Sync-Code. Alle geplanten
+Erinnerungen lassen sich im Kalender wieder entfernen. Der gespeicherte Termin
+wird bei Änderungen der Quelldaten nicht automatisch verschoben.
+
+Für Betreiber: Web Push bleibt aus, bis auf dem Worker `PUSH_PUBLIC_KEY`,
+`PUSH_PRIVATE_KEY` und `PUSH_SUBJECT` gesetzt sind. Verwende ein eigenes
+VAPID-Schlüsselpaar je Umgebung und eine erreichbare `mailto:`-Adresse als
+Kontakt. Setze die Schlüssel über Wrangler Secrets (für Beta mit `--env beta`),
+nicht im Repository. Auf iOS: zuerst zum Home-Bildschirm hinzufügen, dann
+aus der installierten App einschalten. Die Desktop- und Android-Apps sind
+von dieser Web-Push-Funktion ausgenommen.
+
 ### Eigenes Cloudflare Workers Deployment
 
 ```bash

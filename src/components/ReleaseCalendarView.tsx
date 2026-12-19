@@ -7,6 +7,8 @@ import { dedupeMediaList, findMatchingEntry, getSeriesBaseTitleKeys } from '../u
 import { tx } from '../utils/i18n';
 import { isNativeAndroid } from '../utils/platform';
 import { downloadCalendarEvent } from '../utils/calendar';
+import { getReleaseReminder } from '../services/releaseReminders';
+import { useReleaseReminders } from '../hooks/useReleaseReminders';
 
 interface ReleaseCalendarViewProps {
   entries: WatchlistEntry[];
@@ -29,6 +31,7 @@ export function ReleaseCalendarView({
   onOpenDetail,
   onQuickAdd,
 }: ReleaseCalendarViewProps) {
+  const reminders = useReleaseReminders();
   const [onlyMine, setOnlyMine] = useState(false);
   const [typeFilter, setTypeFilter] = useState<MediaType | 'all'>('all');
   const [calendarAddedId, setCalendarAddedId] = useState<string | null>(null);
@@ -190,6 +193,41 @@ export function ReleaseCalendarView({
         </div>
       </div>
 
+      {reminders.configured && !reminders.supported && (
+        <p className="section-subtitle">
+          {tx(language, 'Für Push auf dem iPhone: KinoVault zum Home-Bildschirm hinzufügen und dort öffnen.',
+            'For iPhone push, add KinoVault to your Home Screen and open it there.')}
+        </p>
+      )}
+      {reminders.error && (
+        <p className="section-subtitle" role="status">
+          {reminders.error === 'permission'
+            ? tx(language, 'Bitte erlaube Mitteilungen in den Browser- oder Systemeinstellungen.',
+                'Allow notifications in your browser or system settings.')
+            : reminders.error === 'limit'
+              ? tx(language, 'Das Limit von 20 Erinnerungen pro Gerät ist erreicht.',
+                  'The limit of 20 reminders per device has been reached.')
+              : tx(language, 'Erinnerung konnte nicht geändert werden. Lade die Seite neu und versuch es erneut.',
+                  'Could not change the reminder. Reload the page and try again.')}
+        </p>
+      )}
+      {reminders.pending.length > 0 && (
+        <details className="section-subtitle" style={{ marginBottom: '1rem' }}>
+          <summary>{tx(language, 'Erinnerungen auf diesem Gerät', 'Reminders on this device')} ({reminders.pending.length})</summary>
+          <ul>
+            {reminders.pending.map((reminder) => (
+              <li key={reminder.id}>
+                {reminder.title} · {reminder.label}{' '}
+                <button type="button" className="btn btn--sm" disabled={reminders.busy}
+                  onClick={() => void reminders.toggle(reminder)}>
+                  {tx(language, 'Entfernen', 'Remove')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {grouped.length === 0 ? (
         <div className="empty-state">
           <h3>{tx(language, 'Keine kommenden Releases für diesen Filter', 'No upcoming releases for this filter')}</h3>
@@ -223,6 +261,11 @@ export function ReleaseCalendarView({
               {group.items.map((ev) => {
                 const cd = formatCountdown(ev.date);
                 const hasTrailer = Boolean(ev.media.trailerYoutubeId || ev.media.trailerUrl);
+                const entry = ev.inWatchlist && reminders.configured && reminders.supported
+                  ? findMatchingEntry(entries, ev.media) : undefined;
+                const reminder = entry ? getReleaseReminder(ev, entry.id) : undefined;
+                const reminderActive = Boolean(reminder && reminders.pending.some((r) => r.id === reminder.id));
+
                 return (
                   <article key={ev.id} className="calendar-item">
                     {ev.media.posterUrl ? (
@@ -297,6 +340,19 @@ export function ReleaseCalendarView({
                             {calendarAddedId === ev.id
                               ? tx(language, 'Exportiert', 'Exported')
                               : tx(language, 'Kalender', 'Calendar')}
+                          </button>
+                        )}
+                        {reminder && (
+                          <button
+                            type="button"
+                            className="btn btn--sm"
+                            aria-pressed={reminderActive}
+                            disabled={reminders.busy}
+                            onClick={() => void reminders.toggle(reminder)}
+                          >
+                            {reminderActive ? <Check size={12} /> : <Bell size={12} />}
+                            {reminderActive ? tx(language, 'Erinnerung aktiv', 'Reminder enabled')
+                              : tx(language, 'Erinnere mich', 'Remind me')}
                           </button>
                         )}
                         {ev.inWatchlist ? (
