@@ -74,3 +74,32 @@ self.addEventListener('fetch', (event) => {
     }),
   );
 });
+
+self.addEventListener('push', (event) => {
+  let payload;
+  try {
+    payload = event.data?.json();
+  } catch {
+    return;
+  }
+  if (typeof payload?.title !== 'string' || typeof payload.body !== 'string') return;
+  event.waitUntil(self.registration.showNotification(payload.title, {
+    body: payload.body,
+    tag: typeof payload.tag === 'string' ? payload.tag : undefined,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const [existing] = await self.clients.matchAll({ type: 'window' });
+    if (existing) {
+      await existing.focus();
+      existing.postMessage({ type: 'OPEN_RELEASE_CALENDAR' });
+      return;
+    }
+    await self.clients.openWindow('/?tab=calendar');
+  })());
+});
