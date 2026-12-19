@@ -142,6 +142,11 @@ npm install
 | `npm run electron` | Baut das API-Bundle und startet die macOS Desktop-App |
 | `npm run build` | TypeScript-Check (`tsc -b`) + Vite-Produktions-Build + `dist/version.json` |
 | `npm run mac:build` | Erstellt Icons, Web-Bundle, API-Bundle und macOS-Releases unter `release/` |
+| `npm run check` | Lint (Biome, nur Fehler), Release-Verifikation, Build und `npm audit` |
+| `npm run lint` | Biome-Lint mit bewusst schmalen Regeln (Formatter aus, Bestandswarnungen bleiben Warnungen) |
+| `npm run health-check` | Prüft die JustWatch- und Letterboxd-Endpunkte; läuft zusätzlich täglich per GitHub Actions und öffnet bei Fehlern ein Issue |
+| `npm run bump-version -- <x.y.z>` | Setzt die Version in `package.json`, Lockfile, CHANGELOG und `releases.json` aus einer Quelle (TODO-Platzhalter danach ausfüllen) |
+| `npm run optimize-screenshots` | Komprimiert Doku-Screenshots lokal zu WebP (Ziel < 300 KB) und passt README-Referenzen an |
 
 ### Eigenes Cloudflare Workers Deployment
 
