@@ -29,7 +29,11 @@
     "electron:build": "npm run mac:build",
     "preview": "vite preview --port 5174",
     "check": "bash scripts/check.sh",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint": "npx -y @biomejs/biome@2.6.11 lint --diagnostic-level=error .",
+    "health-check": "node scripts/health-check.mjs",
+    "bump-version": "node scripts/bump-version.mjs",
+    "optimize-screenshots": "node scripts/optimize-screenshots.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
