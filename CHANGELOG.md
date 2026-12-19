@@ -3,6 +3,20 @@
 Alle wichtigen Änderungen an **KinoVault** werden hier dokumentiert.  
 Dieses Projekt orientiert sich an [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] — 2026-12-19
+
+### 🇩🇪 Deutsch
+- **Web / PWA:** Im Release-Kalender kannst du für kommende Watchlist-Termine „Erinnere mich“ wählen.
+- Erinnerungen sind pro Gerät, lassen sich wieder entfernen und benötigen kein Konto oder Watchlist-Sync.
+- Auf dem iPhone in Safari zum Home-Bildschirm hinzufügen und Push aus der installierten App aktivieren; die nativen Desktop- und Android-Apps erhalten keine Push-Erinnerungen.
+
+### 🇬🇧 English
+- **Web / PWA:** Use “Remind me” in the release calendar for upcoming watchlist events.
+- Reminders are per device, can be removed, and do not require an account or watchlist sync.
+- On iPhone, add the app to the Home Screen in Safari and enable push from the installed app; native desktop and Android apps do not receive these push reminders.
+
+---
+
 ## [1.7.5] — 2026-12-17
 
 ### 🇩🇪 Deutsch
