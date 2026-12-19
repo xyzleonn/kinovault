@@ -3,6 +3,22 @@
   "releasesUrl": "https://github.com/xyzleonn/kinovault/releases",
   "releases": [
     {
+      "version": "1.8.0",
+      "date": "2026-12-19",
+      "title": "KinoVault v1.8.0 — Push-Erinnerungen im Release-Kalender",
+      "summary": "Die Web-App erinnert dich auf Wunsch an ausgewählte kommende Kinostarts, Serienpremieren und Folgen auf deiner Watchlist.",
+      "highlights": [
+        {
+          "type": "feature",
+          "text": "Im Release-Kalender pro Watchlist-Termin „Erinnere mich“ wählen; du brauchst dafür weder ein Konto noch Watchlist-Sync."
+        },
+        {
+          "type": "improvement",
+          "text": "Erinnerungen lassen sich auf dem jeweiligen Gerät wieder entfernen; Push ist für die Web-App und Home-Screen-PWA verfügbar, nicht für die nativen Apps."
+        }
+      ]
+    },
+    {
       "version": "1.7.5",
       "date": "2026-12-17",
       "title": "KinoVault v1.7.5 — Homescreen-Icon wiederhergestellt",
