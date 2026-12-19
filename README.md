@@ -11,7 +11,7 @@
 [![iPhone PWA](https://img.shields.io/badge/iPhone%20%2F%20Web-Safari%20PWA-00b848?style=flat-square&logo=safari)](https://app.kinovault.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-40bcf4?style=flat-square)](LICENSE)
 
-[**macOS App (.dmg)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
+[**macOS App (.zip)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
 [**Windows Setup (.exe)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
 [**Android App (.apk)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
 [**Alle Releases**](https://github.com/xyzleonn/kinovault/releases) ·
@@ -63,8 +63,7 @@ Alle Pakete liegen beim [neuesten Release](https://github.com/xyzleonn/kinovault
 
 | Plattform | Paket | Architektur / Hinweis | Download |
 | :--- | :--- | :--- | :--- |
-| **macOS** | `KinoVault-*-arm64.dmg` | Apple Silicon (M1–M4) · Empfohlen | [**DMG**](https://github.com/xyzleonn/kinovault/releases/latest) |
-| **macOS** | `KinoVault-*-arm64.zip` | Apple Silicon · Direkt-App / Auto-Update | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
+| **macOS** | `KinoVault-*-arm64.zip` | Apple Silicon · App zum Entpacken | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
 | **Windows** | `KinoVault-Setup-*-x64.exe` | Windows 10 / 11 (64-Bit) · Setup-Wizard | [**EXE**](https://github.com/xyzleonn/kinovault/releases/latest) |
 | **Windows** | `KinoVault-*-win-x64.zip` | Windows 10 / 11 (64-Bit) · Portable ZIP | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
 | **Android** | `KinoVault-*-android.apk` | Android 8.0+ · Native APK (Browser-Download) | [**APK**](https://github.com/xyzleonn/kinovault/releases/latest) |
@@ -77,7 +76,7 @@ Alle Pakete liegen beim [neuesten Release](https://github.com/xyzleonn/kinovault
 
 ### 1. macOS App installieren (Apple Silicon M1–M4)
 
-1. Lade [**`KinoVault-*-arm64.dmg`**](https://github.com/xyzleonn/kinovault/releases/latest) herunter und öffne die Datei per Doppelklick.
+1. Lade [**`KinoVault-*-arm64.zip`**](https://github.com/xyzleonn/kinovault/releases/latest) herunter und entpacke das ZIP per Doppelklick.
 2. Ziehe **KinoVault.app** in den Ordner **Programme** (`Applications`). *(Falls noch eine ältere Version von KinoVault in der Menüleiste läuft, bitte vorher mit `⌘Q` beenden.)*
 3. **Wichtig beim ersten Start (macOS Gatekeeper):** Da KinoVault ein Open-Source-Release ohne kostenpflichtige Apple-Developer-Notarisierung ist, meldet macOS beim ersten Öffnen unter Umständen *„App kann nicht geöffnet werden / beschädigt“*. Entferne die Quarantäne-Markierung einmalig im **Terminal**:
    ```bash
