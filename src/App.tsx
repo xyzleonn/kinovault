@@ -240,7 +240,17 @@ function getDesktopBridge(): DesktopBridge | undefined {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('discover');
+  const [activeTab, setActiveTab] = useState<TabId>(
+    () => new URLSearchParams(location.search).get('tab') === 'calendar' ? 'calendar' : 'discover',
+  );
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'OPEN_RELEASE_CALENDAR') setActiveTab('calendar');
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
   const activeTabRef = useRef<TabId>(activeTab);
   activeTabRef.current = activeTab;
   const [discoverResetSignal, setDiscoverResetSignal] = useState(0);

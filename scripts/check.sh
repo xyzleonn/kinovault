@@ -9,4 +9,5 @@ fi
 npm run lint
 node scripts/verify-release.mjs
 npm run build
+node --test tests/reminders-worker.test.mjs
 npm audit --omit=dev --audit-level=low

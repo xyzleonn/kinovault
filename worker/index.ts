@@ -1,7 +1,9 @@
 import { handleApiRequest } from '../server/apiCore';
 import { MAX_SYNC_PAYLOAD_BYTES, VaultDO, type VaultResult } from './vault';
 
-export { VaultDO };
+import { pushConfigured, readReminderCommand, ReminderDO, type PushEnv } from './reminders';
+
+export { VaultDO, ReminderDO };
 
 interface WorkerAssetsFetcher {
   fetch(request: Request): Promise<Response>;
@@ -13,12 +15,17 @@ interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-interface Env {
+interface Env extends PushEnv {
   ASSETS: WorkerAssetsFetcher;
   VAULT: {
     idFromName(name: string): unknown;
     get(id: unknown): VaultStub;
   };
+  REMINDERS?: {
+    idFromName(name: string): unknown;
+    get(id: unknown): Pick<ReminderDO, 'run'>;
+  };
+  REMINDER_LIMIT?: RateLimiter;
   WRITE_LIMIT?: RateLimiter;
   CREATE_LIMIT?: RateLimiter;
 }
@@ -221,6 +228,26 @@ export default {
     const url = new URL(request.url);
 
     try {
+      if (url.pathname === '/api/reminders') {
+        const enabled = pushConfigured(env) && Boolean(env.REMINDERS);
+        if (request.method === 'GET') {
+          return jsonWithCors(request, { publicKey: enabled ? env.PUSH_PUBLIC_KEY : null });
+        }
+        const reply = (error: string, status: number) =>
+          Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
+        if (request.method !== 'POST') return reply('method', 405);
+        if (!enabled) return reply('unavailable', 503);
+        if (request.headers.get('Origin') !== url.origin) return reply('origin', 403);
+        if (await isLimited(env.REMINDER_LIMIT, request)) return reply('rate-limit', 429);
+        const token = request.headers.get('X-KinoVault-Reminder-Key');
+        if (!token || !/^[a-f0-9]{64}$/.test(token)) return reply('key', 400);
+        const command = await readReminderCommand(request);
+        if (!command) return reply('invalid', 400);
+        const namespace = env.REMINDERS!;
+        const id = namespace.idFromName(await sha256TokenHex(token));
+        return await namespace.get(id).run(command);
+      }
+
       if (url.pathname === '/api/sync') {
         return await handleCloudSync(request, env);
       }
