@@ -110,6 +110,7 @@ Alle Pakete liegen beim [neuesten Release](https://github.com/xyzleonn/kinovault
 1. Öffne [**`https://app.kinovault.workers.dev`**](https://app.kinovault.workers.dev) in **Safari** auf dem iPhone/iPad.
 2. Tippe unten in der Leiste auf das **Teilen-Symbol** (`↑`).
 3. Wähle **„Zum Home-Bildschirm“** → **„Hinzufügen“** *(erscheint wie eine normale App auf dem Home-Bildschirm; neue Web-Releases laden automatisch nach)*.
+4. Öffne KinoVault vom Home-Bildschirm, tippe im Release-Kalender bei einem kommenden Watchlist-Termin auf **„Erinnere mich“** und erlaube Mitteilungen, wenn iOS danach fragt.
 
 ---
 
