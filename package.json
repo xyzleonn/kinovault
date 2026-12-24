@@ -30,7 +30,7 @@
     "preview": "vite preview --port 5174",
     "check": "bash scripts/check.sh",
     "test:e2e": "playwright test",
-    "lint": "npx -y @biomejs/biome@2.6.11 lint --diagnostic-level=error .",
+    "lint": "biome lint --diagnostic-level=error .",
     "health-check": "node scripts/health-check.mjs",
     "bump-version": "node scripts/bump-version.mjs",
     "optimize-screenshots": "node scripts/optimize-screenshots.mjs"
@@ -49,6 +49,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@capacitor/android": "^9.1.1",
     "@capacitor/cli": "^9.1.1",
     "@electron/packager": "^20.3.1",
