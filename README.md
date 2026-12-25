@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="KinoVault: Filme, Serien und Anime in einer Watchlist" width="1000" />
+<img src="docs/banner.png" alt="KinoVault: movies, series, and anime in one watchlist" width="1000" />
 
-[**Web-App öffnen →**](https://app.kinovault.workers.dev)
+[**Open Web App →**](https://app.kinovault.workers.dev)
 
 [![Latest Release](https://img.shields.io/github/v/release/xyzleonn/kinovault?label=Release&color=00e054&style=flat-square)](https://github.com/xyzleonn/kinovault/releases/latest)
 [![Platform macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20(arm64)-11161f?style=flat-square&logo=apple)](https://github.com/xyzleonn/kinovault/releases/latest)
@@ -14,118 +14,118 @@
 [**macOS App (.zip)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
 [**Windows Setup (.exe)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
 [**Android App (.apk)**](https://github.com/xyzleonn/kinovault/releases/latest) ·
-[**Alle Releases**](https://github.com/xyzleonn/kinovault/releases) ·
+[**All Releases**](https://github.com/xyzleonn/kinovault/releases) ·
 [**Changelog**](CHANGELOG.md)
 
 </div>
 
 ---
 
-## Überblick
+## Overview
 
-KinoVault vereint deine komplette **Film-, Serien- und Anime-Watchlist** in einer schnellen, datensparsamen Oberfläche — wahlweise als native **macOS- oder Windows-Desktop-App**, als installierbare **Android-App (`.apk`)** oder auf **iPhone & iPad als Safari-Lesezeichen / PWA** mit Live-Synchronisation per QR-Code.
+KinoVault brings your entire **movie, series, and anime watchlist** together in a fast, lightweight interface — available as a native **macOS or Windows desktop app**, an installable **Android app (`.apk`)**, or a **Safari bookmark / PWA on iPhone & iPad** with live QR-code sync.
 
 <p align="center">
-  <img src="docs/screenshots/desktop-discover.png" alt="Entdecken mit Spotlight und Empfehlungen" width="880" />
+  <img src="docs/screenshots/desktop-discover.png" alt="Discover view with spotlight and recommendations" width="880" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-watchlist.png" alt="Meine Liste mit Bewertungen und Streaming-Anbietern" width="880" />
+  <img src="docs/screenshots/desktop-watchlist.png" alt="Watchlist with ratings and streaming providers" width="880" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-calendar.png" alt="Release-Kalender mit Episoden-Countdowns" width="880" />
+  <img src="docs/screenshots/desktop-calendar.png" alt="Release calendar with episode countdowns" width="880" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mobile-iphone.png" alt="Startseite auf dem iPhone" width="270" />
+  <img src="docs/screenshots/mobile-iphone.png" alt="Home screen on iPhone" width="270" />
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/mobile-infinite.png" alt="Titelkarten auf dem iPhone" width="270" />
+  <img src="docs/screenshots/mobile-infinite.png" alt="Title cards on iPhone" width="270" />
 </p>
 
 ---
 
 ## Highlights & Features
 
-- **Letterboxd & AniList Live-Sync:** Verbinde deinen Letterboxd-Account (oder importiere dein Letterboxd-`.zip`-Exportarchiv) sowie deinen AniList-Account für Filme, Serien und Anime.
-- **Entdecken mit gefühltem Infinite Scrolling:** Hero-Spotlight, Schnell-Navigation und ausfaltbare Kategorien (*Für dich*, *Filme & Serien*, *Anime-Season*, *Watch-Order & Guides*) — dank kostenlosem **JustWatch- & AniList-Live-Paging** auch komplett ohne eigenen API-Key.
-- **Multi-Quellen-Bewertungen & Produktionsdaten:** Vergleiche **Letterboxd, IMDb, Rotten Tomatoes, Metacritic, AniList & TMDB** auf einen Blick, inkl. Budget, Box Office, Awards, Trailern und deutschen Streaming-Anbietern (Netflix, Prime, Disney+, Crunchyroll, WOW, Free/Ads, Kino).
-- **Anime Filler-Guides & Franchise Watch-Order:** Skipbare Filler-Listen (*Naruto, One Piece, Bleach …*) und empfohlene Watch-Orders (*Neon Genesis Evangelion, Star Wars, MCU …*) mit direktem Status-Abgleich deiner Bibliothek.
-- **Rolly AI, Pick for Me & Stats:** KI-Quicksearch (`⌥Space` auf macOS), Zufallsrad + KO-Turniermodus, *KinoVault Wrapped* PNG-Export, saisonale Themes und Release-Kalender mit Episoden-Countdowns.
-- **Cross-Device Cloud-Sync (Desktop ↔ iPhone & Android):** Synchronisiere Watchlist, Bewertungen, Folgen-Fortschritt, Top-4 und eigene Listen per QR-Code über einen Cloudflare Worker (Durable Objects).
-- **Integrierte In-App-Updates:** Automatische Update-Prüfung mit Changelog (`Neu`, `Optimiert`, `Bugfix`), 1-Klick-Reload für Smartphone/Web und **SHA-256-verifizierter 1-Klick-Updater** für macOS & Windows.
+- **Letterboxd & AniList Live Sync:** Connect your Letterboxd account (or import your Letterboxd `.zip` export) and your AniList account for movies, series, and anime.
+- **Discover with seamless infinite scrolling:** Hero spotlight, quick navigation, and expandable categories (*For You*, *Movies & Series*, *Anime Season*, *Watch Orders & Guides*) — powered by free **JustWatch & AniList live paging**, even without your own API key.
+- **Multi-source ratings & production details:** Compare **Letterboxd, IMDb, Rotten Tomatoes, Metacritic, AniList & TMDB** at a glance, including budget, box office, awards, trailers, and German streaming providers (Netflix, Prime, Disney+, Crunchyroll, WOW, Free/Ads, theaters).
+- **Anime filler guides & franchise watch orders:** Skippable filler lists (*Naruto, One Piece, Bleach …*) and recommended watch orders (*Neon Genesis Evangelion, Star Wars, MCU …*) synced directly with your library status.
+- **Rolly AI, Pick for Me & Stats:** AI quick search (`⌥Space` on macOS), spinner wheel + knockout tournament mode, *KinoVault Wrapped* PNG export, seasonal themes, and a release calendar with episode countdowns.
+- **Cross-device cloud sync (Desktop ↔ iPhone & Android):** Sync your watchlist, ratings, episode progress, Top 4, and custom lists via QR code through a Cloudflare Worker (Durable Objects).
+- **Built-in in-app updates:** Automatic update checks with changelog (`New`, `Improved`, `Bugfix`), 1-click reload on mobile/web, and a **SHA-256-verified 1-click updater** for macOS & Windows.
 
 ---
 
 ## Downloads
 
-Alle Pakete liegen beim [neuesten Release](https://github.com/xyzleonn/kinovault/releases/latest); `*` steht für die Versionsnummer.
+All packages are attached to the [latest release](https://github.com/xyzleonn/kinovault/releases/latest); `*` stands for the version number.
 
-| Plattform | Paket | Architektur / Hinweis | Download |
+| Platform | Package | Architecture / Notes | Download |
 | :--- | :--- | :--- | :--- |
-| **macOS** | `KinoVault-*-arm64.zip` | Apple Silicon · App zum Entpacken | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
-| **Windows** | `KinoVault-Setup-*-x64.exe` | Windows 10 / 11 (64-Bit) · Setup-Wizard | [**EXE**](https://github.com/xyzleonn/kinovault/releases/latest) |
-| **Windows** | `KinoVault-*-win-x64.zip` | Windows 10 / 11 (64-Bit) · Portable ZIP | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
-| **Android** | `KinoVault-*-android.apk` | Android 8.0+ · Native APK (Browser-Download) | [**APK**](https://github.com/xyzleonn/kinovault/releases/latest) |
-| **iPhone / iPad / Web** | Safari Browser-Bookmark / PWA | Direkt über Safari installierbar | [**app.kinovault.workers.dev**](https://app.kinovault.workers.dev) |
-| **Prüfsummen** | `SHA256SUMS.txt` | SHA-256 Hashes aller Pakete | [**SHA256SUMS.txt**](https://github.com/xyzleonn/kinovault/releases/latest/download/SHA256SUMS.txt) |
+| **macOS** | `KinoVault-*-arm64.zip` | Apple Silicon · Extract and move app | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
+| **Windows** | `KinoVault-Setup-*-x64.exe` | Windows 10 / 11 (64-bit) · Setup wizard | [**EXE**](https://github.com/xyzleonn/kinovault/releases/latest) |
+| **Windows** | `KinoVault-*-win-x64.zip` | Windows 10 / 11 (64-bit) · Portable ZIP | [**ZIP**](https://github.com/xyzleonn/kinovault/releases/latest) |
+| **Android** | `KinoVault-*-android.apk` | Android 8.0+ · Native APK (browser download) | [**APK**](https://github.com/xyzleonn/kinovault/releases/latest) |
+| **iPhone / iPad / Web** | Safari browser bookmark / PWA | Install directly via Safari | [**app.kinovault.workers.dev**](https://app.kinovault.workers.dev) |
+| **Checksums** | `SHA256SUMS.txt` | SHA-256 hashes of all packages | [**SHA256SUMS.txt**](https://github.com/xyzleonn/kinovault/releases/latest/download/SHA256SUMS.txt) |
 
 ---
 
-## Installation & Einrichtung
+## Installation & Setup
 
-### 1. macOS App installieren (Apple Silicon M1–M4)
+### 1. Install macOS App (Apple Silicon M1–M4)
 
-1. Lade [**`KinoVault-*-arm64.zip`**](https://github.com/xyzleonn/kinovault/releases/latest) herunter und entpacke das ZIP per Doppelklick.
-2. Ziehe **KinoVault.app** in den Ordner **Programme** (`Applications`). *(Falls noch eine ältere Version von KinoVault in der Menüleiste läuft, bitte vorher mit `⌘Q` beenden.)*
-3. **Wichtig beim ersten Start (macOS Gatekeeper):** Da KinoVault ein Open-Source-Release ohne kostenpflichtige Apple-Developer-Notarisierung ist, meldet macOS beim ersten Öffnen unter Umständen *„App kann nicht geöffnet werden / beschädigt“*. Entferne die Quarantäne-Markierung einmalig im **Terminal**:
+1. Download [**`KinoVault-*-arm64.zip`**](https://github.com/xyzleonn/kinovault/releases/latest) and double-click to extract it.
+2. Drag **KinoVault.app** into your **Applications** folder. *(If an older version of KinoVault is running in the menu bar, quit it first with `⌘Q`.)*
+3. **Important on first launch (macOS Gatekeeper):** Because KinoVault is an open-source release without paid Apple Developer notarization, macOS may show *“App cannot be opened / is damaged”*. Remove the quarantine flag once in **Terminal**:
    ```bash
    xattr -cr /Applications/KinoVault.app
    ```
-   Danach lässt sich KinoVault ganz normal über Spotlight, Dock oder Doppelklick öffnen.
+   After that, KinoVault opens normally from Spotlight, the Dock, or by double-clicking.
 
-> **macOS Extras:** In den Einstellungen findest du das Menüleisten-Tray (`+1 Folge` direkt oben in der Menüleiste), den globalen Shortcut `⌥Space` für Rolly, automatische Datei-Backups unter `~/Library/Application Support/KinoVault/` sowie **App-Updates & Version** für spätere 1-Klick-Updates.
-
----
-
-### 2. Windows App installieren (Windows 10 / 11 · 64-Bit)
-
-1. Lade [**`KinoVault-Setup-*-x64.exe`**](https://github.com/xyzleonn/kinovault/releases/latest) herunter (alternativ die portable ZIP-Version).
-2. **SmartScreen-Hinweis:** Da Open-Source-Builds ohne kostenpflichtiges EV-Zertifikat ausgeliefert werden, zeigt Windows beim ersten Start ggf. *„Der Computer wurde durch Windows geschützt“* an → auf **„Weitere Informationen“ → „Trotzdem ausführen“** klicken.
-3. Folge dem **KinoVault Setup-Wizard** (Installationspfad wählbar, Desktop- & Startmenü-Verknüpfung werden optional angelegt).
-4. **Windows Extras:** System-Tray neben der Uhr, globaler Shortcut `Strg+⇧K` für Rolly Quicksearch, automatische Datei-Backups und integrierter In-App-Updater.
+> **macOS extras:** In Settings you will find the menu bar tray (`+1 episode` right from the menu bar), the global `⌥Space` shortcut for Rolly, automatic file backups under `~/Library/Application Support/KinoVault/`, and **App Updates & Version** for future 1-click updates.
 
 ---
 
-### 3. Android App installieren (`.apk` direkt aus dem Browser)
+### 2. Install Windows App (Windows 10 / 11 · 64-bit)
 
-1. Öffne im Android-Browser (z. B. Chrome) das [neueste Release](https://github.com/xyzleonn/kinovault/releases/latest) und lade **`KinoVault-*-android.apk`** herunter.
-2. Tippe nach dem Download auf **„Öffnen“** (falls Android fragt, einmalig *„Aus dieser Quelle zulassen“* aktivieren) und bestätige **„Installieren“**.
-3. **Cloud-Sync & Updates:** In den **Einstellungen → Handy & Cloud-Sync** kannst du deinen Sync-Code (`KV-XXXX-...`) eingeben oder den QR-Code deiner Desktop-App nutzen. Neue Android-Releases meldet KinoVault automatisch mit direktem `.apk`-Update-Link.
-
----
-
-### 4. iPhone & iPad installieren (Safari Browser-Bookmark / PWA)
-
-1. Öffne [**`https://app.kinovault.workers.dev`**](https://app.kinovault.workers.dev) in **Safari** auf dem iPhone/iPad.
-2. Tippe unten in der Leiste auf das **Teilen-Symbol** (`↑`).
-3. Wähle **„Zum Home-Bildschirm“** → **„Hinzufügen“** *(erscheint wie eine normale App auf dem Home-Bildschirm; neue Web-Releases laden automatisch nach)*.
-4. Öffne KinoVault vom Home-Bildschirm, tippe im Release-Kalender bei einem kommenden Watchlist-Termin auf **„Erinnere mich“** und erlaube Mitteilungen, wenn iOS danach fragt.
+1. Download [**`KinoVault-Setup-*-x64.exe`**](https://github.com/xyzleonn/kinovault/releases/latest) (or the portable ZIP version).
+2. **SmartScreen notice:** Because open-source builds ship without a paid EV certificate, Windows may display *“Windows protected your PC”* on first run → click **“More info” → “Run anyway”**.
+3. Follow the **KinoVault Setup Wizard** (custom install path, optional Desktop and Start Menu shortcuts).
+4. **Windows extras:** System tray icon next to the clock, global `Ctrl+Shift+K` shortcut for Rolly quick search, automatic file backups, and a built-in in-app updater.
 
 ---
 
-### 5. Accounts & optionale API-Keys
+### 3. Install Android App (`.apk` directly from the browser)
 
-KinoVault funktioniert **direkt ohne API-Keys** (Discovery über JustWatch & AniList, Letterboxd-Sync, Filler- & Watch-Order-Guides). Optional kannst du in den Einstellungen kostenlose Keys ergänzen:
-- **TMDB API-Key / Read Access Token:** noch tiefere Trailer-, Besetzungs- und internationale Katalog-Daten.
-- **OMDb API-Key:** tagesaktuelle IMDb-, Rotten-Tomatoes-, Metacritic- & FSK-Werte.
-- **Google Gemini API-Key:** aktiviert Rollys freie KI-Beratung über den statischen Vibe-Katalog hinaus.
+1. Open the [latest release](https://github.com/xyzleonn/kinovault/releases/latest) in your Android browser (e.g., Chrome) and download **`KinoVault-*-android.apk`**.
+2. Tap **“Open”** after the download finishes (if prompted, allow *“Install from this source”* once) and tap **“Install”**.
+3. **Cloud sync & updates:** Under **Settings → Mobile & Cloud Sync**, enter your sync code (`KV-XXXX-...`) or scan the QR code from your desktop app. KinoVault automatically notifies you about new Android releases with a direct `.apk` update link.
 
 ---
 
-## Lokal starten & selbst hosten (Entwickler)
+### 4. Install on iPhone & iPad (Safari browser bookmark / PWA)
 
-### Voraussetzungen
+1. Open [**`https://app.kinovault.workers.dev`**](https://app.kinovault.workers.dev) in **Safari** on your iPhone/iPad.
+2. Tap the **Share** button (`↑`) in the bottom bar.
+3. Choose **“Add to Home Screen”** → **“Add”** *(it appears like a regular app on your Home Screen; new web releases load automatically)*.
+4. Open KinoVault from your Home Screen, tap **“Remind me”** on an upcoming watchlist entry in the release calendar, and allow notifications when iOS prompts you.
+
+---
+
+### 5. Accounts & optional API keys
+
+KinoVault works **out of the box without API keys** (discovery via JustWatch & AniList, Letterboxd sync, filler and watch-order guides). Optionally, you can add free keys in Settings:
+- **TMDB API key / Read Access Token:** richer trailers, cast details, and international catalog data.
+- **OMDb API key:** up-to-date IMDb, Rotten Tomatoes, Metacritic, and age-rating values.
+- **Google Gemini API key:** enables Rolly's free-form AI recommendations beyond the static vibe catalog.
+
+---
+
+## Local development & self-hosting
+
+### Requirements
 - **Node.js 20+** & **npm**
 
 ```bash
@@ -134,51 +134,48 @@ cd kinovault
 npm install
 ```
 
-### Entwicklungs- und Build-Befehle
+### Development and build commands
 
-| Befehl | Beschreibung |
+| Command | Description |
 | :--- | :--- |
-| `npm run dev` | Startet die Web-App inkl. lokalem Proxy auf `http://localhost:5174` |
-| `npm run electron` | Baut das API-Bundle und startet die macOS Desktop-App |
-| `npm run build` | TypeScript-Check (`tsc -b`) + Vite-Produktions-Build + `dist/version.json` |
-| `npm run mac:build` | Erstellt Icons, Web-Bundle, API-Bundle und macOS-Releases unter `release/` |
-| `npm run check` | Lint (Biome, nur Fehler), Release-Verifikation, Build und `npm audit` |
-| `npm run lint` | Biome-Lint mit bewusst schmalen Regeln (Formatter aus, Bestandswarnungen bleiben Warnungen) |
-| `npm run health-check` | Prüft die JustWatch- und Letterboxd-Endpunkte; läuft zusätzlich täglich per GitHub Actions und öffnet bei Fehlern ein Issue |
-| `npm run bump-version -- <x.y.z>` | Setzt die Version in `package.json`, Lockfile, CHANGELOG und `releases.json` aus einer Quelle (TODO-Platzhalter danach ausfüllen) |
-| `npm run optimize-screenshots` | Komprimiert Doku-Screenshots lokal zu WebP (Ziel < 300 KB) und passt README-Referenzen an |
+| `npm run dev` | Starts the web app including local proxy at `http://localhost:5174` |
+| `npm run electron` | Builds the API bundle and launches the macOS desktop app |
+| `npm run build` | TypeScript check (`tsc -b`) + Vite production build + `dist/version.json` |
+| `npm run mac:build` | Builds icons, web bundle, API bundle, and macOS releases under `release/` |
+| `npm run check` | Lint (Biome, errors only), release verification, build, and `npm audit` |
+| `npm run lint` | Biome lint with intentionally narrow rules (formatter off, legacy warnings stay warnings) |
+| `npm run health-check` | Checks the JustWatch and Letterboxd endpoints; also runs daily via GitHub Actions and opens an issue on failure |
+| `npm run bump-version -- <x.y.z>` | Updates the version in `package.json`, lockfile, CHANGELOG, and `releases.json` from one source (fill in TODO placeholders afterwards) |
+| `npm run optimize-screenshots` | Compresses doc screenshots locally to WebP (target < 300 KB) and updates README references |
 
-### Web-Push-Erinnerungen
+### Web Push reminders
 
-In der Web-App und Home-Screen-PWA zeigt der Release-Kalender bei einem zukünftigen
-Termin eines Watchlist-Titels **Erinnere mich**. Pro Gerät wird nur der ausgewählte
-Termin gespeichert, nicht die Watchlist oder der Sync-Code. Alle geplanten
-Erinnerungen lassen sich im Kalender wieder entfernen. Der gespeicherte Termin
-wird bei Änderungen der Quelldaten nicht automatisch verschoben.
+In the web app and Home Screen PWA, the release calendar shows **Remind me** on upcoming
+episodes or releases for watchlist titles. Each device only stores the selected date, not
+your watchlist or sync code. All scheduled reminders can be removed again from the calendar.
+Saved dates are not automatically shifted if upstream source data changes.
 
-Für Betreiber: Web Push bleibt aus, bis auf dem Worker `PUSH_PUBLIC_KEY`,
-`PUSH_PRIVATE_KEY` und `PUSH_SUBJECT` gesetzt sind. Verwende ein eigenes
-VAPID-Schlüsselpaar je Umgebung und eine erreichbare `mailto:`-Adresse als
-Kontakt. Setze die Schlüssel über Wrangler Secrets (für Beta mit `--env beta`),
-nicht im Repository. Auf iOS: zuerst zum Home-Bildschirm hinzufügen, dann
-aus der installierten App einschalten. Die Desktop- und Android-Apps sind
-von dieser Web-Push-Funktion ausgenommen.
+For operators: Web Push stays disabled until `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY`, and
+`PUSH_SUBJECT` are set on the Worker. Use a dedicated VAPID key pair per environment and a
+reachable `mailto:` address as the contact. Set the keys via Wrangler Secrets (for beta, pass
+`--env beta`), never in the repository. On iOS: add to Home Screen first, then enable from the
+installed app. Desktop and Android apps are excluded from this Web Push feature.
 
-### Eigenes Cloudflare Workers Deployment
+### Self-hosted Cloudflare Workers deployment
 
 ```bash
-# 1. KV-Namespace für Cloud-Sync anlegen
+# 1. Create the KV namespace for cloud sync
 npx wrangler kv namespace create KINOVAULT_SYNC
 
-# 2. Beispielkonfiguration kopieren & Namespace-ID eintragen
+# 2. Copy the example config and fill in the namespace ID
 cp wrangler.example.jsonc wrangler.jsonc
 
-# 3. Web-App + Worker deployen
+# 3. Deploy the web app + Worker
 npm run cf:deploy
 ```
 
 ---
 
-## Lizenz
+## License
 
-Veröffentlicht unter der [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
